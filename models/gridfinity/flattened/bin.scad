@@ -7,18 +7,20 @@ grid_x = 1;  // [1:1:10]
 grid_y = 1;  // [1:1:10]
 // height (in multiples of 7mm, bin base included, stacking lip excluded)
 grid_z = 3;  // [1:1:20]
-// wall thickness
-wall_thickness = 1.2;  // [1.2:1.2mm (default), 0.95:0.95mm (gridfinity-rebuilt)]
-// rim on top that receives a stacked bin's base
-stacking_lip = true;
-// 6x2mm magnet pockets in each cell's bottom corners
-magnet_holes = false;
 
 /* [Scoop] */
 // rounding along the front bottom edge inside the bin
 scoop = false;
 // scoop radius, limited to the inside height
 scoop_radius = 14;  // [7:1:21]
+
+/* [Advanced] */
+// wall thickness
+wall_thickness = 1.2;  // [1.2:1.2mm (default), 0.95:0.95mm (gridfinity-rebuilt)]
+// rim on top that receives a stacked bin's base
+stacking_lip = true;
+// 6x2mm magnet pockets in each cell's bottom corners
+magnet_holes = true;
 
 /* [Debug Parameters] */
 debug_anchors = false;  // [false,true]
