@@ -33,9 +33,11 @@ Gridfinity-compatible components for modular storage integration:
 
 - **Baseplates**: Mounting surfaces for Gridfinity bins (42mm grid), with optional magnet pockets
 - **Bin Bases**: Foundation for custom Gridfinity-compatible containers, with optional magnet pockets
+- **Bins**: Ready-to-print bins with a stacking lip you can opt out of
 
 ![Baseplate with Magnets](./gridfinity/parts/renders/baseplate_magnets.png)
 ![Bin Base with Magnets](./gridfinity/parts/renders/binbase_magnets.png)
+![Bin](./gridfinity/parts/renders/bin.png)
 
 See [gridfinity/README.md](gridfinity/README.md) for details.
 

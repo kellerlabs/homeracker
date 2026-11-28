@@ -20,6 +20,7 @@ PRINTING_LAYER_HEIGHT = 0.2;
 BASE_STRENGTH = 2;
 HR_YELLOW = "#f7b600";
 GRIDFINITY_BASE_UNIT = 42;
+KL_GRIDFINITY_TOP_EDGE_TRIM = PRINTING_LAYER_HEIGHT * 3;
 KL_GRIDFINITY_MAGNET_HOLE_DIAMETER = 6.5;
 KL_GRIDFINITY_MAGNET_HOLE_SPACING = 26.2;
 // --- from baseplate.scad ---
@@ -46,15 +47,19 @@ $fa = $preview ? 6 : 2;
 // when being used in multiples (like here in a grid).
 // The Makerworld PMM cannot handle that well (only up to 6x6 which might be too little for some folks).
 // $fn = $preview ? 32 : 100;  // Fixed segments (less adaptive and friggin performance heavy)
-module baseplate_profile_cutout(anchor = BOTTOM, spin = 0, orient = UP) {
+module baseplate_profile_cutout(units_x = 1, units_y = 1, anchor = BOTTOM, spin = 0, orient = UP) {
+  _grow = [GRIDFINITY_BASE_UNIT * (units_x - 1), GRIDFINITY_BASE_UNIT * (units_y - 1)];
+  _bottom_lip_size = [BP_BOTTOM_LIP_SIDE_LENGTH, BP_BOTTOM_LIP_SIDE_LENGTH] + _grow;
+  _mid_part_size = [BP_MID_PART_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH] + _grow;
+  _top_part_size = [BP_TOP_PART_SIDE_LENGTH, BP_TOP_PART_SIDE_LENGTH] + _grow;
   _lower_height = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT;
   _height = _lower_height + BP_TOP_PART_HEIGHT;
-  attachable(anchor, spin, orient, size = [BP_TOP_PART_SIDE_LENGTH, BP_TOP_PART_SIDE_LENGTH, _height]) {
+  attachable(anchor, spin, orient, size = [_top_part_size.x, _top_part_size.y, _height]) {
     down(_height / 2) {
 
-      hull() prismoid(BP_BOTTOM_LIP_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH, rounding1 = BP_BOTTOM_LIP_ROUNDING, rounding2 = BP_MID_PART_ROUNDING, h = BP_BOTTOM_LIP_HEIGHT, anchor = BOTTOM)
-        attach(TOP, BOTTOM) cuboid([BP_MID_PART_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH, BP_MID_PART_HEIGHT + HR_EPSILON], rounding = BP_MID_PART_ROUNDING, except = [BOTTOM, TOP]);
-      up(_lower_height) prismoid(BP_MID_PART_SIDE_LENGTH, BP_TOP_PART_SIDE_LENGTH, rounding1 = BP_MID_PART_ROUNDING, rounding2 = BP_TOP_PART_ROUNDING, h = BP_TOP_PART_HEIGHT, anchor = BOTTOM);
+      hull() prismoid(_bottom_lip_size, _mid_part_size, rounding1 = BP_BOTTOM_LIP_ROUNDING, rounding2 = BP_MID_PART_ROUNDING, h = BP_BOTTOM_LIP_HEIGHT, anchor = BOTTOM)
+        attach(TOP, BOTTOM) cuboid([_mid_part_size.x, _mid_part_size.y, BP_MID_PART_HEIGHT + HR_EPSILON], rounding = BP_MID_PART_ROUNDING, except = [BOTTOM, TOP]);
+      up(_lower_height) prismoid(_mid_part_size, _top_part_size, rounding1 = BP_MID_PART_ROUNDING, rounding2 = BP_TOP_PART_ROUNDING, h = BP_TOP_PART_HEIGHT, anchor = BOTTOM);
     }
     children();
   }
@@ -79,7 +84,7 @@ module baseplate_magnet_layer_cutout(anchor = CENTER, spin = 0, orient = UP) {
     children();
   }
 }
-module baseplate_cutout(magnet_holes = false, magnet_pushout_holes = false) {
+module baseplate_cutout(magnet_holes = false, magnet_pushout_holes = false, units_x = 1, units_y = 1) {
   if (magnet_holes) {
     baseplate_magnet_layer_cutout(anchor = BOTTOM) {
       attach(TOP, BOTTOM) baseplate_profile_cutout();
@@ -91,10 +96,10 @@ module baseplate_cutout(magnet_holes = false, magnet_pushout_holes = false) {
     }
   } else {
 
-    baseplate_profile_cutout()
+    baseplate_profile_cutout(units_x, units_y)
       position(BOTTOM)
         linear_extrude(HR_EPSILON * 2, center = true)
-          polygon(rect(BP_BOTTOM_LIP_SIDE_LENGTH, rounding = BP_BOTTOM_LIP_ROUNDING));
+          polygon(rect([BP_BOTTOM_LIP_SIDE_LENGTH + GRIDFINITY_BASE_UNIT * (units_x - 1), BP_BOTTOM_LIP_SIDE_LENGTH + GRIDFINITY_BASE_UNIT * (units_y - 1)], rounding = BP_BOTTOM_LIP_ROUNDING));
   }
 }
 module baseplate(units_x = 1, units_y = 1, magnet_holes = false, magnet_pushout_holes = false, anchor = CENTER, spin = 0, orient = UP) {
@@ -102,9 +107,8 @@ module baseplate(units_x = 1, units_y = 1, magnet_holes = false, magnet_pushout_
   assert(is_int(units_y), "units_y must be an integer");
   assert(units_x >= 1, "units_x must be at least 1");
   assert(units_y >= 1, "units_y must be at least 1");
-
   magnet_layer_height = magnet_holes ? KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT : 0;
-  BASEPLATE_HEIGHT = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT + BP_TOP_PART_HEIGHT - PRINTING_LAYER_HEIGHT * 3 + magnet_layer_height;
+  BASEPLATE_HEIGHT = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT + BP_TOP_PART_HEIGHT - KL_GRIDFINITY_TOP_EDGE_TRIM + magnet_layer_height;
   baseplate_dimensions = [BP_TOP_PART_SIDE_LENGTH * units_x, BP_TOP_PART_SIDE_LENGTH * units_y, BASEPLATE_HEIGHT];
   anchors = [named_anchor("binbase", [0, 0, magnet_layer_height - BASEPLATE_HEIGHT / 2], UP)];
 

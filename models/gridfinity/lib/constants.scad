@@ -25,7 +25,9 @@
 // SOFTWARE.
 
 GRIDFINITY_BASE_UNIT = 42;
-BINBASE_SUBTRACTOR = 0.5;  // Binbase side length is GRIDFINITY_BASE_UNIT * units - BINBASE_SUBTRACTOR
+BINBASE_SUBTRACTOR = 0.5;                                 // Binbase side length is GRIDFINITY_BASE_UNIT * units - BINBASE_SUBTRACTOR
+KL_GRIDFINITY_HEIGHT_UNIT = 7;                            // bin heights are multiples of this, bin base included, stacking lip excluded
+KL_GRIDFINITY_TOP_EDGE_TRIM = PRINTING_LAYER_HEIGHT * 3;  // baseplate and stacking lip stop this far below their sharp 45 degree top edge, leaving a printable flat top
 
 // Magnet holes, shared by bin base and baseplate so their magnets line up
 KL_GRIDFINITY_MAGNET_HOLE_DIAMETER = 6.5;  // fits 6x2mm disc magnets

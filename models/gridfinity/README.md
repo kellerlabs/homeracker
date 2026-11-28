@@ -2,10 +2,11 @@
 
 ## 📌 What
 
-Gridfinity-compatible baseplates and bin bases implemented as reusable OpenSCAD modules for anyone to use. This library makes it easy to integrate Gridfinity interfaces into your models.
+Gridfinity-compatible baseplates, bin bases and bins implemented as reusable OpenSCAD modules for anyone to use. This library makes it easy to integrate Gridfinity interfaces into your models.
 
 - **Baseplate**: Use for Gridfinity-compatible shelves or drawers
 - **Bin Base**: Use as a foundation for custom Gridfinity bins
+- **Bin**: Ready-to-print bin with a stacking lip you can opt out of
 
 ## 🤔 Why
 
@@ -24,6 +25,7 @@ Include Gridfinity modules in your OpenSCAD projects:
 ```scad
 include <gridfinity/lib/baseplate.scad>
 include <gridfinity/lib/binbase.scad>
+include <gridfinity/lib/bin.scad>
 
 // Create a 3×2 baseplate
 baseplate(units_x=3, units_y=2);
@@ -43,6 +45,13 @@ baseplate(units_x=2, units_y=2, magnet_holes=true)
 
 // Create a bin base with a flat top plate (useful as foundation for custom geometry)
 binbase_with_topplate(units_x=2, units_y=2, topplate_thickness=2);
+
+// Create a 2×1×3 bin (3 × 7mm high) with stacking lip and magnet pockets
+bin(units_x=2, units_y=1, units_z=3, magnet_holes=true);
+
+// Build your own bin from the parts: bin_wall() and stacking_lip()
+bin_wall(units_x=2, units_y=1, height=10)
+  attach(TOP, BOTTOM, overlap=stacking_lip_support_height()) stacking_lip(units_x=2, units_y=1);
 ```
 
 ### Customizing Parts
@@ -51,8 +60,9 @@ Open any file in `parts/` with OpenSCAD and use the **Customizer** panel to adju
 
 - **`baseplate.scad`**: Customize grid dimensions, toggle magnet pockets and push-out holes
 - **`binbase.scad`**: Customize grid dimensions, toggle magnet pockets and preview with baseplate
+- **`bin.scad`**: Customize grid dimensions and height, wall thickness, toggle stacking lip and magnet pockets
 
-Both parts have a `debug_anchors` toggle under **Debug Parameters** that shows the BOSL2 anchors, including the baseplate's `"binbase"` anchor.
+All parts have a `debug_anchors` toggle under **Debug Parameters** that shows the BOSL2 anchors, including the baseplate's `"binbase"` anchor.
 
 ### Exporting Variants
 
@@ -79,12 +89,27 @@ Bottom mounting component for custom Gridfinity-compatible containers.
 - All modules are BOSL2-attachable (`anchor`, `spin`, `orient`)
 - `baseplate()` has a `"binbase"` anchor where a bin base's bottom rests: the floor, or the pad tops when `magnet_holes` adds the magnet layer
 
+### 3. **Bin**
+Complete bin built from bin base, floor, wall and stacking lip.
+- Height in units of 7mm, bin base included, stacking lip excluded: a 1×1×3 bin is 21mm, 24.8mm with the lip
+- `wall_thickness`: 1.2mm by default, 0.95mm matches gridfinity-rebuilt
+- `floor_thickness`: 0.6mm (3 layers) above the bin base, enough to close the gaps between its cells
+- Stacking lip on by default, `stacking_lip=false` gives a flat rim
+- `stacking_lip()` receives a stacked bin's base like a baseplate cell; a 45° support underneath keeps it printable without supports
+- `bin_wall()` and `stacking_lip()` are separate modules to build custom bins
+
 ## 📐 Dimensional Standards
 
 All dimensions follow [grizzie17's Gridfinity specification](https://www.printables.com/model/417152-gridfinity-specification) for maximum compatibility.
 
 > [!IMPORTANT]
 > Magnet pockets follow the [bin base plan view](https://www.printables.com/model/417152-gridfinity-specification) to the dot: Ø6.5 × 2mm, hole centres 4.8mm in from the bottom lip edge, so 26.2mm apart. The baseplate reuses that spacing so bin and plate magnets line up. Other implementations such as [gridfinity-rebuilt](https://github.com/kennetek/gridfinity-rebuilt-openscad) space them 26mm apart, a 0.1mm offset per side that magnets tolerate.
+>
+> The stacking lip follows the spec's bin stacking lip profile (0.7mm at 45°, 1.8mm vertical, 1.9mm at 45°).
+>
+> Baseplate and stacking lip both stop 0.6mm (three layers) below the spec's sharp 45° top edge: the baseplate at 4.05mm instead of 4.65mm, the lip at 3.8mm instead of 4.4mm. A knife edge can't be printed with a 0.4mm nozzle and a thin top peels off easily, so the slopes end in a flat top: 0.6mm on the lip and the baseplate's outer rim, 1.2mm on the ridges between baseplate cells. Only material is removed, so all parts stay compatible with spec-compliant Gridfinity parts; a 1×1×4 bin is 31.8mm instead of 32.4mm.
+>
+> The spec defines no wall or floor thickness and no lip support: the 1.2mm default wall is three 0.4mm lines, the floor is three 0.2mm layers, and the support is a 45° slope from the wall to the lip's inner edge.
 >
 > The spec has no baseplate magnet drawing. Baseplate pocket depth (2.4mm) and floor (1mm) follow [gridfinity-rebuilt's constants](https://github.com/kennetek/gridfinity-rebuilt-openscad/blob/main/src/core/standard.scad) (`MAGNET_HOLE_DEPTH`, `h_skel`).
 
@@ -96,6 +121,8 @@ All dimensions follow [grizzie17's Gridfinity specification](https://www.printab
 | Baseplate with Magnets | ![Baseplate with Magnets](parts/renders/baseplate_magnets.png) |
 | Bin Base | ![Bin Base](parts/renders/binbase.png) |
 | Bin Base with Magnets (from below) | ![Bin Base with Magnets](parts/renders/binbase_magnets.png) |
+| Bin with Stacking Lip | ![Bin](parts/renders/bin.png) |
+| Bin 2×1×2 without Stacking Lip | ![Bin without Stacking Lip](parts/renders/bin_no_lip.png) |
 
 To generate or refresh previews:
 
@@ -103,6 +130,7 @@ To generate or refresh previews:
 scadm export-png models/gridfinity/parts/<part>.scad
 scadm export-png models/gridfinity/parts/baseplate.scad -D magnet_holes=true -D magnet_pushout_holes=true --output models/gridfinity/parts/renders/baseplate_magnets.png
 scadm export-png models/gridfinity/parts/binbase.scad -D magnet_holes=true --camera 0,0,0,140,0,30,130 --output models/gridfinity/parts/renders/binbase_magnets.png
+scadm export-png models/gridfinity/parts/bin.scad -D grid_x=2 -D grid_z=2 -D stacking_lip=false --output models/gridfinity/parts/renders/bin_no_lip.png
 ```
 
 ## 📝 License
@@ -112,4 +140,4 @@ scadm export-png models/gridfinity/parts/binbase.scad -D magnet_holes=true --cam
 ## 📚 References
 
 - [BOSL2 Library Documentation](https://github.com/BelfrySCAD/BOSL2/wiki)
-- [Gridfinity Specification](https://www.printables.com/model/417152-gridfinity-specification)
+- [Gridfinity Specification](https://www.printables.com/model/417152-gridfinity-specification) ([mirror, 2026-11-28](https://raw.githubusercontent.com/kellerlabs/assets/main/kellerlab/gridfinity-specification/grizzie17-gridfinity-specification-2026-11-28.pdf))
