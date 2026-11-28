@@ -78,7 +78,7 @@ module binbase_cell(magnet_holes = false) {
   @param magnet_holes Adds magnet pockets to each cell's corners
   Dock it onto a baseplate with `baseplate(...) attach("binbase", BOTTOM) binbase(...)`.
 */
-module binbase(units_x = 1, units_y = 1, magnet_holes = false, anchor = BOTTOM, spin = 0, orient = UP) {
+module binbase(units_x = 1, units_y = 1, magnet_holes = false, anchor = CENTER, spin = 0, orient = UP) {
   assert(is_int(units_x), "units_x must be an integer");
   assert(is_int(units_y), "units_y must be an integer");
   assert(units_x >= 1, "units_x must be at least 1");

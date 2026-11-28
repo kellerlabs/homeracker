@@ -8,14 +8,37 @@ grid_y = 2;  // [1:1:10]
 // 6x2mm magnet pockets in each cell's bottom corners
 magnet_holes = false;
 
+/* [Debug Parameters] */
+debug_anchors = false;  // [false,true]
+// simulates placement of the bin base on a baseplate
+simulate_placement = false;  // [false,true]
+
 /* [Hidden] */
 // --- from constants.scad ---
 HR_EPSILON = 0.01;
+PRINTING_LAYER_HEIGHT = 0.2;
+BASE_STRENGTH = 2;
 HR_YELLOW = "#f7b600";
+HR_BLUE = "#0056b3";
 GRIDFINITY_BASE_UNIT = 42;
 BINBASE_SUBTRACTOR = 0.5;
 KL_GRIDFINITY_MAGNET_HOLE_DIAMETER = 6.5;
 KL_GRIDFINITY_MAGNET_HOLE_SPACING = 26.2;
+// --- from baseplate.scad ---
+BP_BOTTOM_LIP_SIDE_LENGTH = 36.3;
+BP_BOTTOM_LIP_ROUNDING = 1.15;
+BP_BOTTOM_LIP_HEIGHT = 0.7;
+BP_MID_PART_SIDE_LENGTH = 37.7;
+BP_MID_PART_ROUNDING = 1.85;
+BP_MID_PART_HEIGHT = 1.8;
+BP_TOP_PART_SIDE_LENGTH = GRIDFINITY_BASE_UNIT;
+BP_TOP_PART_ROUNDING = 4;
+BP_TOP_PART_HEIGHT = 2.15;
+KL_GRIDFINITY_BP_MAGNET_HOLE_DEPTH = 2 + PRINTING_LAYER_HEIGHT * 2;
+KL_GRIDFINITY_BP_MAGNET_FLOOR_HEIGHT = 1;
+KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT = KL_GRIDFINITY_BP_MAGNET_HOLE_DEPTH + KL_GRIDFINITY_BP_MAGNET_FLOOR_HEIGHT;
+KL_GRIDFINITY_BP_MAGNET_PAD_RADIUS = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER / 2 + BASE_STRENGTH;
+KL_GRIDFINITY_BP_MAGNET_PUSHOUT_HOLE_DIAMETER = 2;
 // --- from binbase.scad ---
 BB_BOTTOM_LIP_SIDE_LENGTH = 35.8;
 BB_BOTTOM_LIP_ROUNDING = 0.8;
@@ -33,6 +56,80 @@ KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH = 2;
 // Render: Based on typical 0.4mm nozzle capabilities
 $fs = $preview ? 0.8 : 0.4;
 $fa = $preview ? 6 : 2;
+module baseplate_profile_cutout(anchor = BOTTOM, spin = 0, orient = UP) {
+  _lower_height = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT;
+  _height = _lower_height + BP_TOP_PART_HEIGHT;
+  attachable(anchor, spin, orient, size = [BP_TOP_PART_SIDE_LENGTH, BP_TOP_PART_SIDE_LENGTH, _height]) {
+    down(_height / 2) {
+
+      hull() prismoid(BP_BOTTOM_LIP_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH, rounding1 = BP_BOTTOM_LIP_ROUNDING, rounding2 = BP_MID_PART_ROUNDING, h = BP_BOTTOM_LIP_HEIGHT, anchor = BOTTOM)
+        attach(TOP, BOTTOM) cuboid([BP_MID_PART_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH, BP_MID_PART_HEIGHT + HR_EPSILON], rounding = BP_MID_PART_ROUNDING, except = [BOTTOM, TOP]);
+      up(_lower_height) prismoid(BP_MID_PART_SIDE_LENGTH, BP_TOP_PART_SIDE_LENGTH, rounding1 = BP_MID_PART_ROUNDING, rounding2 = BP_TOP_PART_ROUNDING, h = BP_TOP_PART_HEIGHT, anchor = BOTTOM);
+    }
+    children();
+  }
+}
+function baseplate_magnet_opening() =
+  let(
+    _lip_half = BP_BOTTOM_LIP_SIDE_LENGTH / 2,
+    _hole_offset = KL_GRIDFINITY_MAGNET_HOLE_SPACING / 2,
+    _pad_edge = _hole_offset - KL_GRIDFINITY_BP_MAGNET_PAD_RADIUS,
+    _corner = concat(
+      [[_lip_half, _pad_edge]],
+      arc(cp = [_hole_offset, _hole_offset], r = KL_GRIDFINITY_BP_MAGNET_PAD_RADIUS, start = 270, angle = -90),
+      [[_pad_edge, _lip_half]]
+    )
+  )
+  [for (quarter = [0:3]) each zrot(quarter * 90, p = _corner)];
+module baseplate_magnet_layer_cutout(anchor = CENTER, spin = 0, orient = UP) {
+  attachable(anchor, spin, orient, size = [BP_BOTTOM_LIP_SIDE_LENGTH, BP_BOTTOM_LIP_SIDE_LENGTH, KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT]) {
+
+    down(KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT / 2 + HR_EPSILON)
+      linear_extrude(KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT + HR_EPSILON * 2, convexity = 10) polygon(baseplate_magnet_opening());
+    children();
+  }
+}
+module baseplate_cutout(magnet_holes = false, magnet_pushout_holes = false) {
+  if (magnet_holes) {
+    baseplate_magnet_layer_cutout(anchor = BOTTOM) {
+      attach(TOP, BOTTOM) baseplate_profile_cutout();
+      position(TOP) grid_copies(n = 2, spacing = KL_GRIDFINITY_MAGNET_HOLE_SPACING)
+        up(HR_EPSILON) cyl(d = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER, h = KL_GRIDFINITY_BP_MAGNET_HOLE_DEPTH + HR_EPSILON, anchor = TOP);
+      if (magnet_pushout_holes)
+        position(BOTTOM) grid_copies(n = 2, spacing = KL_GRIDFINITY_MAGNET_HOLE_SPACING)
+          down(HR_EPSILON) cyl(d = KL_GRIDFINITY_BP_MAGNET_PUSHOUT_HOLE_DIAMETER, h = KL_GRIDFINITY_BP_MAGNET_FLOOR_HEIGHT + HR_EPSILON * 2, anchor = BOTTOM);
+    }
+  } else {
+
+    baseplate_profile_cutout()
+      position(BOTTOM)
+        linear_extrude(HR_EPSILON * 2, center = true)
+          polygon(rect(BP_BOTTOM_LIP_SIDE_LENGTH, rounding = BP_BOTTOM_LIP_ROUNDING));
+  }
+}
+module baseplate(units_x = 1, units_y = 1, magnet_holes = false, magnet_pushout_holes = false, anchor = CENTER, spin = 0, orient = UP) {
+  assert(is_int(units_x), "units_x must be an integer");
+  assert(is_int(units_y), "units_y must be an integer");
+  assert(units_x >= 1, "units_x must be at least 1");
+  assert(units_y >= 1, "units_y must be at least 1");
+
+  magnet_layer_height = magnet_holes ? KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT : 0;
+  BASEPLATE_HEIGHT = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT + BP_TOP_PART_HEIGHT - PRINTING_LAYER_HEIGHT * 3 + magnet_layer_height;
+  baseplate_dimensions = [BP_TOP_PART_SIDE_LENGTH * units_x, BP_TOP_PART_SIDE_LENGTH * units_y, BASEPLATE_HEIGHT];
+  anchors = [named_anchor("binbase", [0, 0, magnet_layer_height - BASEPLATE_HEIGHT / 2], UP)];
+
+  attachable(anchor, spin, orient, size = baseplate_dimensions, anchors = anchors) {
+
+    difference() {
+
+      cuboid(baseplate_dimensions, rounding = BP_TOP_PART_ROUNDING, except = [TOP, BOTTOM]);
+
+      down(BASEPLATE_HEIGHT / 2) grid_copies(n = [units_x, units_y], spacing = BP_TOP_PART_SIDE_LENGTH)
+        baseplate_cutout(magnet_holes, magnet_pushout_holes);
+    }
+    children();
+  }
+}
 module binbase_cell(magnet_holes = false) {
 
   difference() {
@@ -44,7 +141,7 @@ module binbase_cell(magnet_holes = false) {
         down(HR_EPSILON) cyl(d = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER, h = KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH + HR_EPSILON, anchor = BOTTOM);
   }
 }
-module binbase(units_x = 1, units_y = 1, magnet_holes = false, anchor = BOTTOM, spin = 0, orient = UP) {
+module binbase(units_x = 1, units_y = 1, magnet_holes = false, anchor = CENTER, spin = 0, orient = UP) {
   assert(is_int(units_x), "units_x must be an integer");
   assert(is_int(units_y), "units_y must be an integer");
   assert(units_x >= 1, "units_x must be at least 1");
@@ -60,7 +157,10 @@ module binbase(units_x = 1, units_y = 1, magnet_holes = false, anchor = BOTTOM, 
 
 color_this(HR_YELLOW)
   binbase(grid_x, grid_y, magnet_holes) {
+    if (debug_anchors) show_anchors();
     // uncomment to see how the binbase sits on a baseplate
-    //   attach(BOTTOM, "binbase") color(HR_BLUE)
-    // baseplate(grid_x, grid_y, magnet_holes);
+    if (simulate_placement) {
+      attach(BOTTOM, "binbase") color(HR_BLUE)
+        baseplate(grid_x, grid_y, magnet_holes);
+    }
   }

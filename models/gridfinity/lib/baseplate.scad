@@ -54,10 +54,19 @@ KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT = KL_GRIDFINITY_BP_MAGNET_HOLE_DEPTH + KL_G
 KL_GRIDFINITY_BP_MAGNET_PAD_RADIUS = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER / 2 + BASE_STRENGTH;
 KL_GRIDFINITY_BP_MAGNET_PUSHOUT_HOLE_DIAMETER = 2;
 
-module baseplate_profile_cutout(anchor = BOTTOM) {
-  prismoid(BP_BOTTOM_LIP_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH, rounding1 = BP_BOTTOM_LIP_ROUNDING, rounding2 = BP_MID_PART_ROUNDING, h = BP_BOTTOM_LIP_HEIGHT, anchor = anchor)
-    attach(TOP, BOTTOM) cuboid([BP_MID_PART_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH, BP_MID_PART_HEIGHT], rounding = BP_MID_PART_ROUNDING, except = [BOTTOM, TOP])
-      attach(TOP, BOTTOM) prismoid(BP_MID_PART_SIDE_LENGTH, BP_TOP_PART_SIDE_LENGTH, rounding1 = BP_MID_PART_ROUNDING, rounding2 = BP_TOP_PART_ROUNDING, h = BP_TOP_PART_HEIGHT);
+module baseplate_profile_cutout(anchor = BOTTOM, spin = 0, orient = UP) {
+  _lower_height = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT;
+  _height = _lower_height + BP_TOP_PART_HEIGHT;
+  attachable(anchor, spin, orient, size = [BP_TOP_PART_SIDE_LENGTH, BP_TOP_PART_SIDE_LENGTH, _height]) {
+    down(_height / 2) {
+      // bottom lip and mid part form one convex solid, the hull leaves no seam between them
+      // the mid part reaches HR_EPSILON into the wider top part, so previews show no seam there either
+      hull() prismoid(BP_BOTTOM_LIP_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH, rounding1 = BP_BOTTOM_LIP_ROUNDING, rounding2 = BP_MID_PART_ROUNDING, h = BP_BOTTOM_LIP_HEIGHT, anchor = BOTTOM)
+        attach(TOP, BOTTOM) cuboid([BP_MID_PART_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH, BP_MID_PART_HEIGHT + HR_EPSILON], rounding = BP_MID_PART_ROUNDING, except = [BOTTOM, TOP]);
+      up(_lower_height) prismoid(BP_MID_PART_SIDE_LENGTH, BP_TOP_PART_SIDE_LENGTH, rounding1 = BP_MID_PART_ROUNDING, rounding2 = BP_TOP_PART_ROUNDING, h = BP_TOP_PART_HEIGHT, anchor = BOTTOM);
+    }
+    children();
+  }
 }
 
 /** Baseplate Magnet Opening
@@ -82,8 +91,9 @@ function baseplate_magnet_opening() =
 */
 module baseplate_magnet_layer_cutout(anchor = CENTER, spin = 0, orient = UP) {
   attachable(anchor, spin, orient, size = [BP_BOTTOM_LIP_SIDE_LENGTH, BP_BOTTOM_LIP_SIDE_LENGTH, KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT]) {
-    down(KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT / 2)
-      linear_extrude(KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT) polygon(baseplate_magnet_opening());
+    // overshoots its box by HR_EPSILON at both ends to fuse with the profile and cut through the bottom
+    down(KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT / 2 + HR_EPSILON)
+      linear_extrude(KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT + HR_EPSILON * 2, convexity = 10) polygon(baseplate_magnet_opening());
     children();
   }
 }
@@ -104,7 +114,11 @@ module baseplate_cutout(magnet_holes = false, magnet_pushout_holes = false) {
           down(HR_EPSILON) cyl(d = KL_GRIDFINITY_BP_MAGNET_PUSHOUT_HOLE_DIAMETER, h = KL_GRIDFINITY_BP_MAGNET_FLOOR_HEIGHT + HR_EPSILON * 2, anchor = BOTTOM);
     }
   } else {
-    baseplate_profile_cutout();
+    // straddles the bottom plane by HR_EPSILON to cut cleanly through the baseplate's bottom
+    baseplate_profile_cutout()
+      position(BOTTOM)
+        linear_extrude(HR_EPSILON * 2, center = true)
+          polygon(rect(BP_BOTTOM_LIP_SIDE_LENGTH, rounding = BP_BOTTOM_LIP_ROUNDING));
   }
 }
 
@@ -116,7 +130,7 @@ module baseplate_cutout(magnet_holes = false, magnet_pushout_holes = false) {
   @param magnet_pushout_holes Adds a hole below each magnet pocket to push magnets out with a pin
   Anchor "binbase" points up from where a bin base's bottom rests: the floor, or the pad tops with magnets.
 */
-module baseplate(units_x = 1, units_y = 1, magnet_holes = false, magnet_pushout_holes = false, anchor = BOTTOM, spin = 0, orient = UP) {
+module baseplate(units_x = 1, units_y = 1, magnet_holes = false, magnet_pushout_holes = false, anchor = CENTER, spin = 0, orient = UP) {
   assert(is_int(units_x), "units_x must be an integer");
   assert(is_int(units_y), "units_y must be an integer");
   assert(units_x >= 1, "units_x must be at least 1");

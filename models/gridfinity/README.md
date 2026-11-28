@@ -52,6 +52,8 @@ Open any file in `parts/` with OpenSCAD and use the **Customizer** panel to adju
 - **`baseplate.scad`**: Customize grid dimensions, toggle magnet pockets and push-out holes
 - **`binbase.scad`**: Customize grid dimensions, toggle magnet pockets and preview with baseplate
 
+Both parts have a `debug_anchors` toggle under **Debug Parameters** that shows the BOSL2 anchors, including the baseplate's `"binbase"` anchor.
+
 ### Exporting Variants
 
 The `flattened/` folder contains pre-configured variants for export as self-contained files to MakerWorld or other platforms.
@@ -74,7 +76,7 @@ Bottom mounting component for custom Gridfinity-compatible containers.
 - Stack securely on Gridfinity baseplates
 - Optional `magnet_holes`: Ø6.5 × 2mm pockets for 6×2mm disc magnets in each cell's corners, 4.8mm in from the bottom lip edge
 - `binbase_with_topplate()` adds a flat plate on top, handy as a foundation for custom geometry
-- All modules are BOSL2-attachable (`anchor`, `spin`, `orient`); `baseplate()` and `binbase()` default to `anchor=BOTTOM`
+- All modules are BOSL2-attachable (`anchor`, `spin`, `orient`)
 - `baseplate()` has a `"binbase"` anchor where a bin base's bottom rests: the floor, or the pad tops when `magnet_holes` adds the magnet layer
 
 ## 📐 Dimensional Standards

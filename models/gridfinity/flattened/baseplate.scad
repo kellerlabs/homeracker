@@ -10,6 +10,9 @@ magnet_holes = false;
 // hole below each magnet pocket to push magnets out with a pin
 magnet_pushout_holes = false;
 
+/* [Debug Parameters] */
+debug_anchors = false;  // [false,true]
+
 /* [Hidden] */
 // --- from constants.scad ---
 HR_EPSILON = 0.01;
@@ -43,10 +46,18 @@ $fa = $preview ? 6 : 2;
 // when being used in multiples (like here in a grid).
 // The Makerworld PMM cannot handle that well (only up to 6x6 which might be too little for some folks).
 // $fn = $preview ? 32 : 100;  // Fixed segments (less adaptive and friggin performance heavy)
-module baseplate_profile_cutout(anchor = BOTTOM) {
-  prismoid(BP_BOTTOM_LIP_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH, rounding1 = BP_BOTTOM_LIP_ROUNDING, rounding2 = BP_MID_PART_ROUNDING, h = BP_BOTTOM_LIP_HEIGHT, anchor = anchor)
-    attach(TOP, BOTTOM) cuboid([BP_MID_PART_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH, BP_MID_PART_HEIGHT], rounding = BP_MID_PART_ROUNDING, except = [BOTTOM, TOP])
-      attach(TOP, BOTTOM) prismoid(BP_MID_PART_SIDE_LENGTH, BP_TOP_PART_SIDE_LENGTH, rounding1 = BP_MID_PART_ROUNDING, rounding2 = BP_TOP_PART_ROUNDING, h = BP_TOP_PART_HEIGHT);
+module baseplate_profile_cutout(anchor = BOTTOM, spin = 0, orient = UP) {
+  _lower_height = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT;
+  _height = _lower_height + BP_TOP_PART_HEIGHT;
+  attachable(anchor, spin, orient, size = [BP_TOP_PART_SIDE_LENGTH, BP_TOP_PART_SIDE_LENGTH, _height]) {
+    down(_height / 2) {
+
+      hull() prismoid(BP_BOTTOM_LIP_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH, rounding1 = BP_BOTTOM_LIP_ROUNDING, rounding2 = BP_MID_PART_ROUNDING, h = BP_BOTTOM_LIP_HEIGHT, anchor = BOTTOM)
+        attach(TOP, BOTTOM) cuboid([BP_MID_PART_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH, BP_MID_PART_HEIGHT + HR_EPSILON], rounding = BP_MID_PART_ROUNDING, except = [BOTTOM, TOP]);
+      up(_lower_height) prismoid(BP_MID_PART_SIDE_LENGTH, BP_TOP_PART_SIDE_LENGTH, rounding1 = BP_MID_PART_ROUNDING, rounding2 = BP_TOP_PART_ROUNDING, h = BP_TOP_PART_HEIGHT, anchor = BOTTOM);
+    }
+    children();
+  }
 }
 function baseplate_magnet_opening() =
   let(
@@ -62,8 +73,9 @@ function baseplate_magnet_opening() =
   [for (quarter = [0:3]) each zrot(quarter * 90, p = _corner)];
 module baseplate_magnet_layer_cutout(anchor = CENTER, spin = 0, orient = UP) {
   attachable(anchor, spin, orient, size = [BP_BOTTOM_LIP_SIDE_LENGTH, BP_BOTTOM_LIP_SIDE_LENGTH, KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT]) {
-    down(KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT / 2)
-      linear_extrude(KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT) polygon(baseplate_magnet_opening());
+
+    down(KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT / 2 + HR_EPSILON)
+      linear_extrude(KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT + HR_EPSILON * 2, convexity = 10) polygon(baseplate_magnet_opening());
     children();
   }
 }
@@ -78,10 +90,14 @@ module baseplate_cutout(magnet_holes = false, magnet_pushout_holes = false) {
           down(HR_EPSILON) cyl(d = KL_GRIDFINITY_BP_MAGNET_PUSHOUT_HOLE_DIAMETER, h = KL_GRIDFINITY_BP_MAGNET_FLOOR_HEIGHT + HR_EPSILON * 2, anchor = BOTTOM);
     }
   } else {
-    baseplate_profile_cutout();
+
+    baseplate_profile_cutout()
+      position(BOTTOM)
+        linear_extrude(HR_EPSILON * 2, center = true)
+          polygon(rect(BP_BOTTOM_LIP_SIDE_LENGTH, rounding = BP_BOTTOM_LIP_ROUNDING));
   }
 }
-module baseplate(units_x = 1, units_y = 1, magnet_holes = false, magnet_pushout_holes = false, anchor = BOTTOM, spin = 0, orient = UP) {
+module baseplate(units_x = 1, units_y = 1, magnet_holes = false, magnet_pushout_holes = false, anchor = CENTER, spin = 0, orient = UP) {
   assert(is_int(units_x), "units_x must be an integer");
   assert(is_int(units_y), "units_y must be an integer");
   assert(units_x >= 1, "units_x must be at least 1");
@@ -105,5 +121,6 @@ module baseplate(units_x = 1, units_y = 1, magnet_holes = false, magnet_pushout_
   }
 }
 
-color(HR_YELLOW)
-  baseplate(grid_x, grid_y, magnet_holes, magnet_pushout_holes);
+color_this(HR_YELLOW)
+  baseplate(grid_x, grid_y, magnet_holes, magnet_pushout_holes)
+    if (debug_anchors) show_anchors();

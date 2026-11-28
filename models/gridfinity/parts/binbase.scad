@@ -14,6 +14,11 @@ grid_y = 2;  // [1:1:10]
 // 6x2mm magnet pockets in each cell's bottom corners
 magnet_holes = false;
 
+/* [Debug Parameters] */
+debug_anchors = false;  // [false,true]
+// simulates placement of the bin base on a baseplate
+simulate_placement = false;  // [false,true]
+
 /* [Hidden] */
 // Optimized for 0.4mm nozzle 3D printing (allegedly according to Sonnet 4.5's research)
 // Preview: Faster but still smooth
@@ -23,7 +28,10 @@ $fa = $preview ? 6 : 2;
 
 color_this(HR_YELLOW)
   binbase(grid_x, grid_y, magnet_holes) {
+    if (debug_anchors) show_anchors();
     // uncomment to see how the binbase sits on a baseplate
-    //   attach(BOTTOM, "binbase") color(HR_BLUE)
-    // baseplate(grid_x, grid_y, magnet_holes);
+    if (simulate_placement) {
+      attach(BOTTOM, "binbase") color(HR_BLUE)
+        baseplate(grid_x, grid_y, magnet_holes);
+    }
   }
