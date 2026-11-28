@@ -114,23 +114,29 @@ module baseplate_cutout(magnet_holes = false, magnet_pushout_holes = false) {
   @param units_y Number of grid units in Y direction (1 unit = 42mm)
   @param magnet_holes Adds a magnet layer below the profile with magnet pockets matching the bin base
   @param magnet_pushout_holes Adds a hole below each magnet pocket to push magnets out with a pin
+  Anchor "binbase" points up from where a bin base's bottom rests: the floor, or the pad tops with magnets.
 */
-module baseplate(units_x = 1, units_y = 1, magnet_holes = false, magnet_pushout_holes = false) {
+module baseplate(units_x = 1, units_y = 1, magnet_holes = false, magnet_pushout_holes = false, anchor = BOTTOM, spin = 0, orient = UP) {
   assert(is_int(units_x), "units_x must be an integer");
   assert(is_int(units_y), "units_y must be an integer");
   assert(units_x >= 1, "units_x must be at least 1");
   assert(units_y >= 1, "units_y must be at least 1");
   // total height of the baseplate minus two layer heights for better printability. Avoids sharp top edges.
-  BASEPLATE_HEIGHT = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT + BP_TOP_PART_HEIGHT - PRINTING_LAYER_HEIGHT * 3 + (magnet_holes ? KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT : 0);
+  magnet_layer_height = magnet_holes ? KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT : 0;
+  BASEPLATE_HEIGHT = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT + BP_TOP_PART_HEIGHT - PRINTING_LAYER_HEIGHT * 3 + magnet_layer_height;
   baseplate_dimensions = [BP_TOP_PART_SIDE_LENGTH * units_x, BP_TOP_PART_SIDE_LENGTH * units_y, BASEPLATE_HEIGHT];
+  anchors = [named_anchor("binbase", [0, 0, magnet_layer_height - BASEPLATE_HEIGHT / 2], UP)];
 
-  // went with difference() instead of diff() to increase performance
-  difference() {
-    // Single baseplate block, anchored to bottom
-    cuboid(baseplate_dimensions, rounding = BP_TOP_PART_ROUNDING, except = [TOP, BOTTOM], anchor = BOTTOM);
+  attachable(anchor, spin, orient, size = baseplate_dimensions, anchors = anchors) {
+    // went with difference() instead of diff() to increase performance
+    difference() {
+      // Single baseplate block
+      cuboid(baseplate_dimensions, rounding = BP_TOP_PART_ROUNDING, except = [TOP, BOTTOM]);
 
-    // Grid of cutouts, also anchored to bottom for alignment
-    grid_copies(n = [units_x, units_y], spacing = BP_TOP_PART_SIDE_LENGTH)
-      baseplate_cutout(magnet_holes, magnet_pushout_holes);
+      // Grid of cutouts, anchored to the block's bottom
+      down(BASEPLATE_HEIGHT / 2) grid_copies(n = [units_x, units_y], spacing = BP_TOP_PART_SIDE_LENGTH)
+        baseplate_cutout(magnet_holes, magnet_pushout_holes);
+    }
+    children();
   }
 }

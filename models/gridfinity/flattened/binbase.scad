@@ -44,24 +44,23 @@ module binbase_cell(magnet_holes = false) {
         down(HR_EPSILON) cyl(d = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER, h = KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH + HR_EPSILON, anchor = BOTTOM);
   }
 }
-module binbase(units_x = 1, units_y = 1, magnet_holes = false, anchor = CENTER, spin = 0, orient = UP) {
+module binbase(units_x = 1, units_y = 1, magnet_holes = false, anchor = BOTTOM, spin = 0, orient = UP) {
   assert(is_int(units_x), "units_x must be an integer");
   assert(is_int(units_y), "units_y must be an integer");
   assert(units_x >= 1, "units_x must be at least 1");
   assert(units_y >= 1, "units_y must be at least 1");
-
-  basebin_dimensions = [BB_TOP_PART_SIDE_LENGTH * units_x - BINBASE_SUBTRACTOR, BB_TOP_PART_SIDE_LENGTH * units_y - BINBASE_SUBTRACTOR, BB_HEIGHT];
+  basebin_dimensions = [GRIDFINITY_BASE_UNIT * units_x - BINBASE_SUBTRACTOR, GRIDFINITY_BASE_UNIT * units_y - BINBASE_SUBTRACTOR, BB_HEIGHT];
 
   attachable(anchor, spin, orient, size = basebin_dimensions) {
-    grid_copies(n = [units_x, units_y], spacing = GRIDFINITY_BASE_UNIT)
+    down(BB_HEIGHT / 2) grid_copies(n = [units_x, units_y], spacing = GRIDFINITY_BASE_UNIT)
       binbase_cell(magnet_holes);
     children();
   }
 }
 
-color(HR_YELLOW)
-  binbase(grid_x, grid_y, magnet_holes);
-
-// uncomment to see how the binbase sits on a baseplate
-// color(HR_WHITE)
-// baseplate(grid_x, grid_y, magnet_holes);
+color_this(HR_YELLOW)
+  binbase(grid_x, grid_y, magnet_holes) {
+    // uncomment to see how the binbase sits on a baseplate
+    //   attach(BOTTOM, "binbase") color(HR_BLUE)
+    // baseplate(grid_x, grid_y, magnet_holes);
+  }

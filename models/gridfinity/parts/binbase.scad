@@ -21,9 +21,9 @@ magnet_holes = false;
 $fs = $preview ? 0.8 : 0.4;
 $fa = $preview ? 6 : 2;
 
-color(HR_YELLOW)
-  binbase(grid_x, grid_y, magnet_holes);
-
-// uncomment to see how the binbase sits on a baseplate
-// color(HR_WHITE)
-// baseplate(grid_x, grid_y, magnet_holes);
+color_this(HR_YELLOW)
+  binbase(grid_x, grid_y, magnet_holes) {
+    // uncomment to see how the binbase sits on a baseplate
+    //   attach(BOTTOM, "binbase") color(HR_BLUE)
+    // baseplate(grid_x, grid_y, magnet_holes);
+  }

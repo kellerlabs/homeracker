@@ -76,18 +76,17 @@ module binbase_cell(magnet_holes = false) {
   @param units_x Number of grid units in X direction (1 unit = 42mm)
   @param units_y Number of grid units in Y direction (1 unit = 42mm)
   @param magnet_holes Adds magnet pockets to each cell's corners
+  Dock it onto a baseplate with `baseplate(...) attach("binbase", BOTTOM) binbase(...)`.
 */
-module binbase(units_x = 1, units_y = 1, magnet_holes = false, anchor = CENTER, spin = 0, orient = UP) {
+module binbase(units_x = 1, units_y = 1, magnet_holes = false, anchor = BOTTOM, spin = 0, orient = UP) {
   assert(is_int(units_x), "units_x must be an integer");
   assert(is_int(units_y), "units_y must be an integer");
   assert(units_x >= 1, "units_x must be at least 1");
   assert(units_y >= 1, "units_y must be at least 1");
-  // total height of the binbase
-  basebin_dimensions = [BB_TOP_PART_SIDE_LENGTH * units_x - BINBASE_SUBTRACTOR, BB_TOP_PART_SIDE_LENGTH * units_y - BINBASE_SUBTRACTOR, BB_HEIGHT];
+  basebin_dimensions = [GRIDFINITY_BASE_UNIT * units_x - BINBASE_SUBTRACTOR, GRIDFINITY_BASE_UNIT * units_y - BINBASE_SUBTRACTOR, BB_HEIGHT];
 
-  // Grid of cutouts, also anchored to bottom for alignment
   attachable(anchor, spin, orient, size = basebin_dimensions) {
-    grid_copies(n = [units_x, units_y], spacing = GRIDFINITY_BASE_UNIT)
+    down(BB_HEIGHT / 2) grid_copies(n = [units_x, units_y], spacing = GRIDFINITY_BASE_UNIT)
       binbase_cell(magnet_holes);
     children();
   }
@@ -108,7 +107,7 @@ module binbase_with_topplate(units_x = 1, units_y = 1, topplate_thickness = 2, m
 
   attachable(anchor, spin, orient, size = [length_x, length_y, height_total]) {
     down(height_total / 2)
-      binbase(units_x, units_y, magnet_holes) attach(TOP, BOTTOM)
+      binbase(units_x, units_y, magnet_holes, anchor = BOTTOM)
         attach(TOP, BOTTOM)
           cuboid([length_x, length_y, topplate_thickness],
             rounding = BB_TOP_PART_ROUNDING, except = [BOTTOM, TOP]);

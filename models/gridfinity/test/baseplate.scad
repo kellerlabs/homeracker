@@ -3,6 +3,7 @@
 // Test file for the baseplate module.
 
 include <../lib/baseplate.scad>
+include <../lib/binbase.scad>
 
 // Layout spacing, wide enough to keep the largest case clear of its neighbours
 COL = 100;
@@ -25,3 +26,11 @@ right(COL * 3)
 // Multi-cell grid with magnet pockets in every cell
 right(COL * 4)
   baseplate(2, 3, magnet_holes = true);
+
+// Bin base docked via the "binbase" anchor, without and with magnets
+
+back(COL)
+  baseplate(2, 2) attach("binbase", BOTTOM) binbase(2, 2);
+
+back(COL) right(COL)
+  baseplate(2, 2, magnet_holes = true) attach("binbase", BOTTOM) binbase(2, 2, magnet_holes = true);

@@ -37,6 +37,10 @@ binbase(units_x=3, units_y=2);
 // Create a 1×2 bin base with 6×2mm magnet pockets in each cell's corners
 binbase(units_x=1, units_y=2, magnet_holes=true);
 
+// Dock a bin base onto a baseplate, the "binbase" anchor accounts for the magnet layer
+baseplate(units_x=2, units_y=2, magnet_holes=true)
+  attach("binbase", BOTTOM) binbase(units_x=2, units_y=2, magnet_holes=true);
+
 // Create a bin base with a flat top plate (useful as foundation for custom geometry)
 binbase_with_topplate(units_x=2, units_y=2, topplate_thickness=2);
 ```
@@ -70,7 +74,8 @@ Bottom mounting component for custom Gridfinity-compatible containers.
 - Stack securely on Gridfinity baseplates
 - Optional `magnet_holes`: Ø6.5 × 2mm pockets for 6×2mm disc magnets in each cell's corners, 4.8mm in from the bottom lip edge
 - `binbase_with_topplate()` adds a flat plate on top, handy as a foundation for custom geometry
-- All modules are BOSL2-attachable (`anchor`, `spin`, `orient`)
+- All modules are BOSL2-attachable (`anchor`, `spin`, `orient`); `baseplate()` and `binbase()` default to `anchor=BOTTOM`
+- `baseplate()` has a `"binbase"` anchor where a bin base's bottom rests: the floor, or the pad tops when `magnet_holes` adds the magnet layer
 
 ## 📐 Dimensional Standards
 
