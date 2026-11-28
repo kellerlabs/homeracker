@@ -51,7 +51,7 @@ BB_TOP_PART_HEIGHT = 2.15;
 
 BB_HEIGHT = BB_BOTTOM_LIP_HEIGHT + BB_MID_PART_HEIGHT + BB_TOP_PART_HEIGHT;
 
-KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH = 2;
+KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH = 2 + PRINTING_LAYER_HEIGHT;  // one layer of clearance keeps magnets flush despite magnet tolerance and a sagging pocket ceiling
 
 /** Bin Base Cell
   A single bin base cell according to the Gridfinity specification.

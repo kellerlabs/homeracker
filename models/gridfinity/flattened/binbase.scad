@@ -51,7 +51,7 @@ BB_TOP_PART_SIDE_LENGTH = 41.5;
 BB_TOP_PART_ROUNDING = 3.75;
 BB_TOP_PART_HEIGHT = 2.15;
 BB_HEIGHT = BB_BOTTOM_LIP_HEIGHT + BB_MID_PART_HEIGHT + BB_TOP_PART_HEIGHT;
-KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH = 2;
+KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH = 2 + PRINTING_LAYER_HEIGHT;
 // Optimized for 0.4mm nozzle 3D printing (allegedly according to Sonnet 4.5's research)
 // Preview: Faster but still smooth
 // Render: Based on typical 0.4mm nozzle capabilities

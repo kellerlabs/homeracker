@@ -84,7 +84,7 @@ Bottom mounting component for custom Gridfinity-compatible containers.
 - Standard Gridfinity 42mm grid spacing
 - Matches baseplate cutout geometry
 - Stack securely on Gridfinity baseplates
-- Optional `magnet_holes`: Ø6.5 × 2mm pockets for 6×2mm disc magnets in each cell's corners, 4.8mm in from the bottom lip edge
+- Optional `magnet_holes`: Ø6.5 × 2.2mm pockets for 6×2mm disc magnets in each cell's corners, 4.8mm in from the bottom lip edge
 - `binbase_with_topplate()` adds a flat plate on top, handy as a foundation for custom geometry
 - All modules are BOSL2-attachable (`anchor`, `spin`, `orient`)
 - `baseplate()` has a `"binbase"` anchor where a bin base's bottom rests: the floor, or the pad tops when `magnet_holes` adds the magnet layer
@@ -103,15 +103,16 @@ Complete bin built from bin base, floor, wall and stacking lip.
 All dimensions follow [grizzie17's Gridfinity specification](https://www.printables.com/model/417152-gridfinity-specification) for maximum compatibility.
 
 > [!IMPORTANT]
-> Magnet pockets follow the [bin base plan view](https://www.printables.com/model/417152-gridfinity-specification) to the dot: Ø6.5 × 2mm, hole centres 4.8mm in from the bottom lip edge, so 26.2mm apart. The baseplate reuses that spacing so bin and plate magnets line up. Other implementations such as [gridfinity-rebuilt](https://github.com/kennetek/gridfinity-rebuilt-openscad) space them 26mm apart, a 0.1mm offset per side that magnets tolerate.
 >
-> The stacking lip follows the spec's bin stacking lip profile (0.7mm at 45°, 1.8mm vertical, 1.9mm at 45°).
+> * Magnet pockets follow the [bin base plan view](https://www.printables.com/model/417152-gridfinity-specification): Ø6.5mm, hole centres 4.8mm in from the bottom lip edge, so 26.2mm apart. Bin base pockets are 2.2mm deep, one layer more than the spec's 2mm, so magnets sit flush or deeper despite magnet tolerances and a sagging pocket ceiling. The baseplate reuses that spacing so bin and plate magnets line up. Other implementations such as [gridfinity-rebuilt](https://github.com/kennetek/gridfinity-rebuilt-openscad) space them 26mm apart, a 0.1mm offset per side that magnets tolerate.
 >
-> Baseplate and stacking lip both stop 0.6mm (three layers) below the spec's sharp 45° top edge: the baseplate at 4.05mm instead of 4.65mm, the lip at 3.8mm instead of 4.4mm. A knife edge can't be printed with a 0.4mm nozzle and a thin top peels off easily, so the slopes end in a flat top: 0.6mm on the lip and the baseplate's outer rim, 1.2mm on the ridges between baseplate cells. Only material is removed, so all parts stay compatible with spec-compliant Gridfinity parts; a 1×1×4 bin is 31.8mm instead of 32.4mm.
+> * The stacking lip follows the spec's bin stacking lip profile (0.7mm at 45°, 1.8mm vertical, 1.9mm at 45°).
 >
-> The spec defines no wall or floor thickness and no lip support: the 1.2mm default wall is three 0.4mm lines, the floor is three 0.2mm layers, and the support is a 45° slope from the wall to the lip's inner edge.
+> * Baseplate and stacking lip both stop 0.6mm (three layers) below the spec's sharp 45° top edge: the baseplate at 4.05mm instead of 4.65mm, the lip at 3.8mm instead of 4.4mm. A knife edge can't be printed with a 0.4mm nozzle and a thin top peels off easily, so the slopes end in a flat top: 0.6mm on the lip and the baseplate's outer rim, 1.2mm on the ridges between baseplate cells. Only material is removed, so all parts stay compatible with spec-compliant Gridfinity parts; a 1×1×4 bin is 31.8mm instead of 32.4mm.
 >
-> The spec has no baseplate magnet drawing. Baseplate pocket depth (2.4mm) and floor (1mm) follow [gridfinity-rebuilt's constants](https://github.com/kennetek/gridfinity-rebuilt-openscad/blob/main/src/core/standard.scad) (`MAGNET_HOLE_DEPTH`, `h_skel`).
+> * The spec defines no wall or floor thickness and no lip support: the 1.2mm default wall is three 0.4mm lines, the floor is three 0.2mm layers, and the support is a 45° slope from the wall to the lip's inner edge.
+>
+> * The spec has no baseplate magnet drawing. Baseplate pocket depth (2.4mm) and floor (1mm) follow [gridfinity-rebuilt's constants](https://github.com/kennetek/gridfinity-rebuilt-openscad/blob/main/src/core/standard.scad) (`MAGNET_HOLE_DEPTH`, `h_skel`).
 
 ## 📸 Catalog
 
