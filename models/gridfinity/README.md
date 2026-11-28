@@ -31,6 +31,9 @@ baseplate(units_x=3, units_y=2);
 // Create a 1×2 bin base
 binbase(units_x=3, units_y=2);
 
+// Create a 1×2 bin base with 6×2mm magnet pockets in each cell's corners
+binbase(units_x=1, units_y=2, magnet_holes=true);
+
 // Create a bin base with a flat top plate (useful as foundation for custom geometry)
 binbase_with_topplate(units_x=2, units_y=2, topplate_thickness=2);
 ```
@@ -40,7 +43,7 @@ binbase_with_topplate(units_x=2, units_y=2, topplate_thickness=2);
 Open any file in `parts/` with OpenSCAD and use the **Customizer** panel to adjust parameters:
 
 - **`baseplate.scad`**: Customize grid dimensions (x and y units)
-- **`binbase.scad`**: Customize grid dimensions and preview with baseplate
+- **`binbase.scad`**: Customize grid dimensions, toggle magnet pockets and preview with baseplate
 
 ### Exporting Variants
 
@@ -60,6 +63,7 @@ Bottom mounting component for custom Gridfinity-compatible containers.
 - Standard Gridfinity 42mm grid spacing
 - Matches baseplate cutout geometry
 - Stack securely on Gridfinity baseplates
+- Optional `magnet_holes`: Ø6.5 × 2mm pockets for 6×2mm disc magnets in each cell's corners, 4.8mm in from the bottom lip edge
 - `binbase_with_topplate()` adds a flat plate on top, handy as a foundation for custom geometry
 - All modules are BOSL2-attachable (`anchor`, `spin`, `orient`)
 
@@ -67,17 +71,22 @@ Bottom mounting component for custom Gridfinity-compatible containers.
 
 All dimensions follow [grizzie17's Gridfinity specification](https://www.printables.com/model/417152-gridfinity-specification) for maximum compatibility.
 
+> [!IMPORTANT]
+> Magnet pockets follow the [bin base plan view](https://www.printables.com/model/417152-gridfinity-specification) to the dot: Ø6.5 × 2mm, hole centres 4.8mm in from the bottom lip edge, so 26.2mm apart. Other implementations such as [gridfinity-rebuilt](https://github.com/kennetek/gridfinity-rebuilt-openscad) space them 26mm apart, a 0.1mm offset per side that magnets tolerate.
+
 ## 📸 Catalog
 
 | Part | Preview |
 |------|---------|
 | Baseplate | ![Baseplate](parts/renders/baseplate.png) |
 | Bin Base | ![Bin Base](parts/renders/binbase.png) |
+| Bin Base with Magnets (from below) | ![Bin Base with Magnets](parts/renders/binbase_magnets.png) |
 
 To generate or refresh previews:
 
 ```bash
 scadm export-png models/gridfinity/parts/<part>.scad
+scadm export-png models/gridfinity/parts/binbase.scad -D magnet_holes=true --camera 0,0,0,140,0,30,130 --output models/gridfinity/parts/renders/binbase_magnets.png
 ```
 
 ## 📝 License
