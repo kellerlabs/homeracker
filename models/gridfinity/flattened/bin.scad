@@ -14,6 +14,12 @@ stacking_lip = true;
 // 6x2mm magnet pockets in each cell's bottom corners
 magnet_holes = false;
 
+/* [Scoop] */
+// rounding along the front bottom edge inside the bin
+scoop = false;
+// scoop radius, limited to the inside height
+scoop_radius = 14;  // [7:1:21]
+
 /* [Debug Parameters] */
 debug_anchors = false;  // [false,true]
 debug_colors = false;   // [false,true]
@@ -27,6 +33,7 @@ HR_YELLOW = "#f7b600";
 HR_BLUE = "#0056b3";
 HR_RED = "#c41e3a";
 HR_GREEN = "#2d7a2e";
+HR_WHITE = "#f0f0f0";
 GRIDFINITY_BASE_UNIT = 42;
 BINBASE_SUBTRACTOR = 0.5;
 KL_GRIDFINITY_HEIGHT_UNIT = 7;
@@ -65,6 +72,7 @@ KL_GRIDFINITY_BIN_WALL_THICKNESS = 1.2;
 KL_GRIDFINITY_BIN_FLOOR_THICKNESS = PRINTING_LAYER_HEIGHT * 3;
 KL_GRIDFINITY_STACKING_LIP_HEIGHT = 4.4 - KL_GRIDFINITY_TOP_EDGE_TRIM;
 KL_GRIDFINITY_STACKING_LIP_DEPTH = 2.6;
+KL_GRIDFINITY_BIN_SCOOP_RADIUS = 14;
 KL_GRIDFINITY_BIN_PRIMARY_COLOR = HR_YELLOW;
 $fs = $preview ? 0.8 : 0.4;
 $fa = $preview ? 6 : 2;
@@ -164,12 +172,22 @@ module baseplate_cutout(magnet_holes = false, magnet_pushout_holes = false, unit
 }
 function bin_outline(units_x = 1, units_y = 1) = [GRIDFINITY_BASE_UNIT * units_x - BINBASE_SUBTRACTOR, GRIDFINITY_BASE_UNIT * units_y - BINBASE_SUBTRACTOR];
 function stacking_lip_support_height(wall_thickness = KL_GRIDFINITY_BIN_WALL_THICKNESS) = KL_GRIDFINITY_STACKING_LIP_DEPTH - wall_thickness;
+function bin_inside_anchors(size, center = [0, 0, 0]) = [
+  for (dir = [FRONT, BACK, LEFT, RIGHT, BOTTOM, FRONT + BOTTOM, BACK + BOTTOM, LEFT + BOTTOM, RIGHT + BOTTOM])
+  let(
+    _names = [if (dir.y < 0) "front", if (dir.y > 0) "back", if (dir.x < 0) "left", if (dir.x > 0) "right", if (dir.z < 0) "bottom"],
+
+    _spin = dir.x == 0 && dir.y == 0 ? 0 : atan2(-dir.y, -dir.x) + 90
+  )
+  named_anchor(str("inside_", str_join(_names, "_")), center + v_mul(dir, size / 2), -unit(dir), _spin)
+];
 module bin_wall(units_x = 1, units_y = 1, height = KL_GRIDFINITY_HEIGHT_UNIT, wall_thickness = KL_GRIDFINITY_BIN_WALL_THICKNESS, anchor = CENTER, spin = 0, orient = UP) {
   _outline = bin_outline(units_x, units_y);
-  attachable(anchor, spin, orient, size = [_outline.x, _outline.y, height]) {
+  _inside = [_outline.x - wall_thickness * 2, _outline.y - wall_thickness * 2, height];
+  attachable(anchor, spin, orient, size = [_outline.x, _outline.y, height], anchors = bin_inside_anchors(_inside)) {
     tag_scope() diff()
       cuboid([_outline.x, _outline.y, height], rounding = BB_TOP_PART_ROUNDING, except = [BOTTOM, TOP])
-        tag("remove") cuboid([_outline.x - wall_thickness * 2, _outline.y - wall_thickness * 2, height + HR_EPSILON * 2], rounding = BB_TOP_PART_ROUNDING - wall_thickness, except = [BOTTOM, TOP]);
+        tag("remove") cuboid([_inside.x, _inside.y, height + HR_EPSILON * 2], rounding = BB_TOP_PART_ROUNDING - wall_thickness, except = [BOTTOM, TOP]);
     children();
   }
 }
@@ -193,24 +211,39 @@ module stacking_lip(units_x = 1, units_y = 1, wall_thickness = KL_GRIDFINITY_BIN
 }
 module bin(units_x = 1, units_y = 1, units_z = 3,
   wall_thickness = KL_GRIDFINITY_BIN_WALL_THICKNESS, floor_thickness = KL_GRIDFINITY_BIN_FLOOR_THICKNESS,
-  stacking_lip = true, magnet_holes = false, debug_colors = false,
+  stacking_lip = true, magnet_holes = false, scoop = false, scoop_radius = KL_GRIDFINITY_BIN_SCOOP_RADIUS, debug_colors = false,
   anchor = CENTER, spin = 0, orient = UP) {
   assert(is_int(units_z) && units_z >= 1, "units_z must be an integer of at least 1");
   assert(wall_thickness > 0 && wall_thickness < KL_GRIDFINITY_STACKING_LIP_DEPTH, "wall_thickness must be between 0 and the stacking lip depth");
+  assert(scoop_radius > 0, "scoop_radius must be positive");
   _outline = bin_outline(units_x, units_y);
   _body_height = units_z * KL_GRIDFINITY_HEIGHT_UNIT;
   _height = _body_height + (stacking_lip ? KL_GRIDFINITY_STACKING_LIP_HEIGHT : 0);
   _wall_height = _body_height - BB_HEIGHT - floor_thickness;
+  _inside = [_outline.x - wall_thickness * 2, _outline.y - wall_thickness * 2, _wall_height];
+  _inside_center = [0, 0, BB_HEIGHT + floor_thickness + _wall_height / 2 - _height / 2];
+  _scoop_radius = min(scoop_radius, _wall_height);
+  if (scoop && scoop_radius > _wall_height)
+    echo(str("WARNING: scoop_radius ", scoop_radius, "mm exceeds the inside height, limited to ", _scoop_radius, "mm"));
+  _scoop_color = debug_colors ? HR_WHITE : KL_GRIDFINITY_BIN_PRIMARY_COLOR;
 
-  attachable(anchor, spin, orient, size = [_outline.x, _outline.y, _height]) {
+  attachable(anchor, spin, orient, size = [_outline.x, _outline.y, _height], anchors = bin_inside_anchors(_inside, _inside_center)) {
     down(_height / 2) color_this(debug_colors ? HR_GREEN : KL_GRIDFINITY_BIN_PRIMARY_COLOR)
       binbase_with_topplate(units_x, units_y, floor_thickness, magnet_holes, anchor = BOTTOM)
-        attach(TOP, BOTTOM) color_this(debug_colors ? HR_BLUE : KL_GRIDFINITY_BIN_PRIMARY_COLOR) bin_wall(units_x, units_y, _wall_height, wall_thickness)
+        attach(TOP, BOTTOM) color_this(debug_colors ? HR_BLUE : KL_GRIDFINITY_BIN_PRIMARY_COLOR) bin_wall(units_x, units_y, _wall_height, wall_thickness) {
           if (stacking_lip)
             attach(TOP, BOTTOM, overlap = stacking_lip_support_height(wall_thickness)) color_this(debug_colors ? HR_RED : KL_GRIDFINITY_BIN_PRIMARY_COLOR) stacking_lip(units_x, units_y, wall_thickness);
+
+          if (scoop && stacking_lip)
+            attach("inside_front", FRONT, overlap = HR_EPSILON) color_this(_scoop_color)
+              cuboid([_inside.x + HR_EPSILON * 2, KL_GRIDFINITY_STACKING_LIP_DEPTH - wall_thickness + HR_EPSILON, _wall_height])
+                position(BOTTOM + BACK) color_this(_scoop_color) fillet(l = _inside.x + HR_EPSILON * 2, r = _scoop_radius, orient = RIGHT, spin = 90);
+          if (scoop && !stacking_lip)
+            position("inside_front_bottom") color_this(_scoop_color) fillet(l = _inside.x + HR_EPSILON * 2, r = _scoop_radius, orient = RIGHT, spin = 90);
+        }
     children();
   }
 }
 
-bin(grid_x, grid_y, grid_z, wall_thickness = wall_thickness, stacking_lip = stacking_lip, magnet_holes = magnet_holes, debug_colors = debug_colors)
+bin(grid_x, grid_y, grid_z, wall_thickness = wall_thickness, stacking_lip = stacking_lip, magnet_holes = magnet_holes, scoop = scoop, scoop_radius = scoop_radius, debug_colors = debug_colors)
   if (debug_anchors) show_anchors();

@@ -60,9 +60,9 @@ Open any file in `parts/` with OpenSCAD and use the **Customizer** panel to adju
 
 - **`baseplate.scad`**: Customize grid dimensions, toggle magnet pockets and push-out holes
 - **`binbase.scad`**: Customize grid dimensions, toggle magnet pockets and preview with baseplate
-- **`bin.scad`**: Customize grid dimensions and height, wall thickness, toggle stacking lip and magnet pockets
+- **`bin.scad`**: Customize grid dimensions and height, wall thickness, toggle stacking lip, magnet pockets and scoop
 
-All parts have a `debug_anchors` toggle under **Debug Parameters** that shows the BOSL2 anchors, including the baseplate's `"binbase"` anchor. `bin.scad` also has `debug_colors`: bin base and floor green, wall blue, stacking lip red.
+All parts have a `debug_anchors` toggle under **Debug Parameters** that shows the BOSL2 anchors, including the baseplate's `"binbase"` anchor. `bin.scad` also has `debug_colors`: bin base and floor green, wall blue, stacking lip red, scoop white.
 
 ### Exporting Variants
 
@@ -95,8 +95,10 @@ Complete bin built from bin base, floor, wall and stacking lip.
 - `wall_thickness`: 1.2mm by default, 0.95mm matches gridfinity-rebuilt
 - `floor_thickness`: 0.6mm (3 layers) above the bin base, enough to close the gaps between its cells
 - Stacking lip on by default, `stacking_lip=false` gives a flat rim
+- Optional `scoop`: a rounding along the front bottom edge inside, 7 to 21mm `scoop_radius`, limited to the inside height with a warning. With a stacking lip, the front wall thickens to the lip's inner edge so the lip doesn't overhang the scoop
 - `stacking_lip()` receives a stacked bin's base like a baseplate cell; a 45° support underneath keeps it printable without supports
 - `bin_wall()` and `stacking_lip()` are separate modules to build custom bins
+- `bin()` and `bin_wall()` have inside anchors pointing into the bin: `"inside_front"`, `"inside_back"`, `"inside_left"`, `"inside_right"`, `"inside_bottom"` and the bottom edges `"inside_front_bottom"` etc. In `bin()` they span from the floor to the top of the wall
 
 ## 📐 Dimensional Standards
 
@@ -124,6 +126,7 @@ All dimensions follow [grizzie17's Gridfinity specification](https://www.printab
 | Bin Base with Magnets (from below) | ![Bin Base with Magnets](parts/renders/binbase_magnets.png) |
 | Bin with Stacking Lip | ![Bin](parts/renders/bin.png) |
 | Bin 2×1×2 without Stacking Lip | ![Bin without Stacking Lip](parts/renders/bin_no_lip.png) |
+| Bin 1×1×4 with Scoop (from behind) | ![Bin with Scoop](parts/renders/bin_scoop.png) |
 
 To generate or refresh previews:
 
@@ -132,6 +135,7 @@ scadm export-png models/gridfinity/parts/<part>.scad
 scadm export-png models/gridfinity/parts/baseplate.scad -D magnet_holes=true -D magnet_pushout_holes=true --output models/gridfinity/parts/renders/baseplate_magnets.png
 scadm export-png models/gridfinity/parts/binbase.scad -D magnet_holes=true --camera 0,0,0,140,0,30,130 --output models/gridfinity/parts/renders/binbase_magnets.png
 scadm export-png models/gridfinity/parts/bin.scad -D grid_x=2 -D grid_z=2 -D stacking_lip=false --output models/gridfinity/parts/renders/bin_no_lip.png
+scadm export-png models/gridfinity/parts/bin.scad -D grid_z=4 -D scoop=true --camera 0,0,0,50,0,200,150 --output models/gridfinity/parts/renders/bin_scoop.png
 ```
 
 ## 📝 License

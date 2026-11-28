@@ -19,6 +19,12 @@ stacking_lip = true;
 // 6x2mm magnet pockets in each cell's bottom corners
 magnet_holes = false;
 
+/* [Scoop] */
+// rounding along the front bottom edge inside the bin
+scoop = false;
+// scoop radius, limited to the inside height
+scoop_radius = 14;  // [7:1:21]
+
 /* [Debug Parameters] */
 debug_anchors = false;  // [false,true]
 debug_colors = false;   // [false,true]
@@ -27,5 +33,5 @@ debug_colors = false;   // [false,true]
 $fs = $preview ? 0.8 : 0.4;
 $fa = $preview ? 6 : 2;
 
-bin(grid_x, grid_y, grid_z, wall_thickness = wall_thickness, stacking_lip = stacking_lip, magnet_holes = magnet_holes, debug_colors = debug_colors)
+bin(grid_x, grid_y, grid_z, wall_thickness = wall_thickness, stacking_lip = stacking_lip, magnet_holes = magnet_holes, scoop = scoop, scoop_radius = scoop_radius, debug_colors = debug_colors)
   if (debug_anchors) show_anchors();

@@ -30,6 +30,23 @@ right(COL * 4)
 right(COL * 5)
   bin(debug_colors = true);
 
+// Scoop flush with the lip's inner edge
+right(COL * 6)
+  bin(1, 1, 6, scoop = true, scoop_radius = 21);
+
+// Scoop without lip, radius limited to the inside height with a warning
+right(COL * 7)
+  bin(1, 1, 2, stacking_lip = false, scoop = true, scoop_radius = 21);
+
+// Inside anchors: blocks on the floor and the left and back walls, a divider along the right bottom edge
+right(COL * 8)
+  bin(2, 1, 3) {
+    attach("inside_bottom", BOTTOM) cuboid(5);
+    attach("inside_left", LEFT) cuboid(5);
+    attach("inside_back", BACK) cuboid(5);
+    position("inside_right_bottom") cuboid([1.2, 10, 10], anchor = RIGHT + BOTTOM);
+  }
+
 // Two bins stacked: the upper base sits in the lower lip
 back(COL)
   bin(1, 1, 2)
