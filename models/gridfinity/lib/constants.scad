@@ -26,3 +26,7 @@
 
 GRIDFINITY_BASE_UNIT = 42;
 BINBASE_SUBTRACTOR = 0.5;  // Binbase side length is GRIDFINITY_BASE_UNIT * units - BINBASE_SUBTRACTOR
+
+// Magnet holes, shared by bin base and baseplate so their magnets line up
+KL_GRIDFINITY_MAGNET_HOLE_DIAMETER = 6.5;  // fits 6x2mm disc magnets
+KL_GRIDFINITY_MAGNET_HOLE_SPACING = 26.2;  // bin base spec: hole centers 4.8mm in from the 35.8mm bottom lip

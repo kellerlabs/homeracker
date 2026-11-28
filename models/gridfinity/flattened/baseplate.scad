@@ -5,12 +5,20 @@ include <BOSL2/std.scad>
 grid_x = 1;  // [1:1:10]
 // y dimensions (in multiples of 42mm)
 grid_y = 2;  // [1:1:10]
+// 6x2mm magnet pockets on pads in each cell's corners, adds a magnet layer below the profile
+magnet_holes = false;
+// hole below each magnet pocket to push magnets out with a pin
+magnet_pushout_holes = false;
 
 /* [Hidden] */
 // --- from constants.scad ---
+HR_EPSILON = 0.01;
 PRINTING_LAYER_HEIGHT = 0.2;
+BASE_STRENGTH = 2;
 HR_YELLOW = "#f7b600";
 GRIDFINITY_BASE_UNIT = 42;
+KL_GRIDFINITY_MAGNET_HOLE_DIAMETER = 6.5;
+KL_GRIDFINITY_MAGNET_HOLE_SPACING = 26.2;
 // --- from baseplate.scad ---
 BP_BOTTOM_LIP_SIDE_LENGTH = 36.3;
 BP_BOTTOM_LIP_ROUNDING = 1.15;
@@ -21,6 +29,11 @@ BP_MID_PART_HEIGHT = 1.8;
 BP_TOP_PART_SIDE_LENGTH = GRIDFINITY_BASE_UNIT;
 BP_TOP_PART_ROUNDING = 4;
 BP_TOP_PART_HEIGHT = 2.15;
+KL_GRIDFINITY_BP_MAGNET_HOLE_DEPTH = 2 + PRINTING_LAYER_HEIGHT * 2;
+KL_GRIDFINITY_BP_MAGNET_FLOOR_HEIGHT = 1;
+KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT = KL_GRIDFINITY_BP_MAGNET_HOLE_DEPTH + KL_GRIDFINITY_BP_MAGNET_FLOOR_HEIGHT;
+KL_GRIDFINITY_BP_MAGNET_PAD_RADIUS = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER / 2 + BASE_STRENGTH;
+KL_GRIDFINITY_BP_MAGNET_PUSHOUT_HOLE_DIAMETER = 2;
 // Optimized for 0.4mm nozzle 3D printing (allegedly according to Sonnet 4.5's research)
 // Preview: Faster but still smooth
 // Render: Based on typical 0.4mm nozzle capabilities
@@ -30,18 +43,51 @@ $fa = $preview ? 6 : 2;
 // when being used in multiples (like here in a grid).
 // The Makerworld PMM cannot handle that well (only up to 6x6 which might be too little for some folks).
 // $fn = $preview ? 32 : 100;  // Fixed segments (less adaptive and friggin performance heavy)
-module baseplate_cutout() {
-  prismoid(BP_BOTTOM_LIP_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH, rounding1 = BP_BOTTOM_LIP_ROUNDING, rounding2 = BP_MID_PART_ROUNDING, h = BP_BOTTOM_LIP_HEIGHT)
+module baseplate_profile_cutout(anchor = BOTTOM) {
+  prismoid(BP_BOTTOM_LIP_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH, rounding1 = BP_BOTTOM_LIP_ROUNDING, rounding2 = BP_MID_PART_ROUNDING, h = BP_BOTTOM_LIP_HEIGHT, anchor = anchor)
     attach(TOP, BOTTOM) cuboid([BP_MID_PART_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH, BP_MID_PART_HEIGHT], rounding = BP_MID_PART_ROUNDING, except = [BOTTOM, TOP])
       attach(TOP, BOTTOM) prismoid(BP_MID_PART_SIDE_LENGTH, BP_TOP_PART_SIDE_LENGTH, rounding1 = BP_MID_PART_ROUNDING, rounding2 = BP_TOP_PART_ROUNDING, h = BP_TOP_PART_HEIGHT);
 }
-module baseplate(units_x = 1, units_y = 1) {
+function baseplate_magnet_opening() =
+  let(
+    _lip_half = BP_BOTTOM_LIP_SIDE_LENGTH / 2,
+    _hole_offset = KL_GRIDFINITY_MAGNET_HOLE_SPACING / 2,
+    _pad_edge = _hole_offset - KL_GRIDFINITY_BP_MAGNET_PAD_RADIUS,
+    _corner = concat(
+      [[_lip_half, _pad_edge]],
+      arc(cp = [_hole_offset, _hole_offset], r = KL_GRIDFINITY_BP_MAGNET_PAD_RADIUS, start = 270, angle = -90),
+      [[_pad_edge, _lip_half]]
+    )
+  )
+  [for (quarter = [0:3]) each zrot(quarter * 90, p = _corner)];
+module baseplate_magnet_layer_cutout(anchor = CENTER, spin = 0, orient = UP) {
+  attachable(anchor, spin, orient, size = [BP_BOTTOM_LIP_SIDE_LENGTH, BP_BOTTOM_LIP_SIDE_LENGTH, KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT]) {
+    down(KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT / 2)
+      linear_extrude(KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT) polygon(baseplate_magnet_opening());
+    children();
+  }
+}
+module baseplate_cutout(magnet_holes = false, magnet_pushout_holes = false) {
+  if (magnet_holes) {
+    baseplate_magnet_layer_cutout(anchor = BOTTOM) {
+      attach(TOP, BOTTOM) baseplate_profile_cutout();
+      position(TOP) grid_copies(n = 2, spacing = KL_GRIDFINITY_MAGNET_HOLE_SPACING)
+        up(HR_EPSILON) cyl(d = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER, h = KL_GRIDFINITY_BP_MAGNET_HOLE_DEPTH + HR_EPSILON, anchor = TOP);
+      if (magnet_pushout_holes)
+        position(BOTTOM) grid_copies(n = 2, spacing = KL_GRIDFINITY_MAGNET_HOLE_SPACING)
+          down(HR_EPSILON) cyl(d = KL_GRIDFINITY_BP_MAGNET_PUSHOUT_HOLE_DIAMETER, h = KL_GRIDFINITY_BP_MAGNET_FLOOR_HEIGHT + HR_EPSILON * 2, anchor = BOTTOM);
+    }
+  } else {
+    baseplate_profile_cutout();
+  }
+}
+module baseplate(units_x = 1, units_y = 1, magnet_holes = false, magnet_pushout_holes = false) {
   assert(is_int(units_x), "units_x must be an integer");
   assert(is_int(units_y), "units_y must be an integer");
   assert(units_x >= 1, "units_x must be at least 1");
   assert(units_y >= 1, "units_y must be at least 1");
 
-  BASEPLATE_HEIGHT = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT + BP_TOP_PART_HEIGHT - PRINTING_LAYER_HEIGHT * 3;
+  BASEPLATE_HEIGHT = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT + BP_TOP_PART_HEIGHT - PRINTING_LAYER_HEIGHT * 3 + (magnet_holes ? KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT : 0);
   baseplate_dimensions = [BP_TOP_PART_SIDE_LENGTH * units_x, BP_TOP_PART_SIDE_LENGTH * units_y, BASEPLATE_HEIGHT];
 
   difference() {
@@ -49,9 +95,9 @@ module baseplate(units_x = 1, units_y = 1) {
     cuboid(baseplate_dimensions, rounding = BP_TOP_PART_ROUNDING, except = [TOP, BOTTOM], anchor = BOTTOM);
 
     grid_copies(n = [units_x, units_y], spacing = BP_TOP_PART_SIDE_LENGTH)
-      baseplate_cutout();
+      baseplate_cutout(magnet_holes, magnet_pushout_holes);
   }
 }
 
 color(HR_YELLOW)
-  baseplate(grid_x, grid_y);
+  baseplate(grid_x, grid_y, magnet_holes, magnet_pushout_holes);

@@ -29,6 +29,8 @@ paths: ["**/*.scad"]
 
 - **Use descriptive variable names.** Spell out intent: `usable_width`, `seam_edge`, `row_center`, not `uw`, `se`, `rc`. The only exception is loop counters (`i`, `j`, `k`) and BOSL2/OpenSCAD idioms (`$fn`, `$idx`).
 - Local variables in functions/modules carry a leading underscore by convention (`_usable_width`); keep the descriptive name after it.
+- **Prefix every new constant**: `HR_` for HomeRacker-specific values, `KL_` plus the library name for generic KellerLab libraries (`KL_GRIDFINITY_MAGNET_HOLE_SPACING`). OpenSCAD has one global namespace, so this avoids collisions in downstream models. See [prefix-constants-with-kl-or-hr](../../docs/decisions/prefix-constants-with-kl-or-hr.md).
+- **Renaming an existing constant** keeps the old name as an alias, marked deprecated with a comment naming the replacement and its removal in the next major version.
 
 
 ## Formatting

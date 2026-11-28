@@ -51,24 +51,22 @@ BB_TOP_PART_HEIGHT = 2.15;
 
 BB_HEIGHT = BB_BOTTOM_LIP_HEIGHT + BB_MID_PART_HEIGHT + BB_TOP_PART_HEIGHT;
 
-BB_MAGNET_HOLE_DIAMETER = 6.5;  // fits 6x2mm disc magnets
-BB_MAGNET_HOLE_DEPTH = 2;
-BB_MAGNET_HOLE_INSET = 4.8;  // hole center to bottom lip edge
-BB_MAGNET_HOLE_SPACING = BB_BOTTOM_LIP_SIDE_LENGTH - BB_MAGNET_HOLE_INSET * 2;
+KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH = 2;
 
 /** Bin Base Cell
   A single bin base cell according to the Gridfinity specification.
   @param magnet_holes Adds a magnet pocket to each corner of the cell's bottom
 */
 module binbase_cell(magnet_holes = false) {
-  tag_scope() diff()
-    prismoid(BB_BOTTOM_LIP_SIDE_LENGTH, BB_MID_PART_SIDE_LENGTH, rounding1 = BB_BOTTOM_LIP_ROUNDING, rounding2 = BB_MID_PART_ROUNDING, h = BB_BOTTOM_LIP_HEIGHT) {
+  // plain difference() keeps grids fast to preview and render
+  difference() {
+    prismoid(BB_BOTTOM_LIP_SIDE_LENGTH, BB_MID_PART_SIDE_LENGTH, rounding1 = BB_BOTTOM_LIP_ROUNDING, rounding2 = BB_MID_PART_ROUNDING, h = BB_BOTTOM_LIP_HEIGHT)
       attach(TOP, BOTTOM) cuboid([BB_MID_PART_SIDE_LENGTH, BB_MID_PART_SIDE_LENGTH, BB_MID_PART_HEIGHT], rounding = BB_MID_PART_ROUNDING, except = [BOTTOM, TOP])
         attach(TOP, BOTTOM) prismoid(BB_MID_PART_SIDE_LENGTH, BB_TOP_PART_SIDE_LENGTH, rounding1 = BB_MID_PART_ROUNDING, rounding2 = BB_TOP_PART_ROUNDING, h = BB_TOP_PART_HEIGHT);
-      if (magnet_holes)
-        position(BOTTOM) grid_copies(n = 2, spacing = BB_MAGNET_HOLE_SPACING)
-          tag("remove") down(HR_EPSILON) cyl(d = BB_MAGNET_HOLE_DIAMETER, h = BB_MAGNET_HOLE_DEPTH + HR_EPSILON, anchor = BOTTOM);
-    }
+    if (magnet_holes)
+      grid_copies(n = 2, spacing = KL_GRIDFINITY_MAGNET_HOLE_SPACING)
+        down(HR_EPSILON) cyl(d = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER, h = KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH + HR_EPSILON, anchor = BOTTOM);
+  }
 }
 
 /** Bin Base Grid

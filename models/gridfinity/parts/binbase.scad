@@ -26,4 +26,4 @@ color(HR_YELLOW)
 
 // uncomment to see how the binbase sits on a baseplate
 // color(HR_WHITE)
-// baseplate(grid_x, grid_y);
+// baseplate(grid_x, grid_y, magnet_holes);

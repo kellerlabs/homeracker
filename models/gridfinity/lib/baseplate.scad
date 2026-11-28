@@ -48,19 +48,80 @@ BP_TOP_PART_SIDE_LENGTH = GRIDFINITY_BASE_UNIT;
 BP_TOP_PART_ROUNDING = 4;  // radius
 BP_TOP_PART_HEIGHT = 2.15;
 
-module baseplate_cutout() {
-  prismoid(BP_BOTTOM_LIP_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH, rounding1 = BP_BOTTOM_LIP_ROUNDING, rounding2 = BP_MID_PART_ROUNDING, h = BP_BOTTOM_LIP_HEIGHT)
+KL_GRIDFINITY_BP_MAGNET_HOLE_DEPTH = 2 + PRINTING_LAYER_HEIGHT * 2;  // 2mm magnet plus glue clearance
+KL_GRIDFINITY_BP_MAGNET_FLOOR_HEIGHT = 1;
+KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT = KL_GRIDFINITY_BP_MAGNET_HOLE_DEPTH + KL_GRIDFINITY_BP_MAGNET_FLOOR_HEIGHT;
+KL_GRIDFINITY_BP_MAGNET_PAD_RADIUS = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER / 2 + BASE_STRENGTH;
+KL_GRIDFINITY_BP_MAGNET_PUSHOUT_HOLE_DIAMETER = 2;
+
+module baseplate_profile_cutout(anchor = BOTTOM) {
+  prismoid(BP_BOTTOM_LIP_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH, rounding1 = BP_BOTTOM_LIP_ROUNDING, rounding2 = BP_MID_PART_ROUNDING, h = BP_BOTTOM_LIP_HEIGHT, anchor = anchor)
     attach(TOP, BOTTOM) cuboid([BP_MID_PART_SIDE_LENGTH, BP_MID_PART_SIDE_LENGTH, BP_MID_PART_HEIGHT], rounding = BP_MID_PART_ROUNDING, except = [BOTTOM, TOP])
       attach(TOP, BOTTOM) prismoid(BP_MID_PART_SIDE_LENGTH, BP_TOP_PART_SIDE_LENGTH, rounding1 = BP_MID_PART_ROUNDING, rounding2 = BP_TOP_PART_ROUNDING, h = BP_TOP_PART_HEIGHT);
 }
 
-module baseplate(units_x = 1, units_y = 1) {
+/** Baseplate Magnet Opening
+  2D outline of a cell's opening through the magnet layer: the bottom lip square minus a pad in each corner.
+  Each pad's inner corner is an arc around its magnet hole.
+*/
+function baseplate_magnet_opening() =
+  let(
+    _lip_half = BP_BOTTOM_LIP_SIDE_LENGTH / 2,
+    _hole_offset = KL_GRIDFINITY_MAGNET_HOLE_SPACING / 2,
+    _pad_edge = _hole_offset - KL_GRIDFINITY_BP_MAGNET_PAD_RADIUS,
+    _corner = concat(
+      [[_lip_half, _pad_edge]],
+      arc(cp = [_hole_offset, _hole_offset], r = KL_GRIDFINITY_BP_MAGNET_PAD_RADIUS, start = 270, angle = -90),
+      [[_pad_edge, _lip_half]]
+    )
+  )
+  [for (quarter = [0:3]) each zrot(quarter * 90, p = _corner)];
+
+/** Baseplate Magnet Layer Cutout
+  The opening through the magnet layer. Native linear_extrude keeps per-cell evaluation fast.
+*/
+module baseplate_magnet_layer_cutout(anchor = CENTER, spin = 0, orient = UP) {
+  attachable(anchor, spin, orient, size = [BP_BOTTOM_LIP_SIDE_LENGTH, BP_BOTTOM_LIP_SIDE_LENGTH, KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT]) {
+    down(KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT / 2)
+      linear_extrude(KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT) polygon(baseplate_magnet_opening());
+    children();
+  }
+}
+
+/** Baseplate Cutout
+  The negative of a single baseplate cell, a plain union that keeps grids fast to preview and render.
+  @param magnet_holes Adds a magnet layer below the profile with a magnet pocket on a pad in each corner
+  @param magnet_pushout_holes Adds a hole through each pad's floor to push magnets out with a pin
+*/
+module baseplate_cutout(magnet_holes = false, magnet_pushout_holes = false) {
+  if (magnet_holes) {
+    baseplate_magnet_layer_cutout(anchor = BOTTOM) {
+      attach(TOP, BOTTOM) baseplate_profile_cutout();
+      position(TOP) grid_copies(n = 2, spacing = KL_GRIDFINITY_MAGNET_HOLE_SPACING)
+        up(HR_EPSILON) cyl(d = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER, h = KL_GRIDFINITY_BP_MAGNET_HOLE_DEPTH + HR_EPSILON, anchor = TOP);
+      if (magnet_pushout_holes)
+        position(BOTTOM) grid_copies(n = 2, spacing = KL_GRIDFINITY_MAGNET_HOLE_SPACING)
+          down(HR_EPSILON) cyl(d = KL_GRIDFINITY_BP_MAGNET_PUSHOUT_HOLE_DIAMETER, h = KL_GRIDFINITY_BP_MAGNET_FLOOR_HEIGHT + HR_EPSILON * 2, anchor = BOTTOM);
+    }
+  } else {
+    baseplate_profile_cutout();
+  }
+}
+
+/** Baseplate
+  Creates a grid of baseplate cells according to the Gridfinity specification.
+  @param units_x Number of grid units in X direction (1 unit = 42mm)
+  @param units_y Number of grid units in Y direction (1 unit = 42mm)
+  @param magnet_holes Adds a magnet layer below the profile with magnet pockets matching the bin base
+  @param magnet_pushout_holes Adds a hole below each magnet pocket to push magnets out with a pin
+*/
+module baseplate(units_x = 1, units_y = 1, magnet_holes = false, magnet_pushout_holes = false) {
   assert(is_int(units_x), "units_x must be an integer");
   assert(is_int(units_y), "units_y must be an integer");
   assert(units_x >= 1, "units_x must be at least 1");
   assert(units_y >= 1, "units_y must be at least 1");
   // total height of the baseplate minus two layer heights for better printability. Avoids sharp top edges.
-  BASEPLATE_HEIGHT = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT + BP_TOP_PART_HEIGHT - PRINTING_LAYER_HEIGHT * 3;
+  BASEPLATE_HEIGHT = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT + BP_TOP_PART_HEIGHT - PRINTING_LAYER_HEIGHT * 3 + (magnet_holes ? KL_GRIDFINITY_BP_MAGNET_LAYER_HEIGHT : 0);
   baseplate_dimensions = [BP_TOP_PART_SIDE_LENGTH * units_x, BP_TOP_PART_SIDE_LENGTH * units_y, BASEPLATE_HEIGHT];
 
   // went with difference() instead of diff() to increase performance
@@ -70,6 +131,6 @@ module baseplate(units_x = 1, units_y = 1) {
 
     // Grid of cutouts, also anchored to bottom for alignment
     grid_copies(n = [units_x, units_y], spacing = BP_TOP_PART_SIDE_LENGTH)
-      baseplate_cutout();
+      baseplate_cutout(magnet_holes, magnet_pushout_holes);
   }
 }
