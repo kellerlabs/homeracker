@@ -26,6 +26,10 @@ right(COL * 3)
 right(COL * 4)
   bin(2, 3, 2);
 
+// Debug colors: bin base green, wall blue, stacking lip red
+right(COL * 5)
+  bin(debug_colors = true);
+
 // Two bins stacked: the upper base sits in the lower lip
 back(COL)
   bin(1, 1, 2)

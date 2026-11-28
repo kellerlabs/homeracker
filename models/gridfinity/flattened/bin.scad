@@ -16,6 +16,7 @@ magnet_holes = false;
 
 /* [Debug Parameters] */
 debug_anchors = false;  // [false,true]
+debug_colors = false;   // [false,true]
 
 /* [Hidden] */
 // --- from constants.scad ---
@@ -23,6 +24,9 @@ HR_EPSILON = 0.01;
 PRINTING_LAYER_HEIGHT = 0.2;
 BASE_STRENGTH = 2;
 HR_YELLOW = "#f7b600";
+HR_BLUE = "#0056b3";
+HR_RED = "#c41e3a";
+HR_GREEN = "#2d7a2e";
 GRIDFINITY_BASE_UNIT = 42;
 BINBASE_SUBTRACTOR = 0.5;
 KL_GRIDFINITY_HEIGHT_UNIT = 7;
@@ -61,6 +65,7 @@ KL_GRIDFINITY_BIN_WALL_THICKNESS = 1.2;
 KL_GRIDFINITY_BIN_FLOOR_THICKNESS = PRINTING_LAYER_HEIGHT * 3;
 KL_GRIDFINITY_STACKING_LIP_HEIGHT = 4.4 - KL_GRIDFINITY_TOP_EDGE_TRIM;
 KL_GRIDFINITY_STACKING_LIP_DEPTH = 2.6;
+KL_GRIDFINITY_BIN_PRIMARY_COLOR = HR_YELLOW;
 $fs = $preview ? 0.8 : 0.4;
 $fa = $preview ? 6 : 2;
 module binbase_cell(magnet_holes = false) {
@@ -186,7 +191,10 @@ module stacking_lip(units_x = 1, units_y = 1, wall_thickness = KL_GRIDFINITY_BIN
     children();
   }
 }
-module bin(units_x = 1, units_y = 1, units_z = 3, wall_thickness = KL_GRIDFINITY_BIN_WALL_THICKNESS, floor_thickness = KL_GRIDFINITY_BIN_FLOOR_THICKNESS, stacking_lip = true, magnet_holes = false, anchor = CENTER, spin = 0, orient = UP) {
+module bin(units_x = 1, units_y = 1, units_z = 3,
+  wall_thickness = KL_GRIDFINITY_BIN_WALL_THICKNESS, floor_thickness = KL_GRIDFINITY_BIN_FLOOR_THICKNESS,
+  stacking_lip = true, magnet_holes = false, debug_colors = false,
+  anchor = CENTER, spin = 0, orient = UP) {
   assert(is_int(units_z) && units_z >= 1, "units_z must be an integer of at least 1");
   assert(wall_thickness > 0 && wall_thickness < KL_GRIDFINITY_STACKING_LIP_DEPTH, "wall_thickness must be between 0 and the stacking lip depth");
   _outline = bin_outline(units_x, units_y);
@@ -195,15 +203,14 @@ module bin(units_x = 1, units_y = 1, units_z = 3, wall_thickness = KL_GRIDFINITY
   _wall_height = _body_height - BB_HEIGHT - floor_thickness;
 
   attachable(anchor, spin, orient, size = [_outline.x, _outline.y, _height]) {
-    down(_height / 2)
+    down(_height / 2) color_this(debug_colors ? HR_GREEN : KL_GRIDFINITY_BIN_PRIMARY_COLOR)
       binbase_with_topplate(units_x, units_y, floor_thickness, magnet_holes, anchor = BOTTOM)
-        attach(TOP, BOTTOM) bin_wall(units_x, units_y, _wall_height, wall_thickness)
+        attach(TOP, BOTTOM) color_this(debug_colors ? HR_BLUE : KL_GRIDFINITY_BIN_PRIMARY_COLOR) bin_wall(units_x, units_y, _wall_height, wall_thickness)
           if (stacking_lip)
-            attach(TOP, BOTTOM, overlap = stacking_lip_support_height(wall_thickness)) stacking_lip(units_x, units_y, wall_thickness);
+            attach(TOP, BOTTOM, overlap = stacking_lip_support_height(wall_thickness)) color_this(debug_colors ? HR_RED : KL_GRIDFINITY_BIN_PRIMARY_COLOR) stacking_lip(units_x, units_y, wall_thickness);
     children();
   }
 }
 
-color_this(HR_YELLOW)
-  bin(grid_x, grid_y, grid_z, wall_thickness = wall_thickness, stacking_lip = stacking_lip, magnet_holes = magnet_holes)
-    if (debug_anchors) show_anchors();
+bin(grid_x, grid_y, grid_z, wall_thickness = wall_thickness, stacking_lip = stacking_lip, magnet_holes = magnet_holes, debug_colors = debug_colors)
+  if (debug_anchors) show_anchors();

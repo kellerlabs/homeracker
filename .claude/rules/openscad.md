@@ -25,6 +25,11 @@ paths: ["**/*.scad"]
 - **Edge breaks in one pass.** Chamfer/fillet an assembly's outer edge with `edge_mask` on the bounding-box edges, not per-member, per-piece chamfers leave nubs at junctions.
 - **Keep sub-parts ignorant of the parent.** A reusable part (e.g. a back brace) should take its own size and attach to a face; splitting/clipping belongs in the parent, not duplicated inside the part.
 
+## Colors
+
+- **Libraries own their colors.** Each lib defines a primary color constant (`KL_GRIDFINITY_BIN_PRIMARY_COLOR = HR_YELLOW;`) and wraps every part in `color_this(debug_colors ? HR_<COLOR> : <primary>)`, see [rackmount_adapter.scad](../../models/rackmount_adapter/lib/rackmount_adapter.scad). Parts files only pass `debug_colors` from their **Debug Parameters** section.
+- **Never color a lib module from outside.** In OpenSCAD an outer `color()` overrides every color inside it, so a `color_this()` in the parts file hides the debug colors.
+
 ## Naming
 
 - **Use descriptive variable names.** Spell out intent: `usable_width`, `seam_edge`, `row_center`, not `uw`, `se`, `rc`. The only exception is loop counters (`i`, `j`, `k`) and BOSL2/OpenSCAD idioms (`$fn`, `$idx`).

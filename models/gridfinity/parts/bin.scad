@@ -21,11 +21,11 @@ magnet_holes = false;
 
 /* [Debug Parameters] */
 debug_anchors = false;  // [false,true]
+debug_colors = false;   // [false,true]
 
 /* [Hidden] */
 $fs = $preview ? 0.8 : 0.4;
 $fa = $preview ? 6 : 2;
 
-color_this(HR_YELLOW)
-  bin(grid_x, grid_y, grid_z, wall_thickness = wall_thickness, stacking_lip = stacking_lip, magnet_holes = magnet_holes)
-    if (debug_anchors) show_anchors();
+bin(grid_x, grid_y, grid_z, wall_thickness = wall_thickness, stacking_lip = stacking_lip, magnet_holes = magnet_holes, debug_colors = debug_colors)
+  if (debug_anchors) show_anchors();

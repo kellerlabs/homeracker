@@ -62,7 +62,7 @@ Open any file in `parts/` with OpenSCAD and use the **Customizer** panel to adju
 - **`binbase.scad`**: Customize grid dimensions, toggle magnet pockets and preview with baseplate
 - **`bin.scad`**: Customize grid dimensions and height, wall thickness, toggle stacking lip and magnet pockets
 
-All parts have a `debug_anchors` toggle under **Debug Parameters** that shows the BOSL2 anchors, including the baseplate's `"binbase"` anchor.
+All parts have a `debug_anchors` toggle under **Debug Parameters** that shows the BOSL2 anchors, including the baseplate's `"binbase"` anchor. `bin.scad` also has `debug_colors`: bin base and floor green, wall blue, stacking lip red.
 
 ### Exporting Variants
 
