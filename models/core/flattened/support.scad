@@ -17,7 +17,7 @@ disable_chamfer = false;  // If true, disables chamfered edges for debugging and
 PRINTING_LAYER_WIDTH = 0.4;
 BASE_UNIT = 15;
 BASE_STRENGTH = 2;
-BASE_CHAMFER = 1;
+KL_BASE_CHAMFER = 1;
 LOCKPIN_HOLE_CHAMFER = 0.8;
 LOCKPIN_HOLE_SIDE_LENGTH = 4;
 LOCKPIN_HOLE_SIDE_LENGTH_DIMENSION = [LOCKPIN_HOLE_SIDE_LENGTH, LOCKPIN_HOLE_SIDE_LENGTH];
@@ -131,7 +131,7 @@ module support(units = 3, x_holes = false,
     difference() {
 
       color(debug_colors ? HR_YELLOW : HR_CORE_SUPPORT_PRIMARY_COLOR)
-        kl_cuboid(support_dimensions, chamfer = disable_chamfer ? 0 : BASE_CHAMFER, rounding = BASE_STRENGTH);
+        kl_cuboid(support_dimensions, chamfer = disable_chamfer ? 0 : KL_BASE_CHAMFER, rounding = BASE_STRENGTH);
 
       ycopies(spacing = BASE_UNIT, n = units) {
 

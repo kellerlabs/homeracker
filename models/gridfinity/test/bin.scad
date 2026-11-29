@@ -2,7 +2,7 @@
 //
 // Test file for the bin modules.
 
-include <../lib/bin.scad>
+include <../lib/label.scad>
 
 // Layout spacing, wide enough to keep the largest case clear of its neighbours
 COL = 100;
@@ -46,6 +46,50 @@ right(COL * 8)
     attach("inside_back", BACK) cuboid(5);
     position("inside_right_bottom") cuboid([1.2, 10, 10], anchor = RIGHT + BOTTOM);
   }
+
+// Back top magnets: L-grooved corner islands
+right(COL * 9)
+  bin(top_magnets = "back");
+
+// Perimeter top magnets on a multi-unit bin: U-grooved islands mid-run
+right(COL * 10)
+  bin(2, 2, 3, top_magnets = "perimeter", debug_colors = true);
+
+// Perimeter top magnets with scoop: the front row is dropped
+right(COL * 11)
+  bin(1, 2, 4, top_magnets = "perimeter", scoop = true);
+
+// Perimeter top magnets with scoop, front row enforced
+right(COL * 12)
+  bin(1, 2, 4, top_magnets = "perimeter", scoop = true, enforce_on_scoop = true);
+
+// Plain label shelf, its slope ends at the floor
+right(COL * 13)
+  bin(2, 1, 3, label_shelf = true, debug_colors = true);
+
+// Plain label shelf in a tall bin, its slope ends at the wall
+right(COL * 14)
+  bin(1, 1, 6, label_shelf = true);
+
+// Label shelf with top magnets turns into label islands
+right(COL * 15)
+  bin(1, 1, 3, label_shelf = true, top_magnets = "back");
+
+// Lowest bin with islands, the cones end at the floor
+right(COL * 16)
+  bin(1, 1, 2, label_detachable = true, wall_thickness = 0.95);
+
+// 1u bin skips top magnets and shelf with a warning
+right(COL * 17)
+  bin(1, 1, 1, label_shelf = true, top_magnets = "back");
+
+// Detachable labels seated: a 2u label with text and a 1u label
+back(COL)
+  right(COL * 2)
+    bin(3, 1, 3, label_detachable = true) {
+      position("label_0") label_plate(2, "M3 Screws", anchor = "seat");
+      position("label_2") label_plate(1, anchor = "seat");
+    }
 
 // Two bins stacked: the upper base sits in the lower lip
 back(COL)

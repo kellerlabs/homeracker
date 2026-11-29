@@ -23,7 +23,7 @@ bore_tolerance = 0.2;
 // This is the HomeRacker base unit. don't change this!
 BASE_UNIT = 15;  // mm
 // Standard tolerance for the mount. This is a sane default.
-TOLERANCE = 0.2;  // mm
+KL_TOLERANCE = 0.2;  // mm
 // Base strength. This is a sane default.
 BASE_STRENGTH = 2;  // mm
 // Chamfer size. This is a sane default.
@@ -42,7 +42,7 @@ mount_units = 2;
 // Calculate the head depth based on the countersunk angle.
 head_depth = bore_head_diameter / 2 - bore_shaft_diameter / 2 * tan(countersunk_angle / 2);
 
-connector_width_net = BASE_UNIT + TOLERANCE;
+connector_width_net = BASE_UNIT + KL_TOLERANCE;
 connector_width_gross = connector_width_net + BASE_STRENGTH * 2;
 //Wall Mount
 mount_thickness = head_depth + BASE_STRENGTH;
@@ -51,7 +51,7 @@ mount_width = mount_units * 2 * BASE_UNIT + connector_width_gross;
 
 bore_shaft_radius = (bore_shaft_diameter + bore_tolerance) / 2;
 bore_head_radius = (bore_head_diameter + bore_tolerance) / 2;
-bore_position_x = BASE_STRENGTH + BASE_UNIT / 2 + TOLERANCE / 2 + BASE_UNIT;
+bore_position_x = BASE_STRENGTH + BASE_UNIT / 2 + KL_TOLERANCE / 2 + BASE_UNIT;
 
 $fn = 100;
 

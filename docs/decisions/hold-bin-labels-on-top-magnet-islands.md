@@ -1,0 +1,39 @@
+# 📋 Hold Detachable Bin Labels on Top Magnet Islands
+
+## 📌 Status
+
+**Accepted**: 2026-11-29
+
+## 🤔 Context
+
+- Gridfinity bins carry labels on a shelf at the top of the back wall, just below the stacking lip. The [spec](https://www.printables.com/model/417152-gridfinity-specification) fixes neither size nor shape. Labels stuck on the shelf can't be swapped.
+- The gridfinity bin in [bin.scad](../../models/gridfinity/lib/bin.scad) should take detachable labels that fit anywhere along a wall and can span several grid units.
+- Magnets in the bin base already pair with the baseplate. Magnets at the same XY positions on top of a bin let stacked bins and lids hold too.
+
+## 🔧 Decision
+
+- **Top magnets**: magnet pockets flush with the wall top, at the bin base magnet positions next to a wall, so the wall top acts like a baseplate. Corner magnets sit in their own island, the two magnets on either side of a unit boundary share one, so every cone ends at a wall and prints without support. Cones are 45° and end at the floor when the bin is too low.
+- **Labels**: a 2mm plate sits 0.2mm below the wall top in front of the islands, with a notch for each island. 1.2 × 4mm ribs drop into 1.4 × 4.2mm grooves around the back islands: a U on shared islands, an L on corner islands, since a groove next to a wall would run under the stacking lip. Plates span one or more units, and 12.8mm of label in front of the islands fits 12mm tape.
+- **Labels at the back only**: side and front islands carry no grooves, so labels stay where people look for them and several plates line up along one wall without meeting at a corner.
+- **Magnets at the back by default**: `top_magnets` offers `none`, `back` and `perimeter`. A scoop drops the front row unless `enforce_on_scoop` keeps it.
+- **Detachable implies magnets**: `label_detachable` forces back top magnets, and a `label_shelf` with top magnets becomes islands. A `label_shelf` alone is the plain spec shelf, flush with the wall top. Both switches lead to the same geometry, so people find detachable labels without knowing about magnets.
+- **Gravity holds the label**: the ribs only let it lift straight up. A bin in transport gets a lid, which also keeps the label in.
+- **Text** is optional, 6mm Liberation Sans Bold inlaid 1mm into the face. The slicer offers more fonts and options.
+
+Alternatives rejected:
+
+- **Snap-fit hooks like the keystone labels**: need tight print tolerances and a retention lip that wears.
+- **Magnets in the label**: a 2mm magnet under a label lowers the shelf by more than 2mm, and an intermediate piece is then needed before bins stack magnetically.
+- **Islands only at the outer back corners**: frees the whole back wall for labels, but a smaller bin stacked mid-span gets no magnet.
+- **Grooves on every island**: side and front labels would meet back labels at the corners, and the option confuses more than it helps.
+- **Labels with holes over every island**: no grooves needed, but the holes break up the label face.
+- **Bendable side tabs, front-rail chips**: no magnets, and chips need accurate printing.
+
+## 📊 Consequences
+
+- ✅ Bins stack onto each other magnetically without a lid or adapter, lids can follow.
+- ✅ One label plate fits any unit along the back wall, wider plates span adjacent units.
+- ⚠️ Back-only magnets hold a lid less firmly than magnets on every wall. `perimeter` covers that at the cost of scoop room.
+- ⚠️ The label reaches about 27.5mm in from the back outline, which takes most of a 1-unit-deep bin's opening. It lifts out to reach the contents.
+- ⚠️ Every magnet goes in north pole up, otherwise stacked parts repel.
+- ⚠️ 1-unit-high bins have no room for islands or a shelf and skip them with a warning.

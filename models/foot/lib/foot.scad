@@ -40,8 +40,8 @@ HR_FOOT_PRIMARY_COLOR = HR_YELLOW;
  * Public, the module consumers call. BOSL2 attachable.
  * Creates a foot insert for HomeRacker connectors.
  * The foot consists of two stacked kl_cuboid parts (top to bottom), both with rounded vertical edges:
- *   1. Plug: 15mm wide, TOLERANCE/2 taller than a unit so the plate clears the arm end, lock pin holes along X and Y
- *   2. Base plate: wider platform (BASE_UNIT + BASE_STRENGTH*2 + TOLERANCE) for load distribution,
+ *   1. Plug: 15mm wide, KL_TOLERANCE/2 taller than a unit so the plate clears the arm end, lock pin holes along X and Y
+ *   2. Base plate: wider platform (BASE_UNIT + BASE_STRENGTH*2 + KL_TOLERANCE) for load distribution,
  *      its rounding concentric with the plug's
  *
  * Parameters:
@@ -62,10 +62,10 @@ HR_FOOT_PRIMARY_COLOR = HR_YELLOW;
 module foot(debug_colors = false, disable_chamfer = false,
   anchor = CENTER, spin = 0, orient = UP) {
 
-  attachable_side_length = BASE_UNIT + BASE_STRENGTH * 2 + TOLERANCE;
-  plug_height = BASE_UNIT + TOLERANCE / 2;
+  attachable_side_length = BASE_UNIT + BASE_STRENGTH * 2 + KL_TOLERANCE;
+  plug_height = BASE_UNIT + KL_TOLERANCE / 2;
   attachable_height = plug_height + BASE_STRENGTH;
-  chamfer = disable_chamfer ? 0 : BASE_CHAMFER;
+  chamfer = disable_chamfer ? 0 : KL_BASE_CHAMFER;
   plate_rounding = BASE_STRENGTH + (attachable_side_length - BASE_UNIT) / 2;
 
   attachable(anchor = anchor, spin = spin, orient = orient, size = [attachable_side_length, attachable_side_length, attachable_height]) {

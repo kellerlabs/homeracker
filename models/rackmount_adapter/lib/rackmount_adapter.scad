@@ -89,7 +89,7 @@ hr_rackmount_end_cover_tongue_reach = 4;      // in mm - how far the end cover's
 
 // Mount Bridge
 // The incline to broaden the bridge to match up with the homeracker sleeve width
-mount_bridge_incline = BASE_STRENGTH + TOLERANCE / 2;
+mount_bridge_incline = BASE_STRENGTH + KL_TOLERANCE / 2;
 mount_bridge_width = BASE_UNIT + mount_bridge_incline;
 
 /**
@@ -228,7 +228,7 @@ module rackmount_cage_nut_single(
     tag_scope("rackmount_cage_nut")
       diff()
         color_this(debug_colors ? HR_WHITE : hr_rackmount_primary_color)
-          cuboid([STD_MOUNT_SURFACE_WIDTH, attachable_depth, attachable_height], chamfer = disable_chamfer ? 0 : BASE_CHAMFER, edges = FRONT + RIGHT) {
+          cuboid([STD_MOUNT_SURFACE_WIDTH, attachable_depth, attachable_height], chamfer = disable_chamfer ? 0 : KL_BASE_CHAMFER, edges = FRONT + RIGHT) {
             // EIA-310 sets the holes in from the panel edge (LEFT), off the center of the mount surface
             tag("remove") right(STD_RACK_BORE_EDGE_DISTANCE_X - STD_MOUNT_SURFACE_WIDTH / 2)
               zcopies(spacing = STD_RACK_BORE_DISTANCE_Z, n = 3)
@@ -262,13 +262,13 @@ module rackmount_cage_nut(height_units, debug_colors = false, disable_chamfer = 
  * Returns the depth of the connector cover.
  * Leaves a bit of room between the cover and the connectors.
  */
-function get_connector_cover_depth() = BASE_UNIT - BASE_STRENGTH - TOLERANCE / 2;
+function get_connector_cover_depth() = BASE_UNIT - BASE_STRENGTH - KL_TOLERANCE / 2;
 
 /**
  * Returns the height of the connector cover, including the BASE_STRENGTH that overlaps into the mount bridge.
  * Adds a tolerance to compensate for the sleeve deviation.
  */
-function get_connector_cover_height() = BASE_UNIT + BASE_UNIT / 2 + TOLERANCE / 2 + BASE_STRENGTH;
+function get_connector_cover_height() = BASE_UNIT + BASE_UNIT / 2 + KL_TOLERANCE / 2 + BASE_STRENGTH;
 
 /**
  * Returns the width in mm of a marking text at the given text size, from the font's character advances.
@@ -353,7 +353,7 @@ module connector_cover(marking = [], marking_arrow = false, bridge_side = BOTTOM
         color_this(debug_colors ? HR_BLUE : hr_rackmount_primary_color)
           kl_cuboid([attachable_width, attachable_depth, attachable_height],
             rounding = BASE_STRENGTH, rounding_edges = [LEFT - bridge_side],
-            chamfer = disable_chamfer ? 0 : BASE_CHAMFER, chamfer_edges = [FRONT + TOP, FRONT + BOTTOM, FRONT + LEFT, BACK + LEFT]) {
+            chamfer = disable_chamfer ? 0 : KL_BASE_CHAMFER, chamfer_edges = [FRONT + TOP, FRONT + BOTTOM, FRONT + LEFT, BACK + LEFT]) {
             // engraved into the connector-facing side, centered on the part outside the bridge
             if (marking != [] || marking_arrow)
               tag("remove") attach(BACK) back(-bridge_side.z * BASE_STRENGTH / 2)
@@ -398,7 +398,7 @@ function get_gapfill_top_height(height_units) = (BASE_UNIT * 3 - STD_UNIT_HEIGHT
  *   depth (number): Pocket depth in mm, along Y.
  *   hook_side (vector, default=TOP): TOP or BOTTOM, the side of the pocket the hook hangs from.
  *   cover (bool, default=false): True builds the end cover's tongue: it reaches only
- *     hr_rackmount_end_cover_tongue_reach past the hook, its height shrinks by TOLERANCE and the groove grows by
+ *     hr_rackmount_end_cover_tongue_reach past the hook, its height shrinks by KL_TOLERANCE and the groove grows by
  *     hr_rackmount_end_cover_hook_clearance, both in total. Its ends are free, so its width needs no clearance. The hook's entry chamfer stays on the dock only.
  *   mirrored (bool, default=false): Moves the hook to the left end, matching a right side adapter (side = RIGHT).
  *   color (color, default=hr_rackmount_primary_color): Color of the tongue.
@@ -417,7 +417,7 @@ function get_gapfill_top_height(height_units) = (BASE_UNIT * 3 - STD_UNIT_HEIGHT
 module end_cover_hook(width, height, depth, hook_side = TOP, cover = false, mirrored = false,
   color = hr_rackmount_primary_color, debug_colors = false, disable_chamfer = false,
   anchor = CENTER, spin = 0, orient = UP) {
-  clearance = cover ? TOLERANCE : 0;
+  clearance = cover ? KL_TOLERANCE : 0;
   hook_strength = get_end_cover_hook_strength();
   hook_height = hr_rackmount_end_cover_hook_height;
   // the hook sits BASE_STRENGTH in from the pocket's end toward the rack opening
@@ -440,7 +440,7 @@ module end_cover_hook(width, height, depth, hook_side = TOP, cover = false, mirr
       diff("groove")
         color_this(debug_colors ? (cover ? HR_WHITE : HR_YELLOW) : color)
           kl_cuboid(tongue_size, rounding = cover ? BASE_STRENGTH : 0, rounding_edges = [FRONT - hook_end, BACK - hook_end],
-            chamfer = cover && !disable_chamfer ? BASE_CHAMFER : 0, chamfer_edges = [-hook_side]) {
+            chamfer = cover && !disable_chamfer ? KL_BASE_CHAMFER : 0, chamfer_edges = [-hook_side]) {
             // the groove runs through from the back, flush with the tongue's hook side face
             // the epsilons let it poke through the back, the front and the hook side face
             tag("groove") align(hook_side + hook_end + BACK, inside = true)
@@ -449,19 +449,19 @@ module end_cover_hook(width, height, depth, hook_side = TOP, cover = false, mirr
                   kl_cuboid([hook_strength + groove_clearance, depth + 2 * HR_EPSILON, groove_height],
                     rounding = groove_rounding, rounding_edges = [LEFT - hook_side, RIGHT - hook_side],
                     // the dock's hook keeps its back chamfer, which guides the cover in
-                    chamfer = cover || disable_chamfer ? 0 : BASE_CHAMFER, chamfer_edges = [BACK + LEFT, BACK + RIGHT]) {
-                    // the cover's groove widens by BASE_CHAMFER toward the front face, so its edge doesn't bulge there;
+                    chamfer = cover || disable_chamfer ? 0 : KL_BASE_CHAMFER, chamfer_edges = [BACK + LEFT, BACK + RIGHT]) {
+                    // the cover's groove widens by KL_BASE_CHAMFER toward the front face, so its edge doesn't bulge there;
                     // the funnel starts funnel_inset inside the groove's sides and bottom, so it blends into the groove wall
-                    // without a step; on the open hook side it reaches BASE_CHAMFER past the surface, so no corner sliver stays
+                    // without a step; on the open hook side it reaches KL_BASE_CHAMFER past the surface, so no corner sliver stays
                     if (cover && !disable_chamfer)
-                      attach(FRONT, BOTTOM, overlap = BASE_CHAMFER + funnel_inset)
+                      attach(FRONT, BOTTOM, overlap = KL_BASE_CHAMFER + funnel_inset)
                         color_this(debug_colors ? HR_GREEN : color)
                           offset_sweep(
-                            back(hook_side.z * (BASE_CHAMFER + funnel_inset) / 2,
-                              p = rect([hook_strength + groove_clearance - 2 * funnel_inset, groove_height + BASE_CHAMFER - funnel_inset],
+                            back(hook_side.z * (KL_BASE_CHAMFER + funnel_inset) / 2,
+                              p = rect([hook_strength + groove_clearance - 2 * funnel_inset, groove_height + KL_BASE_CHAMFER - funnel_inset],
                                 rounding = (groove_rounding - funnel_inset) * (hook_side.z > 0 ? [0, 0, 1, 1] : [1, 1, 0, 0]))),
-                            height = BASE_CHAMFER + funnel_inset + HR_EPSILON,
-                            top = os_chamfer(height = BASE_CHAMFER + funnel_inset, width = -(BASE_CHAMFER + funnel_inset)),
+                            height = KL_BASE_CHAMFER + funnel_inset + HR_EPSILON,
+                            top = os_chamfer(height = KL_BASE_CHAMFER + funnel_inset, width = -(KL_BASE_CHAMFER + funnel_inset)),
                             // anchors relative to the path origin, so the profile's shift toward the open side holds when attached
                             cp = [0, 0, 0]
                           );
@@ -498,7 +498,7 @@ module end_cover_dock(type = END_COVER_TOP, width, debug_colors = false, disable
         color_this(debug_colors ? HR_YELLOW : hr_rackmount_primary_color)
           kl_cuboid([attachable_width, attachable_depth, attachable_height],
             rounding = BASE_STRENGTH, rounding_edges = [RIGHT + top_or_bottom],
-            chamfer = disable_chamfer ? 0 : BASE_CHAMFER, chamfer_edges = [FRONT + top_or_bottom, FRONT + RIGHT, BACK + top_or_bottom]) {
+            chamfer = disable_chamfer ? 0 : KL_BASE_CHAMFER, chamfer_edges = [FRONT + top_or_bottom, FRONT + RIGHT, BACK + top_or_bottom]) {
             // the pocket the end cover's tongue slides into, open to the back and the inside, behind a BASE_STRENGTH front wall
             // and under a BASE_STRENGTH roof; the hook stays as the groove's negative
             // the epsilons let it poke through the back, the inside and both ends
@@ -540,8 +540,8 @@ module rackmount_adapter(rackwidth, height_units, side = LEFT,
   mount_bridge_depth = BASE_UNIT;
   // Due to connectors above and below each rackmount, we need to subract 2 units from the height
   hr_height_units = get_hr_units_by_height_units(height_units);
-  // we'll subtract a TOLERANCE to flush fit the sleeve
-  mount_bridge_height = hr_height_units * BASE_UNIT - TOLERANCE;
+  // we'll subtract a KL_TOLERANCE to flush fit the sleeve
+  mount_bridge_height = hr_height_units * BASE_UNIT - KL_TOLERANCE;
 
   attachable_width = mount_bridge_width + mount_width_total;
   // the sleeve overlaps BASE_STRENGTH into the bridge, the connector covers stick out above and below it
@@ -578,7 +578,7 @@ module rackmount_adapter(rackwidth, height_units, side = LEFT,
           if (!disable_chamfer) {
             color_this(debug_colors ? HR_WHITE : hr_rackmount_primary_color)
               edge_mask(edges = LEFT, except = BACK)
-                chamfer_edge_mask(chamfer = BASE_CHAMFER);
+                chamfer_edge_mask(chamfer = KL_BASE_CHAMFER);
           }
 
           // Connector Covers at top and bottom of the mounting bridge.
@@ -597,16 +597,16 @@ module rackmount_adapter(rackwidth, height_units, side = LEFT,
           // The Gapfill is essential to account for differently sized racks.
           // It fills the space between the mounting bridge (HomeRacker standard) and the rackmount itself to ensure "standard" rack alignment.
           // It needs to be aligned downwards to center the gapfill vertically.
-          // Additionally to account for the sleeve's smaller size (a sleeve deducts a TOLERANCE to fit between connectors),
-          // we shift the gapfill down by half the TOLERANCE to center it vertically.
+          // Additionally to account for the sleeve's smaller size (a sleeve deducts a KL_TOLERANCE to fit between connectors),
+          // we shift the gapfill down by half the KL_TOLERANCE to center it vertically.
 
-          down(BASE_UNIT + TOLERANCE / 2)
+          down(BASE_UNIT + KL_TOLERANCE / 2)
             align(RIGHT, FRONT + BOTTOM) color_this(debug_colors ? HR_CHARCOAL : hr_rackmount_primary_color)
               cuboid([gapfill_width, gapfill_depth, gapfill_height]) {
                 if (!disable_chamfer)
                   color_this(debug_colors ? HR_WHITE : hr_rackmount_primary_color)
                     edge_mask(edges = [BACK + TOP, BACK + BOTTOM])
-                      chamfer_edge_mask(chamfer = BASE_CHAMFER);
+                      chamfer_edge_mask(chamfer = KL_BASE_CHAMFER);
                 // lastly the rackmount to the right side
                 // needs to be shifted down 1 hr-unit.
                 align(RIGHT) rackmount_cage_nut(height_units = height_units, debug_colors = debug_colors, disable_chamfer = disable_chamfer) {
@@ -615,7 +615,7 @@ module rackmount_adapter(rackwidth, height_units, side = LEFT,
                   if (!disable_chamfer)
                     color_this(debug_colors ? HR_BLUE : hr_rackmount_primary_color)
                       edge_mask(edges = [BACK + TOP, BACK + BOTTOM])
-                        chamfer_edge_mask(chamfer = BASE_CHAMFER);
+                        chamfer_edge_mask(chamfer = KL_BASE_CHAMFER);
                 }
 
                 // the gapfill at the top of the rackmount to fill the space up to a full homeracker unit
@@ -623,7 +623,7 @@ module rackmount_adapter(rackwidth, height_units, side = LEFT,
                 gapfill_top_height = get_gapfill_top_height(height_units);
                 align(TOP, LEFT + FRONT) color_this(debug_colors ? HR_RED : hr_rackmount_primary_color)
                   cuboid([mount_width_total, gapfill_top_depth, gapfill_top_height],
-                    chamfer = disable_chamfer ? 0 : BASE_CHAMFER, edges = [RIGHT + FRONT]) {
+                    chamfer = disable_chamfer ? 0 : KL_BASE_CHAMFER, edges = [RIGHT + FRONT]) {
                     // attach end cover dock at the top of the gapfill
                     align(TOP, LEFT + FRONT)
                       end_cover_dock(type = END_COVER_TOP, width = mount_width_total, debug_colors = debug_colors, disable_chamfer = disable_chamfer);
@@ -642,7 +642,7 @@ module rackmount_adapter(rackwidth, height_units, side = LEFT,
                   edge_mask(edges = [FRONT + RIGHT])
                     chamfer_edge_mask(chamfer = mount_bridge_incline);
                   edge_mask(edges = [RIGHT + TOP, RIGHT + BOTTOM])
-                    chamfer_edge_mask(chamfer = BASE_CHAMFER);
+                    chamfer_edge_mask(chamfer = KL_BASE_CHAMFER);
                 }
               }
           // at the back we attach a sleeve for mounting to the HomeRacker system.

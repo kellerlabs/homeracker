@@ -26,7 +26,7 @@ Open `parts/foot.scad` in OpenSCAD and use the **Customizer** panel.
 
 Two stacked [`kl_cuboid`](../essentials/README.md#-cuboid) parts (top → bottom, using BOSL2 `attach()`), both with rounded vertical edges in print orientation:
 
-1. **Plug** (15×15×15.1mm): 2mm roundings like a support, chamfered on top. Plugs into the connector arm with lock pin holes in both perpendicular directions; the extra `TOLERANCE/2` below the holes keeps the plate clear of the arm end.
+1. **Plug** (15×15×15.1mm): 2mm roundings like a support, chamfered on top. Plugs into the connector arm with lock pin holes in both perpendicular directions; the extra `KL_TOLERANCE/2` below the holes keeps the plate clear of the arm end.
 2. **Base plate** (19.2×19.2×2mm): Wider platform for load distribution and grip. Its 4.1mm rounding runs concentric with the plug's; chamfered on the bottom edges.
 
 ### Usage

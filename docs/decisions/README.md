@@ -6,6 +6,7 @@ Lightweight records capturing the **why** behind architecture, tooling, and work
 
 | Decision | Date | Summary |
 |---|---|---|
+| [hold-bin-labels-on-top-magnet-islands](hold-bin-labels-on-top-magnet-islands.md) | 2026-11-29 | Top magnets flush with the bin wall top, back only by default; detachable labels drop ribs into grooves around those islands and imply back magnets |
 | [prefix-constants-with-kl-or-hr](prefix-constants-with-kl-or-hr.md) | 2026-11-28 | New constants carry `HR_` (HomeRacker-specific) or `KL_` (generic KellerLab library) prefixes; renamed constants keep a deprecated alias until the next major version |
 | [space-rackmount-adapter-holes-per-eia-310](space-rackmount-adapter-holes-per-eia-310.md) | 2026-11-22 | Rackmount adapter holes sit 0.344" in from the panel edge (EIA-310 465.1 mm spacing on 19"), and every width scales the 19" geometry; 23" Western Electric and ETSI aren't supported |
 | [print-optimized-kl-cuboid](print-optimized-kl-cuboid.md) | 2026-11-21 | `kl_cuboid` in essentials is the preferred cuboid: roundings on the edges along one axis, chamfers on the faces across it, the axis follows from the edges, a chamfer covers every side joined by roundings |

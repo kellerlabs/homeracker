@@ -2,18 +2,18 @@ include <BOSL2/std.scad>
 
 /* [Hidden] */
 // --- from constants.scad ---
-TOLERANCE = 0.2;
+KL_TOLERANCE = 0.2;
 BASE_UNIT = 15;
 BASE_STRENGTH = 2;
-BASE_CHAMFER = 1;
+KL_BASE_CHAMFER = 1;
 LOCKPIN_HOLE_SIDE_LENGTH = 4;
 HR_YELLOW = "#f7b600";
 $fn = 100;
 
 pusher_length =
-  BASE_UNIT + BASE_STRENGTH * 2 + TOLERANCE;
+  BASE_UNIT + BASE_STRENGTH * 2 + KL_TOLERANCE;
 pusher_side =
-  LOCKPIN_HOLE_SIDE_LENGTH - TOLERANCE;
+  LOCKPIN_HOLE_SIDE_LENGTH - KL_TOLERANCE;
 
 grip_width =
   BASE_UNIT / 2;
@@ -37,7 +37,7 @@ module pinpusher() {
         size2 = [grip_mid_width, grip_mid_width],
         h = grip_depth,
         shift = [0, -BASE_STRENGTH / 2],
-        chamfer = BASE_CHAMFER
+        chamfer = KL_BASE_CHAMFER
       )
         attach(TOP, BOTTOM)
           prismoid(
@@ -45,12 +45,12 @@ module pinpusher() {
             size2 = [grip_width, grip_width],
             shift = [0, BASE_STRENGTH / 2],
             h = grip_depth,
-            chamfer = BASE_CHAMFER
+            chamfer = KL_BASE_CHAMFER
           )
             align(TOP, FRONT)
               cuboid(
                 [pusher_side, pusher_side, pusher_length],
-                chamfer = BASE_CHAMFER,
+                chamfer = KL_BASE_CHAMFER,
                 edges = [LEFT, RIGHT],
                 except = [BOTTOM, TOP]
               );

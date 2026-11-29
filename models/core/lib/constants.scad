@@ -28,16 +28,16 @@
 HR_EPSILON = 0.01;  // Small value to enhance preview rendering because of overlapping faces.
 
 // Fitting tolerance between mating parts
-TOLERANCE = 0.2;  // in mm
+KL_TOLERANCE = 0.2;  // in mm
 
 // Default 3D printing parameters
 PRINTING_LAYER_WIDTH = 0.4;   // in mm
 PRINTING_LAYER_HEIGHT = 0.2;  // in mm
 
 // HomeRacker base measurements
-BASE_UNIT = 15;     // Base unit for all core measurements in mm
-BASE_STRENGTH = 2;  // Wall thickness in mm
-BASE_CHAMFER = 1;   // Chamfer size in mm
+BASE_UNIT = 15;       // Base unit for all core measurements in mm
+BASE_STRENGTH = 2;    // Wall thickness in mm
+KL_BASE_CHAMFER = 1;  // Chamfer size in mm
 
 // Lock pin hole dimensions
 LOCKPIN_HOLE_CHAMFER = 0.8;    // Chamfer size in mm
@@ -56,7 +56,7 @@ LP_NECK_EXT_BOTH = 2;
 LP_NECK_EXT_TAIL = 3;
 
 // Lock pin neck extension length per unit
-LP_NECK_EXTENSION_UNIT = BASE_STRENGTH + TOLERANCE / 2;
+LP_NECK_EXTENSION_UNIT = BASE_STRENGTH + KL_TOLERANCE / 2;
 
 // HomeRacker Colors
 HR_YELLOW = "#f7b600";
@@ -77,14 +77,19 @@ STD_RACK_BORE_DISTANCE_Z = 15.875;                         // Vertical distance 
 STD_RACK_BORE_DISTANCE_MARGIN_Z = 6.35;                    // Top/bottom margin to first/last mounting hole in mm
 STD_RACK_BORE_EDGE_DISTANCE_X = (19 - 18.312) / 2 * 25.4;  // Panel edge to mounting hole center in mm (EIA-310: 19" panel, 18.312" hole spacing)
 
+// DEPRECATED: Unprefixed constants (will be removed in future versions)
+// Use the KL_ constants above instead
+TOLERANCE = KL_TOLERANCE;
+BASE_CHAMFER = KL_BASE_CHAMFER;
+
 // DEPRECATED: Legacy lowercase constants (will be removed in future versions)
 // Use uppercase constants above instead
-tolerance = TOLERANCE;
+tolerance = KL_TOLERANCE;
 printing_layer_width = PRINTING_LAYER_WIDTH;
 printing_layer_height = PRINTING_LAYER_HEIGHT;
 base_unit = BASE_UNIT;
 base_strength = BASE_STRENGTH;
-base_chamfer = BASE_CHAMFER;
+base_chamfer = KL_BASE_CHAMFER;
 lockpin_hole_chamfer = LOCKPIN_HOLE_CHAMFER;
 lockpin_hole_side_length = LOCKPIN_HOLE_SIDE_LENGTH;
 lockpin_hole_side_length_dimension = LOCKPIN_HOLE_SIDE_LENGTH_DIMENSION;
