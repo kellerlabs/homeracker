@@ -13,6 +13,7 @@
 ## 🔧 Decision
 
 - **Top magnets**: magnet pockets flush with the wall top, at the bin base magnet positions next to a wall, so the wall top acts like a baseplate. Corner magnets sit in their own island, the two magnets on either side of a unit boundary share one, so every cone ends at a wall and prints without support. Cones are 45° and end at the floor when the bin is too low.
+- **Knobs**: each shared island carries the baseplate ridge between its two magnets, cut to the stacking lip height with a rounded free end. The stacking lip only locates a bin of the same size, the knobs also hold smaller bins on the grid.
 - **Labels**: a 2mm plate sits 0.2mm below the wall top in front of the islands, with a notch for each island. 1.2 × 4mm ribs drop into 1.4 × 4.2mm grooves around the back islands: a U on shared islands, an L on corner islands, since a groove next to a wall would run under the stacking lip. Plates span one or more units, and 12.8mm of label in front of the islands fits 12mm tape.
 - **Labels at the back only**: side and front islands carry no grooves, so labels stay where people look for them and several plates line up along one wall without meeting at a corner.
 - **Magnets at the back by default**: `top_magnets` offers `none`, `back` and `perimeter`. A scoop drops the front row unless `enforce_on_scoop` keeps it.
@@ -31,9 +32,10 @@ Alternatives rejected:
 
 ## 📊 Consequences
 
-- ✅ Bins stack onto each other magnetically without a lid or adapter, lids can follow.
+- ✅ Bins stack onto each other magnetically without a lid or adapter, lids can follow. Smaller stacked bins snap to the grid on the knobs.
 - ✅ One label plate fits any unit along the back wall, wider plates span adjacent units.
 - ⚠️ Back-only magnets hold a lid less firmly than magnets on every wall. `perimeter` covers that at the cost of scoop room.
 - ⚠️ The label reaches about 27.5mm in from the back outline, which takes most of a 1-unit-deep bin's opening. It lifts out to reach the contents.
 - ⚠️ Every magnet goes in north pole up, otherwise stacked parts repel.
+- ⚠️ Knobs rise to the stacking lip height, so a lid needs recesses for them.
 - ⚠️ 1-unit-high bins have no room for islands or a shelf and skip them with a warning.

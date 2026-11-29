@@ -402,6 +402,38 @@ module top_magnet_island(walls, wall_distance, height, span = [0, 0], grooved = 
         );
     for (pocket = span == [0, 0] ? [[0, 0]] : [-span / 2, span / 2])
       tag("remove") move(pocket) up(HR_EPSILON) cyl(d = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER, h = KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH + HR_EPSILON, anchor = TOP);
+
+    if (span != [0, 0])
+      let(
+        _wall_side = [walls[1] ? 1 : walls[0] ? -1 : 0, walls[3] ? 1 : walls[2] ? -1 : 0],
+        _front = _half - KL_GRIDFINITY_ISLAND_CHAMFER,
+        _length = _front + KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET,
+        _top_height = KL_GRIDFINITY_STACKING_LIP_HEIGHT - BP_BOTTOM_LIP_HEIGHT - BP_MID_PART_HEIGHT,
+        _mid_width = GRIDFINITY_BASE_UNIT - BP_MID_PART_SIDE_LENGTH,
+        _widths = [GRIDFINITY_BASE_UNIT - BP_BOTTOM_LIP_SIDE_LENGTH, _mid_width, _mid_width, _mid_width - _top_height * 2],
+        _heights = [BP_BOTTOM_LIP_HEIGHT, BP_MID_PART_HEIGHT, _top_height],
+        _bottoms = [0, BP_BOTTOM_LIP_HEIGHT, BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT]
+      )
+        zrot(atan2(-_wall_side.x, _wall_side.y)) back((_length - _front * 2) / 2)
+          for (i = [0:2])
+            up(_bottoms[i] - HR_EPSILON)
+              prismoid(
+                [_widths[i], _length], [_widths[i + 1], _length], h = _heights[i] + HR_EPSILON,
+                rounding1 = [0, 0, 1, 1] * _widths[i] / 2, rounding2 = [0, 0, 1, 1] * _widths[i + 1] / 2, anchor = BOTTOM
+              );
+    if (span != [0, 0])
+      let(
+        _knob = [for (i = [0:3]) walls[i] ? KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET : _island[i] - KL_GRIDFINITY_ISLAND_CHAMFER],
+        _behind_end = (GRIDFINITY_BASE_UNIT - BP_BOTTOM_LIP_SIDE_LENGTH) / 2,
+        _wall_side = [walls[1] ? 1 : walls[0] ? -1 : 0, walls[3] ? 1 : walls[2] ? -1 : 0, 0],
+
+        _start = [for (i = [0:3]) walls[i] || abs(_wall_side[floor(i / 2)]) == 0 ? _knob[i] : _knob[i] - _behind_end]
+      )
+        tag_scope() diff() {
+          cuboid(p1 = [-_start[0], -_start[2], -HR_EPSILON], p2 = [_start[1], _start[3], KL_GRIDFINITY_STACKING_LIP_HEIGHT]);
+          for (side = [-1, 1])
+            tag("remove") move((span.x > 0 ? RIGHT : BACK) * side * GRIDFINITY_BASE_UNIT / 2 - _wall_side * KL_GRIDFINITY_MAGNET_HOLE_SPACING / 2) baseplate_profile_cutout(anchor = BOTTOM);
+        }
     if (_cone_height > 0)
       move([_cone_top.x, _cone_top.y, -_block + HR_EPSILON])
         prismoid(
@@ -514,7 +546,7 @@ module label_plate(units = 1, text = "", debug_colors = false, anchor = CENTER, 
 
       up(_bottom) kl_cuboid(
         [_width, _depth, _thickness], rounding = KL_GRIDFINITY_LABEL_PLATE_ROUNDING, rounding_edges = [FRONT + LEFT, FRONT + RIGHT],
-        chamfer = KL_BASE_CHAMFER, chamfer_edges = [TOP + FRONT], anchor = BOTTOM
+        chamfer = KL_BASE_CHAMFER, chamfer_edges = [TOP + FRONT, TOP + BACK], anchor = BOTTOM
       );
       for (k = idx(_segments))
         let(
@@ -528,6 +560,16 @@ module label_plate(units = 1, text = "", debug_colors = false, anchor = CENTER, 
             p2 = [_right ? _segment[1] + _notch : _width / 2 + HR_EPSILON, _depth / 2 + HR_EPSILON, _top + HR_EPSILON],
             rounding = _rounding + _clearance, edges = _edges
           );
+          let(
+            _notch_p1 = [_left ? _segment[0] - _notch : -_width / 2 - HR_EPSILON, _island_y - _notch],
+            _notch_p2 = [_right ? _segment[1] + _notch : _width / 2 + HR_EPSILON, _depth / 2 + HR_EPSILON],
+            _corners = [false, false, _left, _right]
+          )
+            tag("remove") move(concat((_notch_p1 + _notch_p2) / 2, [_top - KL_BASE_CHAMFER]))
+              prismoid(
+                _notch_p2 - _notch_p1, _notch_p2 - _notch_p1 + [2, 2] * (KL_BASE_CHAMFER + HR_EPSILON), h = KL_BASE_CHAMFER + HR_EPSILON,
+                rounding1 = [for (rounded = _corners) rounded ? _rounding + _clearance : 0], rounding2 = [for (rounded = _corners) rounded ? _rounding + _clearance + KL_BASE_CHAMFER + HR_EPSILON : 0], anchor = BOTTOM
+              );
 
           let(
             _rib_p1 = [_left ? _segment[0] - _notch - _rib : _segment[0] - _half + _rounding, _island_y - _notch - _rib, _rib_bottom],
