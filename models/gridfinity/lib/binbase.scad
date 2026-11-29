@@ -34,6 +34,7 @@
 
 include <BOSL2/std.scad>
 include <../../core/lib/constants.scad>
+include <../../essentials/lib/kl_rounded_stack.scad>
 include <../lib/constants.scad>
 
 // all units in mm
@@ -58,11 +59,14 @@ KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH = 2 + PRINTING_LAYER_HEIGHT;  // one layer of
   @param magnet_holes Adds a magnet pocket to each corner of the cell's bottom
 */
 module binbase_cell(magnet_holes = false) {
-  // plain difference() keeps grids fast to preview and render
+  // plain difference() and a rounded stack keep grids fast to preview and render
   difference() {
-    prismoid(BB_BOTTOM_LIP_SIDE_LENGTH, BB_MID_PART_SIDE_LENGTH, rounding1 = BB_BOTTOM_LIP_ROUNDING, rounding2 = BB_MID_PART_ROUNDING, h = BB_BOTTOM_LIP_HEIGHT)
-      attach(TOP, BOTTOM) cuboid([BB_MID_PART_SIDE_LENGTH, BB_MID_PART_SIDE_LENGTH, BB_MID_PART_HEIGHT], rounding = BB_MID_PART_ROUNDING, except = [BOTTOM, TOP])
-        attach(TOP, BOTTOM) prismoid(BB_MID_PART_SIDE_LENGTH, BB_TOP_PART_SIDE_LENGTH, rounding1 = BB_MID_PART_ROUNDING, rounding2 = BB_TOP_PART_ROUNDING, h = BB_TOP_PART_HEIGHT);
+    kl_rounded_stack([
+      [BB_BOTTOM_LIP_SIDE_LENGTH, BB_BOTTOM_LIP_ROUNDING, 0],
+      [BB_MID_PART_SIDE_LENGTH, BB_MID_PART_ROUNDING, BB_BOTTOM_LIP_HEIGHT],
+      [BB_MID_PART_SIDE_LENGTH, BB_MID_PART_ROUNDING, BB_BOTTOM_LIP_HEIGHT + BB_MID_PART_HEIGHT],
+      [BB_TOP_PART_SIDE_LENGTH, BB_TOP_PART_ROUNDING, BB_HEIGHT]
+    ]);
     if (magnet_holes)
       grid_copies(n = 2, spacing = KL_GRIDFINITY_MAGNET_HOLE_SPACING)
         down(HR_EPSILON) cyl(d = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER, h = KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH + HR_EPSILON, anchor = BOTTOM);

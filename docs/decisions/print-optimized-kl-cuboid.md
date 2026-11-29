@@ -17,7 +17,7 @@
 - **Opinionated:** roundings on the edges along one axis, chamfers on the edges of the two faces across it. With that axis pointing up on the print bed, the roundings reduce corner bulges and the chamfers avoid layer steps.
 - **Axis from the edges:** all rounding edges run along one axis and name it; without roundings a whole-face chamfer does; otherwise it's Z. The caller writes edges in the part's own frame.
 - **Chain rule:** a rounded edge joins its two sides into a chain. Chamfering one edge of a chain chamfers the whole chain on that face, so the chamfer follows the rounding.
-- **Geometry:** the cuboid is built with the axis turned to Z and turned back. One `offset_sweep` per face chamfers the outline, with every unchamfered side grown outward first; an intersection with the plain extrusion clips the grown sides back to sharp edges.
+- **Geometry:** the cuboid is built with the axis turned to Z and turned back, as a `kl_rounded_stack` with an inset level for each chamfered face, see [fast-library-internals-behind-attachable-interfaces](fast-library-internals-behind-attachable-interfaces.md).
 - **Interface:** BOSL2 attachable with `size`, `rounding` + `rounding_edges`, `chamfer` + `chamfer_edges`; assertions reject edges outside the rule. `kl_cuboid_axis` exposes the inferred axis.
 - **Location:** [essentials](../../models/essentials/README.md), KellerLab's generic utilities, with the `kl_` prefix.
 - Masks and plain BOSL2 shapes stay available for geometry outside the rule.

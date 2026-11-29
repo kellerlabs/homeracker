@@ -60,7 +60,7 @@ bin(
   label_shelf = label_shelf, label_detachable = label_detachable, top_magnets = top_magnets, enforce_on_scoop = enforce_on_scoop, debug_colors = debug_colors
 ) {
   if (debug_anchors) show_anchors();
-  if (grid_z >= 2 && (label_detachable || (label_shelf && top_magnets != "none"))) {
+  if (bin_has_label_seats(grid_z, label_shelf, label_detachable, top_magnets)) {
     if (part == "assembly")
       position("label_0") label_plate(min(label_units, grid_x), label_text, debug_colors = debug_colors, anchor = "seat");
     else

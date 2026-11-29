@@ -46,7 +46,7 @@ function label_plate_width(units = 1) = bin_outline(units, 1).x - (KL_GRIDFINITY
   A detachable label for bins with back top magnet islands (see bin()).
   Its back part sits over the islands with a notch for each, ribs drop into the island grooves. The front part carries the label in front of the islands.
   Plates of one unit width fit any unit, wider plates span adjacent units.
-  Named anchor "seat" sits at the back top edge above the first unit's centre, place it on a bin's "label_<i>" anchor.
+  Named anchor "seat" sits on the top face above the back edge of the first unit's islands, place it on a bin's "label_<i>" anchor.
   @param units Number of grid units the plate spans
   @param text Optional text, inlaid flush into the face; longer text gets cut off at the face chamfer
   @param debug_colors Colors the plate yellow and the ribs red
@@ -61,16 +61,18 @@ module label_plate(units = 1, text = "", debug_colors = false, anchor = CENTER, 
   _thickness = KL_GRIDFINITY_LABEL_THICKNESS;
   _pad = _half + KL_GRIDFINITY_LABEL_GROOVE_WIDTH + KL_GRIDFINITY_ISLAND_WALL_THICKNESS;
   _width = label_plate_width(units);
-  _depth = _half + _pad + KL_GRIDFINITY_LABEL_DEPTH;
+  // behind the islands the plate reaches as close to the stacking lip as at the sides
+  _back = KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET - _half - KL_GRIDFINITY_STACKING_LIP_DEPTH - KL_TOLERANCE;
+  _depth = _half + _pad + KL_GRIDFINITY_LABEL_DEPTH + _back;
   _height = _thickness + KL_GRIDFINITY_LABEL_RIB_HEIGHT;
   _top = _height / 2;
   _bottom = _top - _thickness;
-  _island_y = _depth / 2 - _half;
+  _island_y = _depth / 2 - _back - _half;
   _islands = [for (k = [0:units * 2 - 1])(floor(k / 2) - (units - 1) / 2) * GRIDFINITY_BASE_UNIT + (k % 2 - 0.5) * KL_GRIDFINITY_MAGNET_HOLE_SPACING];
   // [first, last] magnet x of each island under the plate, the magnets on either side of a unit boundary share one island
   _segments = concat([[_islands[0], _islands[0]]], [for (j = [1:1:units - 1])[_islands[j * 2 - 1], _islands[j * 2]]], [[last(_islands), last(_islands)]]);
   _text_y = -_depth / 2 + KL_GRIDFINITY_LABEL_DEPTH / 2;
-  _seat = named_anchor("seat", [-(units - 1) / 2 * GRIDFINITY_BASE_UNIT, _depth / 2, _top], UP);
+  _seat = named_anchor("seat", [-(units - 1) / 2 * GRIDFINITY_BASE_UNIT, _island_y + _half, _top], UP);
 
   attachable(anchor, spin, orient, size = [_width, _depth, _height], anchors = [_seat]) {
     color_this(debug_colors ? HR_YELLOW : KL_GRIDFINITY_LABEL_PRIMARY_COLOR) tag_scope() diff() {
@@ -82,25 +84,19 @@ module label_plate(units = 1, text = "", debug_colors = false, anchor = CENTER, 
       for (k = idx(_segments))
         let(
           _segment = _segments[k], _left = k > 0, _right = k < len(_segments) - 1, _rib_bottom = _bottom - KL_GRIDFINITY_LABEL_RIB_HEIGHT,
-          // the plate back acts as a wall, and so do the plate edges next to the outermost islands
-          _edges = top_magnet_island_rounded_edges([!_left, !_right, false, true])
+          // the outermost islands' notches run out to the plate edge
+          _notch_p1 = [_left ? _segment[0] - _notch : -_width / 2 - HR_EPSILON, _island_y - _notch],
+          _notch_p2 = [_right ? _segment[1] + _notch : _width / 2 + HR_EPSILON, _depth / 2 + HR_EPSILON],
+          // rounded where a notch corner faces the plate's inside, rect() order: X+Y+, X-Y+, X-Y-, X+Y-
+          _corners = [0, 0, _left ? 1 : 0, _right ? 1 : 0],
+          _flare = [1, 1] * (KL_BASE_CHAMFER + HR_EPSILON)
         ) {
-          // the outermost islands' notches run out to the plate edge, the notch also hollows the rib below
-          tag("remove") cuboid(
-            p1 = [_left ? _segment[0] - _notch : -_width / 2 - HR_EPSILON, _island_y - _notch, _rib_bottom - HR_EPSILON],
-            p2 = [_right ? _segment[1] + _notch : _width / 2 + HR_EPSILON, _depth / 2 + HR_EPSILON, _top + HR_EPSILON],
-            rounding = _rounding + _clearance, edges = _edges
-          );
-          let(
-            _notch_p1 = [_left ? _segment[0] - _notch : -_width / 2 - HR_EPSILON, _island_y - _notch],
-            _notch_p2 = [_right ? _segment[1] + _notch : _width / 2 + HR_EPSILON, _depth / 2 + HR_EPSILON],
-            _corners = [false, false, _left, _right]  // [X+Y+, X-Y+, X-Y-, X+Y-]
-          )
-            tag("remove") move(concat((_notch_p1 + _notch_p2) / 2, [_top - KL_BASE_CHAMFER]))
-              prismoid(
-                _notch_p2 - _notch_p1, _notch_p2 - _notch_p1 + [2, 2] * (KL_BASE_CHAMFER + HR_EPSILON), h = KL_BASE_CHAMFER + HR_EPSILON,
-                rounding1 = [for (rounded = _corners) rounded ? _rounding + _clearance : 0], rounding2 = [for (rounded = _corners) rounded ? _rounding + _clearance + KL_BASE_CHAMFER + HR_EPSILON : 0], anchor = BOTTOM
-              );
+          // the notch hollows the rib below and flares into the face chamfer at the top
+          tag("remove") kl_rounded_stack([
+            kl_rounded_level(_notch_p1, _notch_p2, _rib_bottom - HR_EPSILON, _corners * (_rounding + _clearance)),
+            kl_rounded_level(_notch_p1, _notch_p2, _top - KL_BASE_CHAMFER, _corners * (_rounding + _clearance)),
+            kl_rounded_level(_notch_p1 - _flare, _notch_p2 + _flare, _top + HR_EPSILON, _corners * (_rounding + _clearance + _flare.x))
+          ]);
           // a rib on each island side facing the plate's inside, joined by one along the island's front, which stops short of the groove rounding of a single-magnet island
           let(
             _rib_p1 = [_left ? _segment[0] - _notch - _rib : _segment[0] - _half + _rounding, _island_y - _notch - _rib, _rib_bottom],
@@ -109,7 +105,7 @@ module label_plate(units = 1, text = "", debug_colors = false, anchor = CENTER, 
             // chamfered tips, the notch cuts the inner side square
             color_this(debug_colors ? HR_RED : KL_GRIDFINITY_LABEL_PRIMARY_COLOR) move(_rib_p1)
               kl_cuboid(
-                _rib_p2 - _rib_p1, rounding = _rounding + _clearance + _rib, rounding_edges = _edges,
+                _rib_p2 - _rib_p1, rounding = _rounding + _clearance + _rib, rounding_edges = [if (_left) FRONT + LEFT, if (_right) FRONT + RIGHT],
                 chamfer = KL_GRIDFINITY_ISLAND_CHAMFER, chamfer_edges = [BOTTOM], anchor = BOTTOM + LEFT + FRONT
               );
         }

@@ -57,6 +57,12 @@ KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH = 2 + PRINTING_LAYER_HEIGHT;
 // Render: Based on typical 0.4mm nozzle capabilities
 $fs = $preview ? 0.8 : 0.4;
 $fa = $preview ? 6 : 2;
+module kl_rounded_stack(levels) {
+  assert(len(levels) >= 2, "kl_rounded_stack: needs at least two levels");
+  _rings = [for (level = levels) path3d(move(default(level[3], [0, 0]), rect(level[0], rounding = level[1])), level[2])];
+  for (i = [0:len(_rings) - 2])
+    hull() polyhedron(points = concat(_rings[i], _rings[i + 1]), faces = [count(len(_rings[i])), count(len(_rings[i + 1]), len(_rings[i]))]);
+}
 module baseplate_profile_cutout(units_x = 1, units_y = 1, anchor = BOTTOM, spin = 0, orient = UP) {
   _grow = [GRIDFINITY_BASE_UNIT * (units_x - 1), GRIDFINITY_BASE_UNIT * (units_y - 1)];
   _bottom_lip_size = [BP_BOTTOM_LIP_SIDE_LENGTH, BP_BOTTOM_LIP_SIDE_LENGTH] + _grow;
@@ -65,12 +71,13 @@ module baseplate_profile_cutout(units_x = 1, units_y = 1, anchor = BOTTOM, spin 
   _lower_height = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT;
   _height = _lower_height + BP_TOP_PART_HEIGHT;
   attachable(anchor, spin, orient, size = [_top_part_size.x, _top_part_size.y, _height]) {
-    down(_height / 2) {
-
-      hull() prismoid(_bottom_lip_size, _mid_part_size, rounding1 = BP_BOTTOM_LIP_ROUNDING, rounding2 = BP_MID_PART_ROUNDING, h = BP_BOTTOM_LIP_HEIGHT, anchor = BOTTOM)
-        attach(TOP, BOTTOM) cuboid([_mid_part_size.x, _mid_part_size.y, BP_MID_PART_HEIGHT + HR_EPSILON], rounding = BP_MID_PART_ROUNDING, except = [BOTTOM, TOP]);
-      up(_lower_height) prismoid(_mid_part_size, _top_part_size, rounding1 = BP_MID_PART_ROUNDING, rounding2 = BP_TOP_PART_ROUNDING, h = BP_TOP_PART_HEIGHT, anchor = BOTTOM);
-    }
+    down(_height / 2)
+      kl_rounded_stack([
+        [_bottom_lip_size, BP_BOTTOM_LIP_ROUNDING, 0],
+        [_mid_part_size, BP_MID_PART_ROUNDING, BP_BOTTOM_LIP_HEIGHT],
+        [_mid_part_size, BP_MID_PART_ROUNDING, _lower_height],
+        [_top_part_size, BP_TOP_PART_ROUNDING, _height]
+      ]);
     children();
   }
 }
@@ -137,9 +144,12 @@ module baseplate(units_x = 1, units_y = 1, magnet_holes = false, magnet_pushout_
 module binbase_cell(magnet_holes = false) {
 
   difference() {
-    prismoid(BB_BOTTOM_LIP_SIDE_LENGTH, BB_MID_PART_SIDE_LENGTH, rounding1 = BB_BOTTOM_LIP_ROUNDING, rounding2 = BB_MID_PART_ROUNDING, h = BB_BOTTOM_LIP_HEIGHT)
-      attach(TOP, BOTTOM) cuboid([BB_MID_PART_SIDE_LENGTH, BB_MID_PART_SIDE_LENGTH, BB_MID_PART_HEIGHT], rounding = BB_MID_PART_ROUNDING, except = [BOTTOM, TOP])
-        attach(TOP, BOTTOM) prismoid(BB_MID_PART_SIDE_LENGTH, BB_TOP_PART_SIDE_LENGTH, rounding1 = BB_MID_PART_ROUNDING, rounding2 = BB_TOP_PART_ROUNDING, h = BB_TOP_PART_HEIGHT);
+    kl_rounded_stack([
+      [BB_BOTTOM_LIP_SIDE_LENGTH, BB_BOTTOM_LIP_ROUNDING, 0],
+      [BB_MID_PART_SIDE_LENGTH, BB_MID_PART_ROUNDING, BB_BOTTOM_LIP_HEIGHT],
+      [BB_MID_PART_SIDE_LENGTH, BB_MID_PART_ROUNDING, BB_BOTTOM_LIP_HEIGHT + BB_MID_PART_HEIGHT],
+      [BB_TOP_PART_SIDE_LENGTH, BB_TOP_PART_ROUNDING, BB_HEIGHT]
+    ]);
     if (magnet_holes)
       grid_copies(n = 2, spacing = KL_GRIDFINITY_MAGNET_HOLE_SPACING)
         down(HR_EPSILON) cyl(d = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER, h = KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH + HR_EPSILON, anchor = BOTTOM);

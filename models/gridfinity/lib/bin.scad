@@ -51,12 +51,12 @@ KL_GRIDFINITY_BIN_PRIMARY_COLOR = HR_YELLOW;
 KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET = (GRIDFINITY_BASE_UNIT - KL_GRIDFINITY_MAGNET_HOLE_SPACING - BINBASE_SUBTRACTOR) / 2;  // bin outline to the nearest magnet centers
 KL_GRIDFINITY_ISLAND_WALL_THICKNESS = 1.2;                                                                                  // island wall, groove outer wall and groove floor
 KL_GRIDFINITY_ISLAND_SIZE = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER + KL_GRIDFINITY_ISLAND_WALL_THICKNESS * 2;
-KL_GRIDFINITY_ISLAND_ROUNDING = 1;  // free vertical island edges, grooves, ribs and pads follow it concentrically
+KL_GRIDFINITY_ISLAND_ROUNDING = 1;                   // free vertical island edges, grooves, ribs and pads follow it concentrically
+KL_GRIDFINITY_ISLAND_CHAMFER = KL_BASE_CHAMFER / 2;  // island top, groove lead-in and rib tips, keeps a flat on the 1.2mm walls
 KL_GRIDFINITY_LABEL_THICKNESS = 2;
 KL_GRIDFINITY_LABEL_DEPTH = 12.8;  // fits 12mm label tape
 KL_GRIDFINITY_LABEL_RIB_THICKNESS = 1.2;
 KL_GRIDFINITY_LABEL_RIB_HEIGHT = 4;
-KL_GRIDFINITY_ISLAND_CHAMFER = KL_BASE_CHAMFER / 2;  // island top, groove lead-in and rib tips, keeps a flat on the 1.2mm walls
 KL_GRIDFINITY_LABEL_GROOVE_WIDTH = KL_GRIDFINITY_LABEL_RIB_THICKNESS + KL_TOLERANCE;
 KL_GRIDFINITY_LABEL_GROOVE_DEPTH = KL_GRIDFINITY_LABEL_RIB_HEIGHT + KL_TOLERANCE;
 KL_GRIDFINITY_LABEL_SEAT_DEPTH = KL_GRIDFINITY_LABEL_THICKNESS + KL_TOLERANCE;                                  // wall top to the label's underside, so stacked bins clear the label
@@ -68,6 +68,11 @@ KL_GRIDFINITY_TOP_MAGNETS = ["none", "back", "perimeter"];
   Outer X/Y size of a bin spanning the given grid units.
 */
 function bin_outline(units_x = 1, units_y = 1) = [GRIDFINITY_BASE_UNIT * units_x - BINBASE_SUBTRACTOR, GRIDFINITY_BASE_UNIT * units_y - BINBASE_SUBTRACTOR];
+
+/** Bin Has Label Seats
+  True when bin() with these switches takes a label_plate(): detachable labels, or a label shelf turned into islands by top magnets. Both need units_z >= 2.
+*/
+function bin_has_label_seats(units_z, label_shelf = false, label_detachable = false, top_magnets = "none") = units_z >= 2 && (label_detachable || (label_shelf && top_magnets != "none"));
 
 /** Stacking Lip Support Height
   Height of the 45 degree support from the wall's inner face up to the lip's inner edge.
@@ -136,7 +141,7 @@ module stacking_lip(units_x = 1, units_y = 1, wall_thickness = KL_GRIDFINITY_BIN
 }
 
 /** Top Magnet Islands Layout
-  Top magnet islands at the bin base magnet positions next to a wall, as [[x, y], span, walls, grooved].
+  Top magnet islands at the bin base magnet positions next to a wall, as [[x, y], walls, span, grooved].
   Corner islands hold one magnet, the two magnets on either side of a unit boundary share one island, span is the distance between them along X or Y.
   walls = [left, right, front, back] flags of the walls next to the island, grooved is true along the back wall, where labels go.
   @param units_x Number of grid units in X direction (1 unit = 42mm)
@@ -152,21 +157,25 @@ function top_magnet_islands_layout(units_x = 1, units_y = 1, back = true, front 
     _rows = [if (front) -1, if (back) 1],
     _columns = sides ? [-1, 1] : []
   ) concat(
-    [for (row = _rows, side = [-1, 1])[[side * _corner.x, row * _corner.y], [0, 0], [side < 0, side > 0, row < 0, row > 0], row > 0]],
-    [for (row = _rows, j = [1:1:units_x - 1])[[(j - units_x / 2) * GRIDFINITY_BASE_UNIT, row * _corner.y], [_span, 0], [false, false, row < 0, row > 0], row > 0]],
-    [for (column = _columns, j = [1:1:units_y - 1])[[column * _corner.x, (j - units_y / 2) * GRIDFINITY_BASE_UNIT], [0, _span], [column < 0, column > 0, false, false], false]]
+    [for (row = _rows, side = [-1, 1])[[side * _corner.x, row * _corner.y], [side < 0, side > 0, row < 0, row > 0], [0, 0], row > 0]],
+    [for (row = _rows, j = [1:1:units_x - 1])[[(j - units_x / 2) * GRIDFINITY_BASE_UNIT, row * _corner.y], [false, false, row < 0, row > 0], [_span, 0], row > 0]],
+    [for (column = _columns, j = [1:1:units_y - 1])[[column * _corner.x, (j - units_y / 2) * GRIDFINITY_BASE_UNIT], [column < 0, column > 0, false, false], [0, _span], false]]
   );
 
-/** Top Magnet Island Rounded Edges
-  The vertical edges of an island away from any wall, as BOSL2 edges for cuboid() and as [X+Y+, X-Y+, X-Y-, X+Y-] corner flags for prismoid().
+/** Top Magnet Island Level
+  A kl_rounded_stack level of an island part, from its extents around the island centre.
+  Corners away from every wall are rounded, the others stay square where the part meets a wall.
   @param walls [left, right, front, back] flags of the walls next to the island
+  @param extents [left, right, front, back] distances from the island centre
+  @param z Height of the level
+  @param rounding Radius of the rounded corners
 */
-function top_magnet_island_rounded_edges(walls) = [
-  for (corner = [[1, 3, BACK + RIGHT], [0, 3, BACK + LEFT], [0, 2, FRONT + LEFT], [1, 2, FRONT + RIGHT]])
-  if (!walls[corner[0]] && !walls[corner[1]]) corner[2]
-];
-
-function top_magnet_island_rounded_corners(walls) = [for (corner = [[1, 3], [0, 3], [0, 2], [1, 2]]) !walls[corner[0]] && !walls[corner[1]]];
+function top_magnet_island_level(walls, extents, z, rounding) =
+  kl_rounded_level(
+    [-extents[0], -extents[2]], [extents[1], extents[3]], z,
+    // rect() order: X+Y+, X-Y+, X-Y-, X+Y-
+    [for (corner = [[1, 3], [0, 3], [0, 2], [1, 2]]) walls[corner[0]] || walls[corner[1]] ? 0 : rounding]
+  );
 
 /** Top Magnet Island
   Magnet pockets flush with the wall top in one island on a 45 degree cone. A grooved island sits in a pad with a groove that takes a label rib on every side away from a wall.
@@ -181,90 +190,78 @@ function top_magnet_island_rounded_corners(walls) = [for (corner = [[1, 3], [0, 
 */
 module top_magnet_island(walls, wall_distance, height, span = [0, 0], grooved = true) {
   _half = KL_GRIDFINITY_ISLAND_SIZE / 2;
-  _span_half = [span.x / 2, span.x / 2, span.y / 2, span.y / 2];  // [left, right, front, back]
+  _chamfer = KL_GRIDFINITY_ISLAND_CHAMFER;
+  _rounding = KL_GRIDFINITY_ISLAND_ROUNDING;
   _groove = KL_GRIDFINITY_LABEL_GROOVE_WIDTH;
   _seat = KL_GRIDFINITY_LABEL_SEAT_DEPTH;
   _groove_bottom = _seat + KL_GRIDFINITY_LABEL_GROOVE_DEPTH;
   _block = (grooved ? _groove_bottom : KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH) + KL_GRIDFINITY_ISLAND_WALL_THICKNESS;
   _pad_extra = grooved ? _groove + KL_GRIDFINITY_ISLAND_WALL_THICKNESS : 0;
-  _pad = _half + _pad_extra;
-  _rounding = KL_GRIDFINITY_ISLAND_ROUNDING;
-  _pad_rounding = _rounding + _pad_extra;
-  _edges = top_magnet_island_rounded_edges(walls);
-  // [left, right, front, back] extents from the centre
-  _ext = [for (i = [0:3]) walls[i] ? wall_distance + HR_EPSILON : _pad + _span_half[i]];
-  _open = [for (wall = walls) wall ? 0 : 1];
-  // the island reaches into the walls next to it, no label covers that strip
-  _island = [for (i = [0:3]) walls[i] ? _ext[i] : _half + _span_half[i]];
-  _groove_ext = [for (i = [0:3]) _half + _span_half[i] + (walls[i] ? 0 : _groove)];
-  _cone_size = [_ext[0] + _ext[1], _ext[2] + _ext[3]];
-  _cone_taper = [_open[0] + _open[1], _open[2] + _open[3]];
-  _cone_height = min(height - _block, min([for (i = [0, 1]) if (_cone_taper[i] > 0) _cone_size[i] / _cone_taper[i]]));
-  _cone_top = [(_ext[1] - _ext[0]) / 2, (_ext[3] - _ext[2]) / 2];
-  _cone_shift = [(_open[1] - _open[0]) * _cone_height / 2, (_open[3] - _open[2]) * _cone_height / 2];
-  _cone_corners = top_magnet_island_rounded_corners(walls);
-  _lead_in = KL_GRIDFINITY_ISLAND_CHAMFER;
-  _groove_size = [_groove_ext[0] + _groove_ext[1], _groove_ext[2] + _groove_ext[3]];
+  _open = [for (wall = walls) wall ? 0 : 1];  // [left, right, front, back]
+  // extents from the centre: the magnet span along the wall, a wall side reaches into the wall
+  _core = [for (i = [0:3]) _half + [span.x, span.x, span.y, span.y][i] / 2];
+  _wall = wall_distance + HR_EPSILON;
+  _island = [for (i = [0:3]) walls[i] ? _wall : _core[i]];
+  _pad = [for (i = [0:3]) walls[i] ? _wall : _core[i] + _pad_extra];
+  _groove_ext = _core + _open * _groove;
+  // the cone tapers 45 degrees on every open side and ends where the taper closes, or at the floor
+  _cone_closes = [for (axis = [[0, 1], [2, 3]]) let(_taper = _open[axis[0]] + _open[axis[1]]) if (_taper > 0)(_pad[axis[0]] + _pad[axis[1]]) / _taper];
+  _cone_height = min(height - _block, min(_cone_closes));
 
-  tag_scope() diff() {
-    if (grooved) tag_scope() diff() {
-      cuboid(p1 = [-_ext[0], -_ext[2], -_block], p2 = [_ext[1], _ext[3], -_seat], rounding = _pad_rounding, edges = _edges);
-      tag("remove") cuboid(p1 = [-_groove_ext[0], -_groove_ext[2], -_groove_bottom], p2 = [_groove_ext[1], _groove_ext[3], -_seat + HR_EPSILON], rounding = _rounding + _groove, edges = _edges);
-      // 45 degree lead-in around the groove, including the ends at a wall
-      tag("remove") move([(_groove_ext[1] - _groove_ext[0]) / 2, (_groove_ext[3] - _groove_ext[2]) / 2, -_seat - _lead_in])
-        prismoid(
-          _groove_size, _groove_size + [2, 2] * (_lead_in + HR_EPSILON), h = _lead_in + HR_EPSILON,
-          rounding1 = [for (rounded = _cone_corners) rounded ? _rounding + _groove : 0], rounding2 = [for (rounded = _cone_corners) rounded ? _rounding + _groove + _lead_in + HR_EPSILON : 0], anchor = BOTTOM
-        );
+  if (grooved)
+    tag_scope() diff() {
+      kl_rounded_stack([top_magnet_island_level(walls, _pad, -_block, _rounding + _pad_extra), top_magnet_island_level(walls, _pad, -_seat, _rounding + _pad_extra)]);
+      // groove with a 45 degree lead-in around its top, including the ends at a wall
+      tag("remove") kl_rounded_stack([
+        top_magnet_island_level(walls, _groove_ext, -_groove_bottom, _rounding + _groove),
+        top_magnet_island_level(walls, _groove_ext, -_seat - _chamfer, _rounding + _groove),
+        top_magnet_island_level(walls, _groove_ext + [1, 1, 1, 1] * (_chamfer + HR_EPSILON), -_seat + HR_EPSILON, _rounding + _groove + _chamfer + HR_EPSILON)
+      ]);
     }
-    let(_island_p1 = [-_island[0], -_island[2], grooved ? -_groove_bottom - HR_EPSILON : -_block], _island_p2 = [_island[1], _island[3], 0])
-      move(_island_p1)
-        kl_cuboid(
-          _island_p2 - _island_p1, rounding = _rounding, rounding_edges = _edges,
-          chamfer = KL_GRIDFINITY_ISLAND_CHAMFER, chamfer_edges = [for (i = [0:3]) if (!walls[i]) TOP + [LEFT, RIGHT, FRONT, BACK][i]], anchor = BOTTOM + LEFT + FRONT
-        );
+  // island with its top chamfered on the open sides
+  tag_scope() diff() {
+    kl_rounded_stack([
+      top_magnet_island_level(walls, _island, grooved ? -_groove_bottom - HR_EPSILON : -_block, _rounding),
+      top_magnet_island_level(walls, _island, -_chamfer, _rounding),
+      top_magnet_island_level(walls, _island - _open * _chamfer, 0, _rounding - _chamfer)
+    ]);
     for (pocket = span == [0, 0] ? [[0, 0]] : [-span / 2, span / 2])
       tag("remove") move(pocket) up(HR_EPSILON) cyl(d = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER, h = KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH + HR_EPSILON, anchor = TOP);
-    // knob: the baseplate ridge between the two cells meeting at the unit boundary, so stacked bins snap to the grid
-    // it runs from the island front through the wall to the bin outline, so it meets the stacking lip without a gap; its free end is rounded concentrically over all three profile levels
-    // behind the rounded end, the two baseplate cells cut from a block add the baseplate's fillets where the ridge meets the stacking lip
-    if (span != [0, 0])
-      let(
-        _wall_side = [walls[1] ? 1 : walls[0] ? -1 : 0, walls[3] ? 1 : walls[2] ? -1 : 0],
-        _front = _half - KL_GRIDFINITY_ISLAND_CHAMFER,
-        _length = _front + KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET,
-        _top_height = KL_GRIDFINITY_STACKING_LIP_HEIGHT - BP_BOTTOM_LIP_HEIGHT - BP_MID_PART_HEIGHT,
-        _mid_width = GRIDFINITY_BASE_UNIT - BP_MID_PART_SIDE_LENGTH,
-        _widths = [GRIDFINITY_BASE_UNIT - BP_BOTTOM_LIP_SIDE_LENGTH, _mid_width, _mid_width, _mid_width - _top_height * 2],
-        _heights = [BP_BOTTOM_LIP_HEIGHT, BP_MID_PART_HEIGHT, _top_height],
-        _bottoms = [0, BP_BOTTOM_LIP_HEIGHT, BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT]
-      )
-        zrot(atan2(-_wall_side.x, _wall_side.y)) back((_length - _front * 2) / 2)
-          for (i = [0:2])
-            up(_bottoms[i] - HR_EPSILON)
-              prismoid(
-                [_widths[i], _length], [_widths[i + 1], _length], h = _heights[i] + HR_EPSILON,
-                rounding1 = [0, 0, 1, 1] * _widths[i] / 2, rounding2 = [0, 0, 1, 1] * _widths[i + 1] / 2, anchor = BOTTOM
-              );
-    if (span != [0, 0])
-      let(
-        _knob = [for (i = [0:3]) walls[i] ? KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET : _island[i] - KL_GRIDFINITY_ISLAND_CHAMFER],
-        _behind_end = (GRIDFINITY_BASE_UNIT - BP_BOTTOM_LIP_SIDE_LENGTH) / 2,
-        _wall_side = [walls[1] ? 1 : walls[0] ? -1 : 0, walls[3] ? 1 : walls[2] ? -1 : 0, 0],
-        // the block starts where the rounded end has reached the full ridge width on every level
-        _start = [for (i = [0:3]) walls[i] || abs(_wall_side[floor(i / 2)]) == 0 ? _knob[i] : _knob[i] - _behind_end]
-      )
-        tag_scope() diff() {
-          cuboid(p1 = [-_start[0], -_start[2], -HR_EPSILON], p2 = [_start[1], _start[3], KL_GRIDFINITY_STACKING_LIP_HEIGHT]);
-          for (side = [-1, 1])
-            tag("remove") move((span.x > 0 ? RIGHT : BACK) * side * GRIDFINITY_BASE_UNIT / 2 - _wall_side * KL_GRIDFINITY_MAGNET_HOLE_SPACING / 2) baseplate_profile_cutout(anchor = BOTTOM);
-        }
-    if (_cone_height > 0)
-      move([_cone_top.x, _cone_top.y, -_block + HR_EPSILON])
-        prismoid(
-          _cone_size - _cone_taper * _cone_height, _cone_size, h = _cone_height + HR_EPSILON, shift = _cone_shift,
-          rounding1 = [for (rounded = _cone_corners) rounded ? max(0, _pad_rounding - _cone_height) : 0], rounding2 = [for (rounded = _cone_corners) rounded ? _pad_rounding : 0], anchor = TOP
-        );
+  }
+  if (span != [0, 0]) top_magnet_island_knob(walls, span, _core - _open * _chamfer);
+  if (_cone_height > 0)
+    kl_rounded_stack([
+      top_magnet_island_level(walls, _pad - _open * _cone_height, -_block - _cone_height, max(0, _rounding + _pad_extra - _cone_height)),
+      top_magnet_island_level(walls, _pad, -_block + HR_EPSILON, _rounding + _pad_extra)
+    ]);
+}
+
+/** Top Magnet Island Knob
+  The baseplate ridge between the two cells meeting at a unit boundary, up to the stacking lip height, so stacked bins snap to the grid.
+  It runs from the island top through the wall to the bin outline and meets the stacking lip without a gap.
+  The free end is rounded concentrically over all three profile levels; behind it, the two baseplate cells cut from a block add the baseplate's fillets where the ridge meets the stacking lip.
+  Origin at the island's top centre.
+  @param walls [left, right, front, back] flags of the walls next to the island, one of them set
+  @param span [x, y] distance between the island's two magnets
+  @param top [left, right, front, back] extents of the island's flat top
+*/
+module top_magnet_island_knob(walls, span, top) {
+  _along = span.x > 0 ? [1, 1, 0, 0] : [0, 0, 1, 1];  // sides across the ridge
+  _wall_side = [walls[1] ? 1 : walls[0] ? -1 : 0, walls[3] ? 1 : walls[2] ? -1 : 0, 0];
+  _lower_height = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT;
+  _bottom_width = GRIDFINITY_BASE_UNIT - BP_BOTTOM_LIP_SIDE_LENGTH;
+  _mid_width = GRIDFINITY_BASE_UNIT - BP_MID_PART_SIDE_LENGTH;
+  _top_width = _mid_width - (KL_GRIDFINITY_STACKING_LIP_HEIGHT - _lower_height) * 2;
+  // ridge extents: half its width across, the island top's free end, the bin outline at the wall
+  _level = function (width, z) top_magnet_island_level(walls, [for (i = [0:3]) _along[i] == 1 ? width / 2 : walls[i] ? KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET : top[i]], z, width / 2);
+
+  kl_rounded_stack([_level(_bottom_width, -HR_EPSILON), _level(_mid_width, BP_BOTTOM_LIP_HEIGHT), _level(_mid_width, _lower_height), _level(_top_width, KL_GRIDFINITY_STACKING_LIP_HEIGHT)]);
+  // the block starts where the rounded end has reached the full ridge width on every level, and on the island top so it leaves the magnet pockets open
+  _block = [for (i = [0:3]) _along[i] == 1 ? top[i] : walls[i] ? KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET : top[i] - _bottom_width / 2];
+  tag_scope() diff() {
+    cuboid(p1 = [-_block[0], -_block[2], 0], p2 = [_block[1], _block[3], KL_GRIDFINITY_STACKING_LIP_HEIGHT]);
+    for (side = [-1, 1])
+      tag("remove") move((span.x > 0 ? RIGHT : BACK) * side * GRIDFINITY_BASE_UNIT / 2 - _wall_side * KL_GRIDFINITY_MAGNET_HOLE_SPACING / 2) baseplate_profile_cutout(anchor = BOTTOM);
   }
 }
 
@@ -285,7 +282,7 @@ module top_magnet_islands(units_x = 1, units_y = 1, height = KL_GRIDFINITY_HEIGH
   attachable(anchor, spin, orient, size = [_outline.x - wall_thickness * 2, _outline.y - wall_thickness * 2, height]) {
     for (island = top_magnet_islands_layout(units_x, units_y, back, front, sides))
       move([island[0].x, island[0].y, height / 2])
-        top_magnet_island(island[2], KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET - wall_thickness, height, island[1], island[3]);
+        top_magnet_island(island[1], KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET - wall_thickness, height, island[2], island[3]);
     children();
   }
 }

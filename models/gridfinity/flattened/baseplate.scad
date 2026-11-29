@@ -47,6 +47,12 @@ $fa = $preview ? 6 : 2;
 // when being used in multiples (like here in a grid).
 // The Makerworld PMM cannot handle that well (only up to 6x6 which might be too little for some folks).
 // $fn = $preview ? 32 : 100;  // Fixed segments (less adaptive and friggin performance heavy)
+module kl_rounded_stack(levels) {
+  assert(len(levels) >= 2, "kl_rounded_stack: needs at least two levels");
+  _rings = [for (level = levels) path3d(move(default(level[3], [0, 0]), rect(level[0], rounding = level[1])), level[2])];
+  for (i = [0:len(_rings) - 2])
+    hull() polyhedron(points = concat(_rings[i], _rings[i + 1]), faces = [count(len(_rings[i])), count(len(_rings[i + 1]), len(_rings[i]))]);
+}
 module baseplate_profile_cutout(units_x = 1, units_y = 1, anchor = BOTTOM, spin = 0, orient = UP) {
   _grow = [GRIDFINITY_BASE_UNIT * (units_x - 1), GRIDFINITY_BASE_UNIT * (units_y - 1)];
   _bottom_lip_size = [BP_BOTTOM_LIP_SIDE_LENGTH, BP_BOTTOM_LIP_SIDE_LENGTH] + _grow;
@@ -55,12 +61,13 @@ module baseplate_profile_cutout(units_x = 1, units_y = 1, anchor = BOTTOM, spin 
   _lower_height = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT;
   _height = _lower_height + BP_TOP_PART_HEIGHT;
   attachable(anchor, spin, orient, size = [_top_part_size.x, _top_part_size.y, _height]) {
-    down(_height / 2) {
-
-      hull() prismoid(_bottom_lip_size, _mid_part_size, rounding1 = BP_BOTTOM_LIP_ROUNDING, rounding2 = BP_MID_PART_ROUNDING, h = BP_BOTTOM_LIP_HEIGHT, anchor = BOTTOM)
-        attach(TOP, BOTTOM) cuboid([_mid_part_size.x, _mid_part_size.y, BP_MID_PART_HEIGHT + HR_EPSILON], rounding = BP_MID_PART_ROUNDING, except = [BOTTOM, TOP]);
-      up(_lower_height) prismoid(_mid_part_size, _top_part_size, rounding1 = BP_MID_PART_ROUNDING, rounding2 = BP_TOP_PART_ROUNDING, h = BP_TOP_PART_HEIGHT, anchor = BOTTOM);
-    }
+    down(_height / 2)
+      kl_rounded_stack([
+        [_bottom_lip_size, BP_BOTTOM_LIP_ROUNDING, 0],
+        [_mid_part_size, BP_MID_PART_ROUNDING, BP_BOTTOM_LIP_HEIGHT],
+        [_mid_part_size, BP_MID_PART_ROUNDING, _lower_height],
+        [_top_part_size, BP_TOP_PART_ROUNDING, _height]
+      ]);
     children();
   }
 }
