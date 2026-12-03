@@ -109,13 +109,13 @@ function _approx(a, b, eps = 0.001) = abs(a - b) < eps;
 
 // Full: panel_width - 2*mount_surface - tolerance, centred
 assert(_approx(get_rackpanel_usable_width(STD_WIDTH_10INCH),
-  STD_WIDTH_10INCH - 2 * STD_MOUNT_SURFACE_WIDTH - TOLERANCE), "10\" full usable width");
+  STD_WIDTH_10INCH - 2 * STD_MOUNT_SURFACE_WIDTH - KL_TOLERANCE), "10\" full usable width");
 assert(_approx(get_rackpanel_usable_x(STD_WIDTH_10INCH), 0), "10\" full usable x is centred");
 
 // Half 10": panel_width/2 - knuckle/2 - mount_surface - tolerance/2; the central split-connector
 // knuckle stays uncovered, so 2*half + knuckle == full
 assert(_approx(get_rackpanel_usable_width(STD_WIDTH_10INCH, HR_RP_SPLIT_HALF, HR_RP_VIEW_HALF_LEFT),
-  STD_WIDTH_10INCH / 2 - HR_SPLIT_KNUCKLE_STRENGTH_SLIM / 2 - STD_MOUNT_SURFACE_WIDTH - TOLERANCE / 2),
+  STD_WIDTH_10INCH / 2 - HR_SPLIT_KNUCKLE_STRENGTH_SLIM / 2 - STD_MOUNT_SURFACE_WIDTH - KL_TOLERANCE / 2),
   "10\" half usable width");
 assert(_approx(2 * get_rackpanel_usable_width(STD_WIDTH_10INCH, HR_RP_SPLIT_HALF, HR_RP_VIEW_HALF_LEFT)
   + HR_SPLIT_KNUCKLE_STRENGTH_SLIM, get_rackpanel_usable_width(STD_WIDTH_10INCH)),
@@ -123,17 +123,17 @@ assert(_approx(2 * get_rackpanel_usable_width(STD_WIDTH_10INCH, HR_RP_SPLIT_HALF
 
 // Half x offset: seam-pinned to the knuckle edge, symmetric, left = +, right = -
 assert(_approx(get_rackpanel_usable_x(STD_WIDTH_10INCH, HR_RP_SPLIT_HALF, HR_RP_VIEW_HALF_LEFT),
-  STD_MOUNT_SURFACE_WIDTH / 2 + TOLERANCE / 4 - HR_SPLIT_KNUCKLE_STRENGTH_SLIM / 4),
+  STD_MOUNT_SURFACE_WIDTH / 2 + KL_TOLERANCE / 4 - HR_SPLIT_KNUCKLE_STRENGTH_SLIM / 4),
   "10\" half-left usable x toward seam");
 assert(_approx(get_rackpanel_usable_x(STD_WIDTH_10INCH, HR_RP_SPLIT_HALF, HR_RP_VIEW_HALF_RIGHT),
-  -(STD_MOUNT_SURFACE_WIDTH / 2 + TOLERANCE / 4 - HR_SPLIT_KNUCKLE_STRENGTH_SLIM / 4)),
+  -(STD_MOUNT_SURFACE_WIDTH / 2 + KL_TOLERANCE / 4 - HR_SPLIT_KNUCKLE_STRENGTH_SLIM / 4)),
   "10\" half-right usable x mirrored");
 
 // 19" full + half
 assert(_approx(get_rackpanel_usable_width(STD_WIDTH_19INCH),
-  STD_WIDTH_19INCH - 2 * STD_MOUNT_SURFACE_WIDTH - TOLERANCE), "19\" full usable width");
+  STD_WIDTH_19INCH - 2 * STD_MOUNT_SURFACE_WIDTH - KL_TOLERANCE), "19\" full usable width");
 assert(_approx(get_rackpanel_usable_width(STD_WIDTH_19INCH, HR_RP_SPLIT_HALF, HR_RP_VIEW_HALF_RIGHT),
-  STD_WIDTH_19INCH / 2 - HR_SPLIT_KNUCKLE_STRENGTH_SLIM / 2 - STD_MOUNT_SURFACE_WIDTH - TOLERANCE / 2),
+  STD_WIDTH_19INCH / 2 - HR_SPLIT_KNUCKLE_STRENGTH_SLIM / 2 - STD_MOUNT_SURFACE_WIDTH - KL_TOLERANCE / 2),
   "19\" half usable width");
 
 // Visual demonstration of the usable band + child passthrough lives in models/panel/demo/

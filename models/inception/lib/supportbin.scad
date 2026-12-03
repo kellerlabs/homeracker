@@ -50,7 +50,7 @@ HR_SB_PRIMARY_COLOR = HR_YELLOW;
 function get_gridfinity_pocketgrid_diff(gridfinity_units, support_units, div_strength) =
   let(
     length = GRIDFINITY_BASE_UNIT * gridfinity_units - BINBASE_SUBTRACTOR,
-    support_unit = BASE_UNIT + div_strength + TOLERANCE
+    support_unit = BASE_UNIT + div_strength + KL_TOLERANCE
   )
   length - (support_units * support_unit + div_strength);
 
@@ -65,7 +65,7 @@ function get_gridfinity_pocketgrid_diff(gridfinity_units, support_units, div_str
 function support_per_hr_unit(hr_units, div_strength, frame_chamfer = 0) =
   let(
     length = BASE_UNIT * hr_units,
-    spacing = BASE_UNIT + div_strength + TOLERANCE,
+    spacing = BASE_UNIT + div_strength + KL_TOLERANCE,
     supports_net = floor((length - PRINTING_LAYER_WIDTH - frame_chamfer * 2) / spacing)
   )
   (supports_net * spacing + PRINTING_LAYER_WIDTH) > length ? supports_net - 1 : supports_net;
@@ -80,7 +80,7 @@ function support_per_hr_unit(hr_units, div_strength, frame_chamfer = 0) =
 function support_per_gridfinity_unit(units, div_strength) =
   let(
     length = GRIDFINITY_BASE_UNIT * units - BINBASE_SUBTRACTOR,
-    support_unit = BASE_UNIT + div_strength + TOLERANCE,
+    support_unit = BASE_UNIT + div_strength + KL_TOLERANCE,
     supports_net = floor(length / support_unit)
   )
   (supports_net * support_unit + div_strength) > length ? supports_net - 1 : supports_net;
@@ -122,7 +122,7 @@ module cross_riser(height, arm_length, width) {
  * @param rounding Corner rounding radius of the outer boundary
  */
 module riser_grid(supports_x, supports_y, div_strength, height = HR_SB_DEFAULT_HEIGHT, rounding = BB_TOP_PART_ROUNDING, debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
-  spacing = BASE_UNIT + div_strength + TOLERANCE;
+  spacing = BASE_UNIT + div_strength + KL_TOLERANCE;
 
   length_x = spacing * supports_x + div_strength;
   length_y = spacing * supports_y + div_strength;
@@ -155,8 +155,8 @@ module riser_grid(supports_x, supports_y, div_strength, height = HR_SB_DEFAULT_H
 module full_grid(supports_x, supports_y, div_strength,
   height = HR_SB_DEFAULT_HEIGHT / 2, rounding = BB_TOP_PART_ROUNDING,
   debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
-  spacing = BASE_UNIT + div_strength + TOLERANCE;
-  cell = BASE_UNIT + TOLERANCE;
+  spacing = BASE_UNIT + div_strength + KL_TOLERANCE;
+  cell = BASE_UNIT + KL_TOLERANCE;
   chamfer = div_strength / 2 - PRINTING_LAYER_WIDTH;
 
   length_x = spacing * supports_x + PRINTING_LAYER_WIDTH;

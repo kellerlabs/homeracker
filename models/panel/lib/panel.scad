@@ -44,12 +44,12 @@ HR_PANEL_SECONDARY_COLOR = HR_CHARCOAL;
 HR_PANEL_CORNER_MOUNT_SIDE_LENGTH = BASE_UNIT - BASE_STRENGTH;
 
 function get_panel_mount_height(panel_type = HR_PANEL_TYPE_INTERFIT) =
-  BASE_UNIT + BASE_STRENGTH * (panel_type == HR_PANEL_TYPE_INTERFIT ? 0 : 1) + TOLERANCE;
+  BASE_UNIT + BASE_STRENGTH * (panel_type == HR_PANEL_TYPE_INTERFIT ? 0 : 1) + KL_TOLERANCE;
 
 function get_lockpin_hole_offset_vertical(panel_type = HR_PANEL_TYPE_INTERFIT) =
   (panel_type == HR_PANEL_TYPE_INTERFIT ? BASE_STRENGTH / 2 : 0)
   - BASE_STRENGTH / 2
-  - TOLERANCE / 2;
+  - KL_TOLERANCE / 2;
 
 /** Panel Lockpin Hole — subtracted from mount plates to create the square hole a lockpin slides into.
 Includes an optional chamfer on the insertion side for easier pin alignment.
@@ -76,10 +76,10 @@ module connector_mount_plate(panel_type = HR_PANEL_TYPE_INTERFIT, anchor = CENTE
 
   plate_height = full ? get_panel_mount_height(panel_type) : BASE_STRENGTH;
   attachable_dimensions = [HR_PANEL_CORNER_MOUNT_SIDE_LENGTH, BASE_STRENGTH, plate_height];
-  lockpin_hole_offset_horizontal = (BASE_STRENGTH + TOLERANCE) / 2;
+  lockpin_hole_offset_horizontal = (BASE_STRENGTH + KL_TOLERANCE) / 2;
   lockpin_hole_offset_vertical = get_lockpin_hole_offset_vertical(panel_type);
 
-  chamfer_size = chamfer_enabled ? BASE_CHAMFER : 0;
+  chamfer_size = chamfer_enabled ? KL_BASE_CHAMFER : 0;
   chamfer_edges = inner_chamfer ? [BACK + TOP, BACK + LEFT, LEFT + TOP, RIGHT + TOP] : [BACK + TOP, BACK + LEFT, LEFT + TOP];
 
   attachable(anchor, spin, orient, size = attachable_dimensions) {
@@ -92,12 +92,12 @@ module connector_mount_plate(panel_type = HR_PANEL_TYPE_INTERFIT, anchor = CENTE
                 tag("remove") panel_lockpin_hole(debug_colors = debug_colors, chamfer_enabled = chamfer_enabled);
           }
           if (inner_chamfer && full) {
-            inner_chamfer_length = plate_height - BASE_CHAMFER;
+            inner_chamfer_length = plate_height - KL_BASE_CHAMFER;
             tag("remove")
               color_this(debug_colors ? HR_RED : HR_PANEL_PRIMARY_COLOR)
                 edge_mask(RIGHT + BACK)
-                  up(BASE_CHAMFER / 2)
-                    chamfer_edge_mask(l = inner_chamfer_length, chamfer = BASE_CHAMFER);
+                  up(KL_BASE_CHAMFER / 2)
+                    chamfer_edge_mask(l = inner_chamfer_length, chamfer = KL_BASE_CHAMFER);
           }
         }
     children();
@@ -115,7 +115,7 @@ module support_mount_plate(panel_type = HR_PANEL_TYPE_INTERFIT, units, anchor = 
 
   net_units = units - 2;
 
-  bottom_plate_width = BASE_STRENGTH * 2 + TOLERANCE / 2;
+  bottom_plate_width = BASE_STRENGTH * 2 + KL_TOLERANCE / 2;
   bottom_plate_depth = BASE_UNIT * net_units;
   bottom_plate_height = BASE_STRENGTH;
 
@@ -127,7 +127,7 @@ module support_mount_plate(panel_type = HR_PANEL_TYPE_INTERFIT, units, anchor = 
   bridge_depth = BASE_STRENGTH;
   bridge_height = wall_height;
   bridge_dimensions = [bridge_width, bridge_depth, bridge_height];
-  gap_filler_dimensions = [BASE_STRENGTH, TOLERANCE / 2, wall_height];
+  gap_filler_dimensions = [BASE_STRENGTH, KL_TOLERANCE / 2, wall_height];
 
   attachable_dimensions = [bottom_plate_width, bottom_plate_depth, bottom_plate_height + wall_height];
 
@@ -137,23 +137,23 @@ module support_mount_plate(panel_type = HR_PANEL_TYPE_INTERFIT, units, anchor = 
     mirror([mirrored ? 1 : 0, 0, 0])
       down((bottom_plate_height + wall_height) / 2 - BASE_STRENGTH / 2)
         color_this(debug_colors ? HR_GREEN : HR_PANEL_PRIMARY_COLOR)
-          cuboid([bottom_plate_width, bottom_plate_depth, bottom_plate_height], chamfer = chamfer_enabled ? BASE_CHAMFER : 0, edges = [BOTTOM, LEFT], except = TOP) {
-            align(TOP, LEFT) color_this(debug_colors ? HR_GREEN : HR_PANEL_PRIMARY_COLOR) diff() cuboid([wall_width, wall_depth, wall_height], chamfer = chamfer_enabled ? BASE_CHAMFER : 0, edges = [LEFT, TOP], except = [BOTTOM, RIGHT]) {
+          cuboid([bottom_plate_width, bottom_plate_depth, bottom_plate_height], chamfer = chamfer_enabled ? KL_BASE_CHAMFER : 0, edges = [BOTTOM, LEFT], except = TOP) {
+            align(TOP, LEFT) color_this(debug_colors ? HR_GREEN : HR_PANEL_PRIMARY_COLOR) diff() cuboid([wall_width, wall_depth, wall_height], chamfer = chamfer_enabled ? KL_BASE_CHAMFER : 0, edges = [LEFT, TOP], except = [BOTTOM, RIGHT]) {
               down(lockpin_hole_offset_vertical)
                 attach(LEFT, BACK, inside = true)
                   xcopies(spacing = BASE_UNIT, n = net_units) panel_lockpin_hole(debug_colors = debug_colors, chamfer_enabled = chamfer_enabled);
             }
             color(debug_colors ? HR_GREEN : HR_PANEL_PRIMARY_COLOR)
               align(TOP, RIGHT + BACK) diff() cuboid(bridge_dimensions) {
-                if (chamfer_enabled) tag("remove") corner_mask([TOP + BACK + LEFT]) chamfer_corner_mask(chamfer = BASE_CHAMFER / 2);
-                align(BACK, TOP + RIGHT) cuboid(gap_filler_dimensions, chamfer = chamfer_enabled ? BASE_CHAMFER : 0, edges = TOP + LEFT);
-                attach(LEFT, BACK) color_this(debug_colors ? HR_GREEN : HR_PANEL_PRIMARY_COLOR) cuboid(gap_filler_dimensions, chamfer = chamfer_enabled ? BASE_CHAMFER : 0, edges = TOP + LEFT);
+                if (chamfer_enabled) tag("remove") corner_mask([TOP + BACK + LEFT]) chamfer_corner_mask(chamfer = KL_BASE_CHAMFER / 2);
+                align(BACK, TOP + RIGHT) cuboid(gap_filler_dimensions, chamfer = chamfer_enabled ? KL_BASE_CHAMFER : 0, edges = TOP + LEFT);
+                attach(LEFT, BACK) color_this(debug_colors ? HR_GREEN : HR_PANEL_PRIMARY_COLOR) cuboid(gap_filler_dimensions, chamfer = chamfer_enabled ? KL_BASE_CHAMFER : 0, edges = TOP + LEFT);
               }
             color(debug_colors ? HR_GREEN : HR_PANEL_PRIMARY_COLOR)
               align(TOP, RIGHT + FRONT) diff() cuboid(bridge_dimensions) {
-                if (chamfer_enabled) tag("remove") corner_mask([TOP + FWD + LEFT]) chamfer_corner_mask(chamfer = BASE_CHAMFER / 2);
-                align(FRONT, TOP + RIGHT) cuboid(gap_filler_dimensions, chamfer = chamfer_enabled ? BASE_CHAMFER : 0, edges = TOP + LEFT);
-                attach(LEFT, FRONT) color_this(debug_colors ? HR_GREEN : HR_PANEL_PRIMARY_COLOR) cuboid(gap_filler_dimensions, chamfer = chamfer_enabled ? BASE_CHAMFER : 0, edges = TOP + LEFT);
+                if (chamfer_enabled) tag("remove") corner_mask([TOP + FWD + LEFT]) chamfer_corner_mask(chamfer = KL_BASE_CHAMFER / 2);
+                align(FRONT, TOP + RIGHT) cuboid(gap_filler_dimensions, chamfer = chamfer_enabled ? KL_BASE_CHAMFER : 0, edges = TOP + LEFT);
+                attach(LEFT, FRONT) color_this(debug_colors ? HR_GREEN : HR_PANEL_PRIMARY_COLOR) cuboid(gap_filler_dimensions, chamfer = chamfer_enabled ? KL_BASE_CHAMFER : 0, edges = TOP + LEFT);
               }
           }
     children();
@@ -204,7 +204,7 @@ module panel(units_x, units_y, panel_type = HR_PANEL_TYPE_INTERFIT, panel_cleara
   assert(panel_type == HR_PANEL_TYPE_INTERFIT || panel_type == HR_PANEL_TYPE_FULLCOVER, "Invalid panel type");
   assert(units_x >= 2 && units_y >= 2, "Units must be at least 2 in both dimensions");
 
-  interfit_deduction = (2 * BASE_STRENGTH + TOLERANCE);
+  interfit_deduction = (2 * BASE_STRENGTH + KL_TOLERANCE);
 
   panel_width = units_x * BASE_UNIT - interfit_deduction;
   panel_depth = units_y * BASE_UNIT - interfit_deduction;
@@ -222,7 +222,7 @@ module panel(units_x, units_y, panel_type = HR_PANEL_TYPE_INTERFIT, panel_cleara
   attachable(anchor, spin, orient, size = attachable_dimensions) {
     down(attachable_height / 2 - BASE_STRENGTH / 2)
       color_this(debug_colors ? HR_BLUE : HR_PANEL_PRIMARY_COLOR)
-        cuboid([panel_width, panel_depth, BASE_STRENGTH], chamfer = chamfer_enabled ? BASE_CHAMFER : 0, except = TOP) {
+        cuboid([panel_width, panel_depth, BASE_STRENGTH], chamfer = chamfer_enabled ? KL_BASE_CHAMFER : 0, except = TOP) {
           // Corner Mounts
           wall_chamfer_north = panel_type == HR_PANEL_TYPE_FULLCOVER && units_x > 2 && !mount_north;
           wall_chamfer_south = panel_type == HR_PANEL_TYPE_FULLCOVER && units_x > 2 && !mount_south;
@@ -234,9 +234,9 @@ module panel(units_x, units_y, panel_type = HR_PANEL_TYPE_INTERFIT, panel_cleara
           align(TOP, RIGHT + BACK) mount_corner(panel_type = panel_type, debug_colors = debug_colors, chamfer_enabled = chamfer_enabled, spin = 270, inner_chamfer_primary = wall_chamfer_east, inner_chamfer_secondary = wall_chamfer_north, full = corner_mounts);
           // North/South mount surfaces (horizontal edges, only when units_x > 2)
           wall_color = debug_colors ? HR_GREEN : HR_PANEL_PRIMARY_COLOR;
-          wall_chamfer_size = chamfer_enabled ? BASE_CHAMFER : 0;
+          wall_chamfer_size = chamfer_enabled ? KL_BASE_CHAMFER : 0;
           wall_height = panel_type == HR_PANEL_TYPE_INTERFIT ? get_panel_mount_height(panel_type) : BASE_STRENGTH;
-          fullcover_wall_ext = panel_type == HR_PANEL_TYPE_FULLCOVER ? 2 * BASE_CHAMFER : 0;
+          fullcover_wall_ext = panel_type == HR_PANEL_TYPE_FULLCOVER ? 2 * KL_BASE_CHAMFER : 0;
           lockpin_hole_offset_vertical = get_lockpin_hole_offset_vertical(panel_type);
           if (units_x > 2) {
             net_units_x = units_x - 2;
@@ -289,7 +289,7 @@ module panel(units_x, units_y, panel_type = HR_PANEL_TYPE_INTERFIT, panel_cleara
           if (panel_type == HR_PANEL_TYPE_FULLCOVER) {
             full_cover_dimensions = [full_cover_width, full_cover_depth, BASE_STRENGTH];
             color_this(debug_colors ? HR_RED : HR_PANEL_PRIMARY_COLOR)
-              attach(BOTTOM, BOTTOM, inside = true) cuboid(full_cover_dimensions, chamfer = chamfer_enabled ? BASE_CHAMFER : 0, edges = [BOTTOM]);
+              attach(BOTTOM, BOTTOM, inside = true) cuboid(full_cover_dimensions, chamfer = chamfer_enabled ? KL_BASE_CHAMFER : 0, edges = [BOTTOM]);
           }
         }
     children();

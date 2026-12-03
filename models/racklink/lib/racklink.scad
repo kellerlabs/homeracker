@@ -60,7 +60,7 @@ module cover_plate(length, distance, debug_colors = false, disable_chamfer = fal
   assert(length > 0, "Length must be greater than 0");
   assert(distance > 0, "Distance must be greater than 0");
 
-  attachable_width = distance * BASE_UNIT - BASE_STRENGTH * 2 - TOLERANCE;  // width of the cover plate, determined by the input distance in HomeRacker units, minus the horizontal offset of the sleeves on both sides to ensure the cover plate fits between the sleeves
+  attachable_width = distance * BASE_UNIT - BASE_STRENGTH * 2 - KL_TOLERANCE;  // width of the cover plate, determined by the input distance in HomeRacker units, minus the horizontal offset of the sleeves on both sides to ensure the cover plate fits between the sleeves
   assert(attachable_width > 0, "Distance too small: cover_plate width becomes non-positive. Increase distance.");
   assert(attachable_width > BASE_STRENGTH * 2, "Distance too small: cover_plate inner width becomes non-positive. Increase distance.");
   attachable_depth = BASE_STRENGTH * 2;
@@ -69,7 +69,7 @@ module cover_plate(length, distance, debug_colors = false, disable_chamfer = fal
     attachable(anchor = anchor, orient = orient, spin = spin, size = [attachable_width, attachable_depth, attachable_height]) {
       color_this(debug_colors ? HR_BLUE : HR_RL_PRIMARY_COLOR)
         diff()
-          cuboid([attachable_width, attachable_depth, attachable_height], chamfer = disable_chamfer ? 0 : BASE_CHAMFER) {
+          cuboid([attachable_width, attachable_depth, attachable_height], chamfer = disable_chamfer ? 0 : KL_BASE_CHAMFER) {
             align(BACK, inside = true) tag("remove") color_this(debug_colors ? HR_WHITE : HR_RL_PRIMARY_COLOR)
               cuboid([attachable_width - BASE_STRENGTH * 2, attachable_depth - BASE_STRENGTH, attachable_height - BASE_STRENGTH * 2]);
           }
@@ -112,7 +112,7 @@ module racklink(height, distance, left_start = 0, left_end = 0, right_start = 0,
   if (left_start > 0 && left_start >= left_end) echo("WARNING: left_start >= left_end, ignoring custom range — using full coverage for left sleeve.");
   if (right_start > 0 && right_start >= right_end) echo("WARNING: right_start >= right_end, ignoring custom range — using full coverage for right sleeve.");
 
-  default_offset = BASE_UNIT * 1.5 + TOLERANCE / 2;  // default offset for the cover plate to extend beyond the sleeves
+  default_offset = BASE_UNIT * 1.5 + KL_TOLERANCE / 2;  // default offset for the cover plate to extend beyond the sleeves
 
   start_left = get_sleeve_start_offset(left_start, left_end, height) + default_offset;     // calculate the start offset for the left sleeve, adding the default offset for the cover plate
   start_right = get_sleeve_start_offset(right_start, right_end, height) + default_offset;  // calculate the start offset for the right sleeve, adding the default offset for the cover plate

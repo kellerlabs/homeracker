@@ -79,7 +79,7 @@ module truss_grid(size, rows = 2, rib = BASE_STRENGTH, chamfer_enabled = true,
   // auto-size columns for ~square cells so triangles are evenly spread and full-length
   C = max(1, round(W / row_h));
   col_w = W / C;
-  ch = chamfer_enabled ? BASE_CHAMFER : 0;
+  ch = chamfer_enabled ? KL_BASE_CHAMFER : 0;
 
   // Square lattice (no per-piece chamfers). Attachable to its own bounding box so the
   // chamfer pass below can place edge masks on its back perimeter.

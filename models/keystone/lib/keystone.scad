@@ -66,7 +66,7 @@ _ks_hook_chamfer = 1;    // Chamfer on hook edges (mm)
 
 KS_LABEL_HEIGHT = BASE_UNIT;
 KS_LABEL_STRENGTH = BASE_STRENGTH;
-KS_LABEL_CHAMFER = TOLERANCE * 4;
+KS_LABEL_CHAMFER = KL_TOLERANCE * 4;
 
 // --- Public Dimension Functions ---
 
@@ -108,7 +108,7 @@ function get_keystone_dimensions(yrot = 0, additional_tolerance = 0.0) = [
 
 /// Returns the total attachable height of the label recess block.
 function get_label_attachable_height(yrot = 0, additional_tolerance = 0.0) =
-  KS_LABEL_HEIGHT + TOLERANCE + get_label_slot_vertical_offset(yrot, additional_tolerance) + BASE_STRENGTH;
+  KS_LABEL_HEIGHT + KL_TOLERANCE + get_label_slot_vertical_offset(yrot, additional_tolerance) + BASE_STRENGTH;
 
 // --- Debug ---
 
@@ -175,9 +175,9 @@ module keystone_socket(additional_tolerance = 0.0, anchor = CENTER, spin = 0, or
 module _label_hook_left(slot_width, slot_depth, slot_height, label_slot_spacing, inner = false,
   anchor = CENTER, spin = 0, orient = UP, debug_colors = false) {
 
-  _spacing_sub = inner ? TOLERANCE : 0;
+  _spacing_sub = inner ? KL_TOLERANCE : 0;
   _color = inner ? KS_COLOR_SECONDARY : KS_COLOR_PRIMARY;
-  _hook_width = TOLERANCE;
+  _hook_width = KL_TOLERANCE;
   _chamfer = inner ? KS_LABEL_CHAMFER : 0;
 
   attachable(anchor = anchor, spin = spin, orient = orient, size = [slot_width + _hook_width, slot_depth, slot_height]) {
@@ -198,7 +198,7 @@ module _label_hook_left(slot_width, slot_depth, slot_height, label_slot_spacing,
       color(_color)
         _ks_label_hook_single(slot_width, slot_depth, slot_height,
           label_slot_spacing = label_slot_spacing, hook_width = _hook_width,
-          base_chamfer = BASE_CHAMFER, strength = BASE_STRENGTH);
+          base_chamfer = KL_BASE_CHAMFER, strength = BASE_STRENGTH);
     } else {
       // Panel-side recess (BOSL2): chamfered slot, full-height retention tab, insertion funnel.
       color_this(debug_colors ? HR_RED : _color)
@@ -209,8 +209,8 @@ module _label_hook_left(slot_width, slot_depth, slot_height, label_slot_spacing,
                 chamfer = _hook_width, edges = RIGHT);
             align(FRONT, inside = true)
               color_this(debug_colors ? HR_CHARCOAL : _color)
-                cuboid([slot_width + BASE_CHAMFER, BASE_CHAMFER, slot_height + BASE_CHAMFER],
-                  chamfer = BASE_CHAMFER, edges = BACK);
+                cuboid([slot_width + KL_BASE_CHAMFER, KL_BASE_CHAMFER, slot_height + KL_BASE_CHAMFER],
+                  chamfer = KL_BASE_CHAMFER, edges = BACK);
           }
     }
     children();
@@ -223,7 +223,7 @@ module _label_hook_left(slot_width, slot_depth, slot_height, label_slot_spacing,
 ///   inner  - true for label-plate side geometry, false for panel-side recess
 module label_hooks(yrot = 0, inner = false, debug_colors = false) {
   _spacing = yrot == 90 || yrot == 270 ? KS_BODY_HEIGHT : KS_WIDTH_INNER;
-  _tol_add = inner ? 0 : TOLERANCE;
+  _tol_add = inner ? 0 : KL_TOLERANCE;
   _width = KS_LABEL_STRENGTH + _tol_add;
   _height = KS_LABEL_HEIGHT + _tol_add;
   _depth = BASE_STRENGTH * 2;
@@ -240,7 +240,7 @@ module label_hooks(yrot = 0, inner = false, debug_colors = false) {
 ///   yrot - keystone rotation angle (determines plate width)
 module label_plate(yrot = 0, anchor = CENTER, spin = 0, orient = UP, debug_colors = false) {
   _spacing = yrot == 90 || yrot == 270 ? KS_BODY_HEIGHT : KS_WIDTH_INNER;
-  _width = _spacing - TOLERANCE;
+  _width = _spacing - KL_TOLERANCE;
   _depth = BASE_STRENGTH * 3;
   _height = KS_LABEL_HEIGHT;
 
@@ -257,15 +257,15 @@ module label_plate(yrot = 0, anchor = CENTER, spin = 0, orient = UP, debug_color
           body_depth = BASE_STRENGTH,
           plate_height = _height,
           body_chamfer = KS_LABEL_CHAMFER,
-          grip_len = _width - BASE_STRENGTH * 2 - TOLERANCE / 2,
+          grip_len = _width - BASE_STRENGTH * 2 - KL_TOLERANCE / 2,
           grip_chamfer = BASE_STRENGTH - PRINTING_LAYER_HEIGHT,
           hook_spacing = _spacing,
           hook_slot_width = KS_LABEL_STRENGTH,
           hook_depth = BASE_STRENGTH * 2,
           hook_chamfer = KS_LABEL_CHAMFER,
-          spacing_sub = TOLERANCE,
-          tab_width = TOLERANCE,
-          tab_depth = BASE_STRENGTH - TOLERANCE - KS_LABEL_CHAMFER);
+          spacing_sub = KL_TOLERANCE,
+          tab_width = KL_TOLERANCE,
+          tab_depth = BASE_STRENGTH - KL_TOLERANCE - KS_LABEL_CHAMFER);
     } else {
       fwd(BASE_STRENGTH)
         color_this(debug_colors ? HR_YELLOW : KS_COLOR_SECONDARY)
@@ -273,7 +273,7 @@ module label_plate(yrot = 0, anchor = CENTER, spin = 0, orient = UP, debug_color
             cuboid([_width, BASE_STRENGTH, _height], chamfer = KS_LABEL_CHAMFER, except = [BACK, FRONT]) {
               tag("label_plate_remove") edge_mask(BACK, except = [LEFT, RIGHT])
                 color_this(debug_colors ? HR_BLUE : KS_COLOR_SECONDARY)
-                  chamfer_edge_mask(l = _width - BASE_STRENGTH * 2 - TOLERANCE / 2, chamfer = BASE_STRENGTH - PRINTING_LAYER_HEIGHT);
+                  chamfer_edge_mask(l = _width - BASE_STRENGTH * 2 - KL_TOLERANCE / 2, chamfer = BASE_STRENGTH - PRINTING_LAYER_HEIGHT);
               attach(BACK, FRONT) label_hooks(yrot = yrot, inner = true, debug_colors = debug_colors);
             }
     }
@@ -379,7 +379,7 @@ module keystone_full(add_label_slots = true, show_label = false, label_plate_mod
                 align(FRONT, _label_anchor) label_plate(yrot = yrot, debug_colors = debug_colors);
             }
             if (show_label && label_plate_mode == "plate") {
-              up((_below ? -1 : 1) * (KS_LABEL_HEIGHT / 2 + TOLERANCE + label_plate_gap))
+              up((_below ? -1 : 1) * (KS_LABEL_HEIGHT / 2 + KL_TOLERANCE + label_plate_gap))
                 align(_label_anchor) label_plate(yrot = yrot, orient = UP, debug_colors = debug_colors);
             }
           }

@@ -53,7 +53,7 @@ module mount_ear(grid_depth, debug_colors = false, anchor = CENTER, spin = 0, or
     down(BASE_UNIT / 2)
       color(debug_colors ? HR_WHITE : HR_SG_PRIMARY_COLOR)
         diff()
-          cuboid([attachable_width, attachable_depth, BASE_STRENGTH], chamfer = disable_chamfer ? 0 : BASE_CHAMFER, edges = BOTTOM, except = RIGHT) {
+          cuboid([attachable_width, attachable_depth, BASE_STRENGTH], chamfer = disable_chamfer ? 0 : KL_BASE_CHAMFER, edges = BOTTOM, except = RIGHT) {
             attach(TOP, BOTTOM) cuboid([attachable_width, attachable_depth, BASE_UNIT], chamfer = BASE_UNIT, edges = TOP + LEFT) {
               align(CENTER) tag("remove") cuboid([attachable_width, attachable_depth - 2 * BASE_STRENGTH, BASE_UNIT]);
             }
@@ -85,7 +85,7 @@ module supportgrid_frame(frame_x, frame_y, grid_x, grid_y, height, end_piece,
   chamfer_subtract_horizontal = mounting_axis != HR_SG_MOUNTING_AXIS_VERTICAL ? chamfer_subract : 0;
   chamfer_subtract_vertical = mounting_axis != HR_SG_MOUNTING_AXIS_HORIZONTAL ? chamfer_subract : 0;
   chamfer_color = debug_colors ? HR_RED : HR_SG_PRIMARY_COLOR;
-  chamfer_strength = disable_chamfer ? 0 : BASE_CHAMFER;
+  chamfer_strength = disable_chamfer ? 0 : KL_BASE_CHAMFER;
 
   attachable(anchor = anchor, spin = spin, orient = orient, size = [frame_x, frame_y, height]) {
     color_this(debug_colors ? HR_BLUE : HR_SG_PRIMARY_COLOR)
@@ -117,14 +117,14 @@ module supportgrid(hr_width, hr_height, end_piece,
   funnel_strength = BASE_STRENGTH,
   grid_depth = BASE_UNIT, mounting_axis = HR_SG_MOUNTING_AXIS_VERTICAL,
   debug_colors = false, disable_chamfer = false) {
-  supports_x = support_per_hr_unit(hr_width, funnel_strength, BASE_CHAMFER);
-  supports_y = support_per_hr_unit(hr_height, funnel_strength, BASE_CHAMFER);
+  supports_x = support_per_hr_unit(hr_width, funnel_strength, KL_BASE_CHAMFER);
+  supports_y = support_per_hr_unit(hr_height, funnel_strength, KL_BASE_CHAMFER);
 
   frame_x = hr_width * BASE_UNIT;
   frame_y = hr_height * BASE_UNIT;
   height = grid_depth * BASE_UNIT;
 
-  spacing = BASE_UNIT + funnel_strength + TOLERANCE;
+  spacing = BASE_UNIT + funnel_strength + KL_TOLERANCE;
   grid_x = spacing * supports_x + PRINTING_LAYER_WIDTH;
   grid_y = spacing * supports_y + PRINTING_LAYER_WIDTH;
 

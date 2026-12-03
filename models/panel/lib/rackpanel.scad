@@ -45,7 +45,7 @@ RP_DEMO_WIDTH = 60;
 
 // Back-brace stiffener (truss_grid) — see truss.scad
 // Unusable strip on each side (clears the mount surfaces + bore columns). Rounded up from
-// STD_MOUNT_SURFACE_WIDTH + TOLERANCE/2 (= 15.975) for a clean number.
+// STD_MOUNT_SURFACE_WIDTH + KL_TOLERANCE/2 (= 15.975) for a clean number.
 RP_BRACE_SIDE_MARGIN = 16;
 // Total knuckle depth measured from the panel front face. The brace's BACK face lands on this
 // plane so it sits flush with split connectors. Mirrors split.scad's HR_SPLIT_KNUCKLE_STRENGTH_SLIM
@@ -179,16 +179,16 @@ HR_RP_VIEW_EXPLOSION = 3;
  * halves' bands therefore leave the knuckle uncovered in the middle; a cutout pass should
  * overlap that edge by HR_EPSILON to stay manifold. Pair with get_rackpanel_usable_x() to
  * centre cutouts (e.g. keystone pockets) in the band.
- *   full:  panel_width - 2*STD_MOUNT_SURFACE_WIDTH - TOLERANCE                              (centred)
- *   half:  panel_width/2 - HR_SPLIT_KNUCKLE_STRENGTH_SLIM/2 - STD_MOUNT_SURFACE_WIDTH - TOLERANCE/2
+ *   full:  panel_width - 2*STD_MOUNT_SURFACE_WIDTH - KL_TOLERANCE                              (centred)
+ *   half:  panel_width/2 - HR_SPLIT_KNUCKLE_STRENGTH_SLIM/2 - STD_MOUNT_SURFACE_WIDTH - KL_TOLERANCE/2
  * split_mode=Half is only meaningful per half (view_mode Half-Left/Half-Right). The
  * assembled/exploded views have no single usable band, so they warn and fall back to the
  * full-panel band (which will NOT fit a half) — distribute content per half instead.
  */
 function get_rackpanel_usable_width(panel_width, split_mode = HR_RP_SPLIT_FULL, view_mode = HR_RP_VIEW_ASSEMBLY) =
-  let(_full_band = panel_width - 2 * STD_MOUNT_SURFACE_WIDTH - TOLERANCE)
+  let(_full_band = panel_width - 2 * STD_MOUNT_SURFACE_WIDTH - KL_TOLERANCE)
   (split_mode == HR_RP_SPLIT_HALF && (view_mode == HR_RP_VIEW_HALF_LEFT || view_mode == HR_RP_VIEW_HALF_RIGHT))
-  ? panel_width / 2 - HR_SPLIT_KNUCKLE_STRENGTH_SLIM / 2 - STD_MOUNT_SURFACE_WIDTH - TOLERANCE / 2
+  ? panel_width / 2 - HR_SPLIT_KNUCKLE_STRENGTH_SLIM / 2 - STD_MOUNT_SURFACE_WIDTH - KL_TOLERANCE / 2
   : split_mode == HR_RP_SPLIT_HALF
   ? echo("⚠️ get_rackpanel_usable_width: split_mode=Half needs view_mode=Half-Left/Half-Right; the assembled/exploded views have no single usable band. Falling back to the full-panel band, which will NOT fit a half.") _full_band
   : _full_band;
@@ -203,9 +203,9 @@ function get_rackpanel_usable_width(panel_width, split_mode = HR_RP_SPLIT_FULL, 
  */
 function get_rackpanel_usable_x(panel_width, split_mode = HR_RP_SPLIT_FULL, view_mode = HR_RP_VIEW_ASSEMBLY) =
   (split_mode == HR_RP_SPLIT_HALF && view_mode == HR_RP_VIEW_HALF_LEFT)
-  ? STD_MOUNT_SURFACE_WIDTH / 2 + TOLERANCE / 4 - HR_SPLIT_KNUCKLE_STRENGTH_SLIM / 4
+  ? STD_MOUNT_SURFACE_WIDTH / 2 + KL_TOLERANCE / 4 - HR_SPLIT_KNUCKLE_STRENGTH_SLIM / 4
   : (split_mode == HR_RP_SPLIT_HALF && view_mode == HR_RP_VIEW_HALF_RIGHT)
-  ? -(STD_MOUNT_SURFACE_WIDTH / 2 + TOLERANCE / 4 - HR_SPLIT_KNUCKLE_STRENGTH_SLIM / 4)
+  ? -(STD_MOUNT_SURFACE_WIDTH / 2 + KL_TOLERANCE / 4 - HR_SPLIT_KNUCKLE_STRENGTH_SLIM / 4)
   : split_mode == HR_RP_SPLIT_HALF
   ? echo("⚠️ get_rackpanel_usable_x: split_mode=Half needs view_mode=Half-Left/Half-Right; returning 0 (panel centre).") 0
   : 0;
@@ -231,7 +231,7 @@ module rackpanel(panel_width = STD_WIDTH_10INCH, panel_height_units = 1, bore_mo
   attachable_height = panel_height_units * STD_UNIT_HEIGHT;
   panel_dimensions = [panel_width, panel_depth, attachable_height];
   // sink depth that seats the lock pin flush with the panel top (matches split_lockpin total height)
-  lockpin_seat = attachable_height - TOLERANCE / 2;
+  lockpin_seat = attachable_height - KL_TOLERANCE / 2;
   bore_count = get_bore_count_per_unit(bore_mode, panel_height_units);
   // The brace sits behind the panel back face and protrudes to the knuckle plane; it only
   // earns its place when at least a rib's worth of depth is available there.
@@ -250,7 +250,7 @@ module rackpanel(panel_width = STD_WIDTH_10INCH, panel_height_units = 1, bore_mo
             if (chamfer_enabled)
               color_this(debug_colors ? HR_GREEN : RP_PRIMARY_COLOR)
                 edge_mask(FRONT)
-                  chamfer_edge_mask(chamfer = BASE_CHAMFER);
+                  chamfer_edge_mask(chamfer = KL_BASE_CHAMFER);
           }
         children();
       }
@@ -307,7 +307,7 @@ module rackpanel(panel_width = STD_WIDTH_10INCH, panel_height_units = 1, bore_mo
                 debug_colors = debug_colors, chamfer_enabled = chamfer_enabled) {
                 color_this(debug_colors ? HR_BLUE : RP_PRIMARY_COLOR)
                   edge_mask([TOP + FRONT, BOTTOM + FRONT])
-                    chamfer_edge_mask(chamfer = BASE_CHAMFER);
+                    chamfer_edge_mask(chamfer = KL_BASE_CHAMFER);
               }
           // own half-brace: outer (mount) margin on the bore side; the inner edge overlaps the
           // knuckle by HR_EPSILON (field widened + shifted toward the seam) so the join is manifold
@@ -330,7 +330,7 @@ module rackpanel(panel_width = STD_WIDTH_10INCH, panel_height_units = 1, bore_mo
                 debug_colors = debug_colors, chamfer_enabled = chamfer_enabled) {
                 color_this(debug_colors ? HR_BLUE : RP_PRIMARY_COLOR)
                   edge_mask([TOP + FRONT, BOTTOM + FRONT])
-                    chamfer_edge_mask(chamfer = BASE_CHAMFER);
+                    chamfer_edge_mask(chamfer = KL_BASE_CHAMFER);
               }
           // mirror of the left half: outer margin on the right, inner edge overlaps the knuckle by
           // HR_EPSILON toward the seam, lattice mirrored

@@ -26,6 +26,7 @@
 // SOFTWARE.
 
 include <BOSL2/std.scad>
+include <kl_rounded_stack.scad>
 
 // Sides in perimeter order; corner i joins side i and side i + 1.
 KL_CUBOID_SIDES = [FRONT, RIGHT, BACK, LEFT];
@@ -75,29 +76,27 @@ function _kl_cuboid_chain(chamfered, rounded, passes) =
   );
 
 /**
- * _kl_cuboid_outline
+ * _kl_cuboid_level
  *
  * Internal, called by kl_cuboid.
- * Builds the 2D footprint and grows every unchamfered side outward, so a full-perimeter chamfer only lands on chamfered sides.
+ * One level of the cuboid's rounded stack: the footprint with every chamfered side moved in by the chamfer.
+ * A rounded corner between two chamfered sides shrinks by the chamfer, which keeps the chamfer concentric with the rounding.
  *
  * Parameters:
  *   size (vector): [x, y, z] of the cuboid; only x and y are used.
  *   rounding (number): Corner radius of the rounded vertical edges.
  *   rounded (list): Four booleans, true where corner i (between side i and side i + 1) is rounded.
- *   chamfered (list): Four booleans for [FRONT, RIGHT, BACK, LEFT], true where the side gets chamfered.
- *   grow (number): Distance to push each unchamfered side outward.
+ *   insets (list): Four distances for [FRONT, RIGHT, BACK, LEFT] to move each side in.
+ *   z (number): Height of the level.
  *
  * Returns:
- *   A 2D path centered on the original footprint.
+ *   A kl_rounded_stack level.
  */
-function _kl_cuboid_outline(size, rounding, rounded, chamfered, grow) =
-  let(
-    _grow = [for (side_chamfered = chamfered) side_chamfered ? 0 : grow],  // [FRONT, RIGHT, BACK, LEFT]
-    _corner_rounding = [for (i = [1, 2, 3, 0]) rounded[i] ? rounding : 0]  // rect() order: X+Y+, X-Y+, X-Y-, X+Y-
-  )
-  move(
-    [(_grow[1] - _grow[3]) / 2, (_grow[2] - _grow[0]) / 2],
-    rect([size.x + _grow[1] + _grow[3], size.y + _grow[0] + _grow[2]], rounding = _corner_rounding)
+function _kl_cuboid_level(size, rounding, rounded, insets, z) =
+  kl_rounded_level(
+    [-size.x / 2 + insets[3], -size.y / 2 + insets[0]], [size.x / 2 - insets[1], size.y / 2 - insets[2]], z,
+    // rect() order: X+Y+, X-Y+, X-Y-, X+Y-
+    [for (i = [1, 2, 3, 0]) rounded[i] ? max(rounding - max(insets[i], insets[(i + 1) % 4]), 0) : 0]
   );
 
 /**
@@ -188,26 +187,21 @@ module kl_cuboid(size, rounding = 0, rounding_edges, chamfer = 0, chamfer_edges,
       rounding >= 0 && rounding * ((_rounded[(i + 3) % 4] ? 1 : 0) + (_rounded[i] ? 1 : 0)) <= _side_lengths[i],
       "kl_cuboid: rounding must fit the cross-section"
     );
-  _bottom_sides = kl_cuboid_chamfered_sides(BOTTOM, _rounding_edges, _axis_chamfer_edges);
-  _top_sides = kl_cuboid_chamfered_sides(TOP, _rounding_edges, _axis_chamfer_edges);
-  _grow = 2 * chamfer + 1;
+  _bottom_insets = [for (side = kl_cuboid_chamfered_sides(BOTTOM, _rounding_edges, _axis_chamfer_edges)) side ? chamfer : 0];
+  _top_insets = [for (side = kl_cuboid_chamfered_sides(TOP, _rounding_edges, _axis_chamfer_edges)) side ? chamfer : 0];
+  _bottom_chamfered = chamfer > 0 && max(_bottom_insets) > 0;
+  _top_chamfered = chamfer > 0 && max(_top_insets) > 0;
+  _half = _axis_size.z / 2;
+  // a chamfered face adds a level at full size one chamfer in; levels at the same height (chamfers meeting) collapse into one
+  _levels = [
+    _kl_cuboid_level(_axis_size, rounding, _rounded, _bottom_insets, -_half),
+    if (_bottom_chamfered) _kl_cuboid_level(_axis_size, rounding, _rounded, [0, 0, 0, 0], -_half + chamfer),
+    if (_top_chamfered && _half - chamfer > (_bottom_chamfered ? chamfer - _half : -_half)) _kl_cuboid_level(_axis_size, rounding, _rounded, [0, 0, 0, 0], _half - chamfer),
+    _kl_cuboid_level(_axis_size, rounding, _rounded, _top_insets, _half)
+  ];
 
   attachable(anchor = anchor, spin = spin, orient = orient, size = _size) {
-    rot(from = UP, to = _axis)
-      intersection() {
-        linear_sweep(_kl_cuboid_outline(_axis_size, rounding, _rounded, [true, true, true, true], 0), height = _axis_size.z, center = true);
-        // anchor "origin" keeps the path's XY and centers the sweep on Z
-        offset_sweep(
-          _kl_cuboid_outline(_axis_size, rounding, _rounded, _bottom_sides, _grow), height = _axis_size.z,
-          bottom = chamfer > 0 && any(_bottom_sides) ? os_chamfer(width = chamfer) : undef,
-          anchor = "origin"
-        );
-        offset_sweep(
-          _kl_cuboid_outline(_axis_size, rounding, _rounded, _top_sides, _grow), height = _axis_size.z,
-          top = chamfer > 0 && any(_top_sides) ? os_chamfer(width = chamfer) : undef,
-          anchor = "origin"
-        );
-      }
+    rot(from = UP, to = _axis) kl_rounded_stack(_levels);
     children();
   }
 }

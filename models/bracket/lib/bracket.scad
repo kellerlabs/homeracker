@@ -42,7 +42,7 @@ include <../../core/lib/lockpin.scad>
 HR_BRACKET_PRIMARY_COLOR = HR_YELLOW;
 
 // Front-to-back footprint of a mount wing: one support unit plus its enclosing walls.
-BRACKET_MOUNT_DEPTH = BASE_UNIT + BASE_STRENGTH * 2 + TOLERANCE;
+BRACKET_MOUNT_DEPTH = BASE_UNIT + BASE_STRENGTH * 2 + KL_TOLERANCE;
 
 // Default overlap of shell material on the device, in mm.
 BRACKET_DEFAULT_STRENGTH = 7.5;
@@ -52,7 +52,7 @@ BRACKET_MIN_DEVICE_DEPTH = BASE_UNIT;
 
 // Lowest device the bridge can span: its skeleton cutout is rounded by half a unit,
 // and the rounding has to fit between the bridge floor and its chamfered top.
-BRACKET_MIN_DEVICE_HEIGHT = BASE_UNIT / 2 + BASE_CHAMFER * 2 - TOLERANCE / 2;
+BRACKET_MIN_DEVICE_HEIGHT = BASE_UNIT / 2 + KL_BASE_CHAMFER * 2 - KL_TOLERANCE / 2;
 
 // Which frame supports the wings hook over.
 BRACKET_AXIS_X = "x";  // supports running left to right, parallel to the device face
@@ -72,7 +72,7 @@ module bracket_shell(device_width, device_depth, device_height,
   strength_top, strength_sides, outer_depth,
   color = HR_BRACKET_PRIMARY_COLOR, debug_colors = false, disable_chamfer = false) {
 
-  _chamfer = disable_chamfer ? 0 : BASE_CHAMFER;
+  _chamfer = disable_chamfer ? 0 : KL_BASE_CHAMFER;
   _strength_sides = min(strength_sides, device_height - BASE_STRENGTH);
   // The top plate can reach inward at most to the middle of the device.
   _strength_top_limit = min(device_depth, device_width) / 2;
@@ -110,7 +110,7 @@ module bracket_shell(device_width, device_depth, device_height,
 module bracket_mount_cap(length, mount_axis = BRACKET_AXIS_X, hole_offset = 0,
   color = HR_BRACKET_PRIMARY_COLOR, debug_colors = false, disable_chamfer = false) {
 
-  _chamfer = disable_chamfer ? 0 : BASE_CHAMFER;
+  _chamfer = disable_chamfer ? 0 : KL_BASE_CHAMFER;
   _wall = [length, BASE_STRENGTH, BASE_UNIT];
 
   zrot(mount_axis == BRACKET_AXIS_Y ? 90 : 0)
@@ -153,7 +153,7 @@ module bracket_mount_cap(length, mount_axis = BRACKET_AXIS_X, hole_offset = 0,
 module bracket_mount(device_width, device_height, extra_units = 0, mount_axis = BRACKET_AXIS_X,
   color = HR_BRACKET_PRIMARY_COLOR, debug_colors = false, disable_chamfer = false) {
 
-  _chamfer = disable_chamfer ? 0 : BASE_CHAMFER;
+  _chamfer = disable_chamfer ? 0 : KL_BASE_CHAMFER;
 
   // Turned sideways the cap wraps the support across the width, so it reaches back
   // toward the device by half the difference between its footprint and a support.
@@ -180,12 +180,12 @@ module bracket_mount(device_width, device_height, extra_units = 0, mount_axis = 
   _cap_overhang = mount_axis == BRACKET_AXIS_Y ? (BRACKET_MOUNT_DEPTH - BASE_UNIT) / 2 : 0;
   _cap_center = device_width / 2 + _reach - (mount_axis == BRACKET_AXIS_Y ? BASE_UNIT / 2 : _cap_length / 2);
 
-  _height = device_height + BASE_STRENGTH + TOLERANCE / 2 - BASE_CHAMFER;
-  _z = (BASE_STRENGTH - TOLERANCE / 2 - BASE_CHAMFER) / 2;
+  _height = device_height + BASE_STRENGTH + KL_TOLERANCE / 2 - KL_BASE_CHAMFER;
+  _z = (BASE_STRENGTH - KL_TOLERANCE / 2 - KL_BASE_CHAMFER) / 2;
 
   _bridge_length = _reach + _cap_overhang;
   _bridge_width = _bridge_length - BASE_STRENGTH;
-  _bridge_height = _height - BASE_CHAMFER;
+  _bridge_height = _height - KL_BASE_CHAMFER;
 
   up(_z)
     union() {
@@ -193,12 +193,12 @@ module bracket_mount(device_width, device_height, extra_units = 0, mount_axis = 
       left(device_width / 2 + _bridge_length / 2)
         difference() {
           color_this(debug_colors ? HR_RED : color)
-            up(BASE_STRENGTH - BASE_CHAMFER / 2)
+            up(BASE_STRENGTH - KL_BASE_CHAMFER / 2)
               cuboid([_bridge_width + BASE_STRENGTH, BRACKET_MOUNT_DEPTH, _bridge_height],
                 chamfer = _chamfer, except = BOTTOM);
 
           left(BASE_STRENGTH / 2)
-            up(BASE_CHAMFER / 2)
+            up(KL_BASE_CHAMFER / 2)
               cuboid([_bridge_width, BASE_UNIT, _bridge_height - BASE_STRENGTH],
                 chamfer = BASE_UNIT / 2, edges = [FRONT + BOTTOM, BACK + BOTTOM]);
         }
@@ -232,7 +232,7 @@ module bracket_mount_pair(device_width, device_height, units_left = 0, units_rig
 
 /** Bracket module
   * The full printable part: shell plus one or two columns of mount wings.
-  * Device dimensions are nominal, the standard TOLERANCE is added internally.
+  * Device dimensions are nominal, the standard KL_TOLERANCE is added internally.
   * The attachable bounding box covers the shell only, the wings reach beyond it.
   * @param device_width Device width in mm.
   * @param device_depth Device depth in mm.
@@ -272,8 +272,8 @@ module bracket(device_width, device_depth, device_height,
   assert(is_int(mount_gap_units) && mount_gap_units >= 0,
     "Mount gap units must be a whole number of HomeRacker units, zero or more");
 
-  _width = device_width + TOLERANCE;
-  _depth = device_depth + TOLERANCE;
+  _width = device_width + KL_TOLERANCE;
+  _depth = device_depth + KL_TOLERANCE;
   _outer_depth = _depth + BASE_STRENGTH * 2;
   _strength_sides = min(strength_sides, device_height - BASE_STRENGTH);
 

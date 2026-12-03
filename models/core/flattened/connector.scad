@@ -16,10 +16,10 @@ optimal_orientation = true;  // [true,false]
 
 /* [Hidden] */
 // --- from constants.scad ---
-TOLERANCE = 0.2;
+KL_TOLERANCE = 0.2;
 BASE_UNIT = 15;
 BASE_STRENGTH = 2;
-BASE_CHAMFER = 1;
+KL_BASE_CHAMFER = 1;
 LOCKPIN_HOLE_CHAMFER = 0.8;
 LOCKPIN_HOLE_SIDE_LENGTH = 4;
 HR_YELLOW = "#f7b600";
@@ -29,7 +29,7 @@ HR_GREEN = "#2d7a2e";
 HR_CHARCOAL = "#333333";
 HR_WHITE = "#f0f0f0";
 // --- from connector.scad ---
-connector_outer_side_length = BASE_UNIT + BASE_STRENGTH * 2 + TOLERANCE;
+connector_outer_side_length = BASE_UNIT + BASE_STRENGTH * 2 + KL_TOLERANCE;
 arm_side_length_inner = connector_outer_side_length - BASE_STRENGTH * 2;
 core_to_arm_translation = BASE_UNIT;
 CONNECTOR_CONFIGS = [
@@ -152,7 +152,7 @@ module connectorArmOuter() {
   arm_dimensions_inner = [arm_side_length_inner, arm_side_length_inner, BASE_UNIT];
 
   difference() {
-    color(HR_YELLOW) cuboid(arm_dimensions_outer, chamfer = BASE_CHAMFER, except = BOTTOM);
+    color(HR_YELLOW) cuboid(arm_dimensions_outer, chamfer = KL_BASE_CHAMFER, except = BOTTOM);
     color(HR_RED) rotate([90, 0, 0]) lockpin_hole(depth = connector_outer_side_length);
     color(HR_RED) rotate([90, 0, 90]) lockpin_hole(depth = connector_outer_side_length);
   }
@@ -161,18 +161,18 @@ module connectorArmInner() {
 
   arm_dimensions_inner = [arm_side_length_inner, arm_side_length_inner, BASE_UNIT];
   color(HR_GREEN)
-    cuboid(arm_dimensions_inner, chamfer = BASE_CHAMFER, edges = BOTTOM);
+    cuboid(arm_dimensions_inner, chamfer = KL_BASE_CHAMFER, edges = BOTTOM);
 }
 module connectorCore() {
   core_dimensions = [connector_outer_side_length, connector_outer_side_length, connector_outer_side_length];
   color(HR_BLUE)
-    cuboid(core_dimensions, chamfer = BASE_CHAMFER);
+    cuboid(core_dimensions, chamfer = KL_BASE_CHAMFER);
 }
 module print_interface_3d() {
 
-  side_length = BASE_UNIT - TOLERANCE / 2 - BASE_STRENGTH / 2;
+  side_length = BASE_UNIT - KL_TOLERANCE / 2 - BASE_STRENGTH / 2;
 
-  translation = connector_outer_side_length / 2 - BASE_CHAMFER;
+  translation = connector_outer_side_length / 2 - KL_BASE_CHAMFER;
   points = [
     [0, 0, 0],
     [side_length, 0, 0],
@@ -194,7 +194,7 @@ module print_interface_3d() {
 module print_interface_base() {
   base_height = BASE_UNIT * 3;
   side_length = connector_outer_side_length * 2;
-  chamfer = BASE_CHAMFER * 3;
+  chamfer = KL_BASE_CHAMFER * 3;
 
   color(HR_CHARCOAL)
 

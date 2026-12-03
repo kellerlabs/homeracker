@@ -90,6 +90,32 @@ scadm export-png models/essentials/parts/kl_cuboid.scad -D round_back_left=false
 scadm export-png models/essentials/test/kl_cuboid_comparison.scad
 ```
 
+## 🥞 Rounded Stack
+
+### 📌 What
+
+[`lib/kl_rounded_stack.scad`](lib/kl_rounded_stack.scad) provides `kl_rounded_stack`, a solid through stacked rounded rectangles: each pair of neighbouring levels is hulled, so the stack can step in and out like a bin foot or a baseplate cutout.
+
+### 🤔 Why
+
+Rounded BOSL2 shapes evaluate slowly, ~30-50ms each, which adds up to tens of seconds in models with hundreds of repeated parts. A level is one 2D `rect()` and the hull runs in the geometry engine, so a stack evaluates several times faster, and identical stacks share one cached geometry. `kl_cuboid` builds on it. See [the decision record](../../docs/decisions/fast-library-internals-behind-attachable-interfaces.md).
+
+### 🔧 How
+
+```scad
+include <homeracker/models/essentials/lib/kl_rounded_stack.scad>
+
+// A bin foot: 45 degree lip, vertical wall, 45 degree flare, corners rounded concentrically
+kl_rounded_stack([[35.8, 0.8, 0], [37.2, 1.6, 0.8], [37.2, 1.6, 2.6], [41.5, 3.75, 4.75]]);
+
+// Levels from corners like cuboid(p1, p2), rounded on the front corners only (rect() order X+Y+, X-Y+, X-Y-, X+Y-)
+kl_rounded_stack([kl_rounded_level([0, 0], [10, 6], 0, [0, 0, 1, 1]), kl_rounded_level([0, 0], [10, 6], 4, [0, 0, 1, 1])]);
+```
+
+- A level is `[size, rounding, z]` or `[size, rounding, z, center]`, `rounding` one radius or four in `rect()` order.
+- Levels go bottom to top. A 45 degree step keeps its corners round when the rounding grows by the same amount as the side.
+- ⚠️ Not attachable: coordinates are absolute. Wrap it in your own `attachable()` or place it in a part's local frame.
+
 ## 📏 Print Bed Fit
 
 ### 📌 What

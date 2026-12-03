@@ -15,7 +15,7 @@ mode = "single";  // [single, full]
 yrotation = 0;  // [0, 90, 180, 270]
 
 /* [Options] */
-// Additional tolerance added to the keystone cutout dimensions (mm) to ensure fit, beyond the default TOLERANCE value.
+// Additional tolerance added to the keystone cutout dimensions (mm) to ensure fit, beyond the default KL_TOLERANCE value.
 additional_tolerance = 0.0;  // [0:0.05:1]
 // Depth of the panel the keystone is mounted in (mm)
 panel_depth = 9.75;  // [9.75:0.25:30]

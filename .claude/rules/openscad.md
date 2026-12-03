@@ -25,10 +25,25 @@ paths: ["**/*.scad"]
 - **Edge breaks in one pass.** Chamfer/fillet an assembly's outer edge with `edge_mask` on the bounding-box edges, not per-member, per-piece chamfers leave nubs at junctions.
 - **Keep sub-parts ignorant of the parent.** A reusable part (e.g. a back brace) should take its own size and attach to a face; splitting/clipping belongs in the parent, not duplicated inside the part.
 
+## Performance
+
+- **Budget**: a model's extreme case (maxed grid, every option on) stays below 15s to preview and to render, ideally below 10s, measured on a Ryzen 9 7950X; hosted generators like MakerWorld's run at half that speed or worse. When optimized components can't reach it, ask the user for a smaller extreme case or to accept the runtime, and record an accepted runtime with date and reason. Use the `model-refactor` skill.
+- **Script evaluation dominates**, the Manifold geometry engine rarely does. Rounded BOSL2 shapes (`cuboid`, `prismoid` with `rounding`) and `offset_sweep` cost tens of ms per call; inside a grid or per-island loop they add up.
+- **Stacked rounded profiles** use [`kl_rounded_stack`](../../models/essentials/lib/kl_rounded_stack.scad), it backs `kl_cuboid` too.
+- **`diff()` evaluates its children more than once.** Keep parts no cutter touches outside it.
+- **Pretty interfaces, fast internals.** Modules for models and components (`bin()`, `binbase()`) are attachables with a correct bounding box and anchors; functions stay easy to follow. Low-level primitives and internals may skip attachable and use plain OpenSCAD when measurably faster. See [fast-library-internals-behind-attachable-interfaces](../../docs/decisions/fast-library-internals-behind-attachable-interfaces.md).
+
+## Colors
+
+- **Libraries own their colors.** Each lib defines a primary color constant (`KL_GRIDFINITY_BIN_PRIMARY_COLOR = HR_YELLOW;`) and wraps every part in `color_this(debug_colors ? HR_<COLOR> : <primary>)`, see [rackmount_adapter.scad](../../models/rackmount_adapter/lib/rackmount_adapter.scad). Parts files only pass `debug_colors` from their **Debug Parameters** section.
+- **Never color a lib module from outside.** In OpenSCAD an outer `color()` overrides every color inside it, so a `color_this()` in the parts file hides the debug colors.
+
 ## Naming
 
 - **Use descriptive variable names.** Spell out intent: `usable_width`, `seam_edge`, `row_center`, not `uw`, `se`, `rc`. The only exception is loop counters (`i`, `j`, `k`) and BOSL2/OpenSCAD idioms (`$fn`, `$idx`).
 - Local variables in functions/modules carry a leading underscore by convention (`_usable_width`); keep the descriptive name after it.
+- **Prefix every new constant**: `HR_` for HomeRacker-specific values, `KL_` plus the library name for generic KellerLab libraries (`KL_GRIDFINITY_MAGNET_HOLE_SPACING`). OpenSCAD has one global namespace, so this avoids collisions in downstream models. See [prefix-constants-with-kl-or-hr](../../docs/decisions/prefix-constants-with-kl-or-hr.md).
+- **Renaming an existing constant** keeps the old name as an alias, marked deprecated with a comment naming the replacement and its removal in the next major version.
 
 
 ## Formatting

@@ -226,8 +226,8 @@ Two helper functions describe the cutout-safe band (the panel face minus the rac
 
 | Function | Returns |
 |----------|---------|
-| `get_rackpanel_usable_width(panel_width, split_mode, view_mode)` | Usable band width (mm). Full: `panel_width − 2·STD_MOUNT_SURFACE_WIDTH − TOLERANCE`. Split half: `panel_width/2 − HR_SPLIT_KNUCKLE_STRENGTH_SLIM/2 − STD_MOUNT_SURFACE_WIDTH − TOLERANCE/2` (one outer column; the band stops at the central split-connector knuckle, which stays uncovered, so `2·half + knuckle = full`). |
-| `get_rackpanel_usable_x(panel_width, split_mode, view_mode)` | X offset of the band centre from the (half-)panel centre (mm). Full: `0`. Left half: `+(STD_MOUNT_SURFACE_WIDTH/2 + TOLERANCE/4 − HR_SPLIT_KNUCKLE_STRENGTH_SLIM/4)`; right half: the negative, each half pins its band's seam edge on the knuckle boundary so cutouts stay aligned across the joint (overlap by `HR_EPSILON` to stay manifold). |
+| `get_rackpanel_usable_width(panel_width, split_mode, view_mode)` | Usable band width (mm). Full: `panel_width − 2·STD_MOUNT_SURFACE_WIDTH − KL_TOLERANCE`. Split half: `panel_width/2 − HR_SPLIT_KNUCKLE_STRENGTH_SLIM/2 − STD_MOUNT_SURFACE_WIDTH − KL_TOLERANCE/2` (one outer column; the band stops at the central split-connector knuckle, which stays uncovered, so `2·half + knuckle = full`). |
+| `get_rackpanel_usable_x(panel_width, split_mode, view_mode)` | X offset of the band centre from the (half-)panel centre (mm). Full: `0`. Left half: `+(STD_MOUNT_SURFACE_WIDTH/2 + KL_TOLERANCE/4 − HR_SPLIT_KNUCKLE_STRENGTH_SLIM/4)`; right half: the negative, each half pins its band's seam edge on the knuckle boundary so cutouts stay aligned across the joint (overlap by `HR_EPSILON` to stay manifold). |
 
 A split-aware consumer distributes its content left/right itself and calls `rackpanel` once per half; the library does **not** split content for you. See [rackpanel-usable-frame-helpers](../../docs/decisions/rackpanel-usable-frame-helpers.md).
 
