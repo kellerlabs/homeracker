@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.22.1](https://github.com/kellerlabs/homeracker/compare/homeracker-v3.22.0...homeracker-v3.22.1) (2026-12-06)
+
+
+### 📦 Dependencies
+
+* lock file maintenance ([#632](https://github.com/kellerlabs/homeracker/issues/632)) ([d072035](https://github.com/kellerlabs/homeracker/commit/d07203579354756e7a314951ff69cc2c3cc26322))
+* update dependency kellerlab-pre-commit-hooks to v0.3.18 ([#627](https://github.com/kellerlabs/homeracker/issues/627)) ([e22230c](https://github.com/kellerlabs/homeracker/commit/e22230cef5ba97d14bfeacc9b1450405a0faf4a3))
+* update dependency markdown to v3.11.4 ([#628](https://github.com/kellerlabs/homeracker/issues/628)) ([35069e1](https://github.com/kellerlabs/homeracker/commit/35069e1395c3a45cd377645c8613faad8038de1e))
+* update dependency mutmut to v3.9.0 ([#630](https://github.com/kellerlabs/homeracker/issues/630)) ([07ff6b9](https://github.com/kellerlabs/homeracker/commit/07ff6b983bf882d964d3949cb524bfd70a391482))
+* update dependency openscad to v2026.12.05 ([#631](https://github.com/kellerlabs/homeracker/issues/631)) ([3611926](https://github.com/kellerlabs/homeracker/commit/361192660ff16ce99dc8b660b4d98d5c0f5e16f5))
+* update npm dependencies ([#629](https://github.com/kellerlabs/homeracker/issues/629)) ([d621a4b](https://github.com/kellerlabs/homeracker/commit/d621a4b8dd78cb19a2ed665101acd2a6f9cf3929))
+* update pre-commit hooks ([#624](https://github.com/kellerlabs/homeracker/issues/624)) ([11e235e](https://github.com/kellerlabs/homeracker/commit/11e235e8519778d59590dcf73a8d1ad369bd4f80))
+
 ## [3.22.0](https://github.com/kellerlabs/homeracker/compare/homeracker-v3.21.0...homeracker-v3.22.0) (2026-11-28)
 
 
