@@ -65,30 +65,46 @@ right(COL * 12)
 
 // Plain label shelf, its slope ends at the floor
 right(COL * 13)
-  bin(2, 1, 3, label_shelf = true, debug_colors = true);
+  bin(2, 1, 3, label = "fixed", debug_colors = true);
 
 // Plain label shelf in a tall bin, its slope ends at the wall
 right(COL * 14)
-  bin(1, 1, 6, label_shelf = true);
+  bin(1, 1, 6, label = "fixed");
 
-// Label shelf with top magnets turns into label islands
+// Fixed label with top magnets turns detachable: islands with pin holes and side wall ledges
 right(COL * 15)
-  bin(1, 1, 3, label_shelf = true, top_magnets = "back");
+  bin(1, 1, 3, label = "fixed", top_magnets = "back");
 
-// Lowest bin with islands, the slopes and pin holes end at the floor
+// Lowest bin with islands and ledges, the slopes and pin holes end at the floor
 right(COL * 16)
-  bin(1, 1, 2, label_detachable = true, wall_thickness = 0.95);
+  bin(1, 1, 2, label = "fixed", top_magnets = "back", wall_thickness = 0.95);
+
+// Detachable label supports without magnets, at the walls and the unit boundary
+right(COL * 18)
+  bin(2, 1, 3, label = "detachable", debug_colors = true);
+
+// Lowest bin with label supports, the slopes and pin holes end at the floor
+right(COL * 19)
+  bin(1, 1, 2, label = "detachable", wall_thickness = 0.95);
 
 // 1u bin skips top magnets and shelf with a warning
 right(COL * 17)
-  bin(1, 1, 1, label_shelf = true, top_magnets = "back");
+  bin(1, 1, 1, label = "fixed", top_magnets = "back");
 
 // Detachable labels seated: a 2u label with text and a 1u label
 back(COL)
   right(COL * 2)
-    bin(3, 1, 3, label_detachable = true) {
+    bin(3, 1, 3, label = "detachable") {
       position("label_0") label_plate(2, "M3 Screws", anchor = "seat");
       position("label_2") label_plate(1, anchor = "seat");
+    }
+
+// Detachable labels on back top magnets: a 2u label with text and a 1u label
+back(COL)
+  right(COL * 4)
+    bin(3, 1, 3, label = "detachable", top_magnets = "back") {
+      position("label_0") label_plate(2, "M3 Screws", magnets = true, anchor = "seat");
+      position("label_2") label_plate(1, magnets = true, anchor = "seat");
     }
 
 // Two bins stacked: the upper base sits in the lower lip

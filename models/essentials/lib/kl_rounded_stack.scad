@@ -48,6 +48,7 @@ function kl_rounded_level(p1, p2, z, rounding = 0) = [[abs(p2.x - p1.x), abs(p2.
  *
  * Public, a low-level primitive: coordinates are absolute, not attachable.
  * Hulls each pair of neighbouring levels, so a level-to-level segment is a prism or a frustum, and the stack as a whole may step in and out.
+ * The segments merge into one mesh, so a stack used as a cutter previews without faces between its segments.
  * Rounded corners stay concentric when neighbouring levels differ by the same inset on both sides, which keeps 45 degree slopes round.
  * Evaluates far faster than rounded BOSL2 cuboids or prismoids: each level is one 2D rect(), the hull runs in the geometry engine,
  * and identical stacks share one cached geometry.
@@ -63,6 +64,6 @@ function kl_rounded_level(p1, p2, z, rounding = 0) = [[abs(p2.x - p1.x), abs(p2.
 module kl_rounded_stack(levels) {
   assert(len(levels) >= 2, "kl_rounded_stack: needs at least two levels");
   _rings = [for (level = levels) path3d(move(default(level[3], [0, 0]), rect(level[0], rounding = level[1])), level[2])];
-  for (i = [0:len(_rings) - 2])
+  render() for (i = [0:len(_rings) - 2])
     hull() polyhedron(points = concat(_rings[i], _rings[i + 1]), faces = [count(len(_rings[i])), count(len(_rings[i + 1]), len(_rings[i]))]);
 }

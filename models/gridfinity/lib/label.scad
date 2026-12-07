@@ -37,21 +37,19 @@ KL_GRIDFINITY_LABEL_FONT = "Liberation Sans:style=Bold";  // ships with OpenSCAD
 KL_GRIDFINITY_LABEL_PRIMARY_COLOR = HR_CHARCOAL;
 KL_GRIDFINITY_LABEL_TEXT_COLOR = HR_WHITE;
 
-/** Label Plate Width
-  Width of a label plate spanning the given grid units, clear of the stacking lip on both sides.
-*/
-function label_plate_width(units = 1) = bin_outline(units, 1).x - (KL_GRIDFINITY_STACKING_LIP_DEPTH + KL_TOLERANCE) * 2;
-
 /** Label Plate
-  A detachable label for bins with back top magnet islands (see bin()).
-  Its back part sits over the islands with a notch for each. Beside each notch facing the plate's inside, a pin at the back edge drops into the island's hole, so the plate goes in from the top. The front part carries the label in front of the islands.
+  A detachable label for bin(label = "detachable").
+  Each unit holds it with two pins at its back edge that drop into holes in the bin, so the plate goes in from the top.
+  Without magnets the whole plate carries the label and the pins sit at each unit's ends.
+  With magnets its back part sits over the back top magnet islands with a notch for each, a pin beside each notch facing the plate's inside. The front part carries the label in front of the islands.
   Plates of one unit width fit any unit, wider plates span adjacent units.
-  Named anchor "seat" sits on the top face above the back edge of the first unit's islands, place it on a bin's "label_<i>" anchor.
+  Named anchor "seat" sits on the top face at the back edge, centred on the first unit, place it on a bin's "label_<i>" anchor.
   @param units Number of grid units the plate spans
   @param text Optional text, inlaid flush into the face; longer text gets cut off at the face chamfer
+  @param magnets Fits a bin with back top magnets
   @param debug_colors Colors the plate yellow and the pins red
 */
-module label_plate(units = 1, text = "", debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
+module label_plate(units = 1, text = "", magnets = false, debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
   assert(is_int(units) && units >= 1, "units must be an integer of at least 1");
   _half = KL_GRIDFINITY_ISLAND_SIZE / 2;
   _clearance = KL_GRIDFINITY_LABEL_NOTCH_CLEARANCE;
@@ -60,7 +58,7 @@ module label_plate(units = 1, text = "", debug_colors = false, anchor = CENTER, 
   _width = label_plate_width(units);
   // behind the islands the plate reaches as close to the stacking lip as at the sides
   _back = KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET - _half - KL_GRIDFINITY_STACKING_LIP_DEPTH - KL_TOLERANCE;
-  _depth = _notch + _half + KL_GRIDFINITY_LABEL_DEPTH + _back;
+  _depth = magnets ? _notch + _half + KL_GRIDFINITY_LABEL_DEPTH + _back : KL_GRIDFINITY_LABEL_DEPTH;
   _height = _thickness + KL_GRIDFINITY_LABEL_PIN_HEIGHT;
   _top = _height / 2;
   _bottom = _top - _thickness;
@@ -70,7 +68,8 @@ module label_plate(units = 1, text = "", debug_colors = false, anchor = CENTER, 
   // [first, last] magnet x of each island under the plate, the magnets on either side of a unit boundary share one island
   _segments = concat([[_islands[0], _islands[0]]], [for (j = [1:1:units - 1])[_islands[j * 2 - 1], _islands[j * 2]]], [[last(_islands), last(_islands)]]);
   _text_y = -_depth / 2 + KL_GRIDFINITY_LABEL_DEPTH / 2;
-  _seat = named_anchor("seat", [-(units - 1) / 2 * GRIDFINITY_BASE_UNIT, _island_y + _half, _top], UP);
+  _seat = named_anchor("seat", [-(units - 1) / 2 * GRIDFINITY_BASE_UNIT, _depth / 2, _top], UP);
+  _pin_color = debug_colors ? HR_RED : KL_GRIDFINITY_LABEL_PRIMARY_COLOR;
 
   attachable(anchor, spin, orient, size = [_width, _depth, _height], anchors = [_seat]) {
     color_this(debug_colors ? HR_YELLOW : KL_GRIDFINITY_LABEL_PRIMARY_COLOR) tag_scope() diff() {
@@ -79,7 +78,14 @@ module label_plate(units = 1, text = "", debug_colors = false, anchor = CENTER, 
         [_width, _depth, _thickness], rounding = KL_GRIDFINITY_LABEL_PLATE_ROUNDING, rounding_edges = [FRONT + LEFT, FRONT + RIGHT],
         chamfer = KL_BASE_CHAMFER, chamfer_edges = [TOP + FRONT, TOP + BACK], anchor = BOTTOM
       );
-      for (k = idx(_segments))
+      if (!magnets) {
+        for (side = [-1, 1])
+          tag("remove") move([side * _width / 2, _depth / 2, _bottom - HR_EPSILON]) zrot(atan2(-1, -side) - 45)
+            linear_extrude(_thickness + HR_EPSILON * 2) mask2d_roundover(KL_GRIDFINITY_ISLAND_ROUNDING);
+        for (k = [0:units - 1], side = [-1, 1])
+          let(_unit_end = (k - (units - 1) / 2) * GRIDFINITY_BASE_UNIT + side * label_plate_width(1) / 2)
+            color(_pin_color) label_pin([_unit_end - (side + 1) / 2 * _pin, _depth / 2 - _pin, _bottom]);
+      } else for (k = idx(_segments))
         let(
           _segment = _segments[k], _left = k > 0, _right = k < len(_segments) - 1,
           // the outermost islands' notches run out to the plate edge
@@ -97,8 +103,8 @@ module label_plate(units = 1, text = "", debug_colors = false, anchor = CENTER, 
           for (corner = [_left ? [[_notch_p1.x, _depth / 2], [-1, -1]] : [[-_width / 2, _notch_p1.y], [1, -1]], _right ? [[_notch_p2.x, _depth / 2], [1, -1]] : [[_width / 2, _notch_p1.y], [-1, -1]]])
             tag("remove") move([corner[0].x, corner[0].y, _bottom - HR_EPSILON]) zrot(atan2(corner[1].y, corner[1].x) - 45)
               linear_extrude(_thickness + HR_EPSILON * 2) mask2d_roundover(KL_GRIDFINITY_ISLAND_ROUNDING);
-          for (x = [if (_left) _segment[0] - _notch - _pin, if (_right) _segment[1] + _notch])
-            color(debug_colors ? HR_RED : KL_GRIDFINITY_LABEL_PRIMARY_COLOR) label_pin([x, _depth / 2 - _pin, _bottom]);
+          for (x = [if (_left) _segment[0] - _half - KL_GRIDFINITY_LABEL_PIN_ISLAND_GAP - _pin, if (_right) _segment[1] + _half + KL_GRIDFINITY_LABEL_PIN_ISLAND_GAP])
+            color(_pin_color) label_pin([x, _depth / 2 - _pin, _bottom]);
         }
       if (text != "") {
         force_tag("remove") up(_top - KL_GRIDFINITY_LABEL_TEXT_DEPTH) linear_extrude(KL_GRIDFINITY_LABEL_TEXT_DEPTH + HR_EPSILON) label_text_2d(text, _width - KL_BASE_CHAMFER * 2, _text_y);

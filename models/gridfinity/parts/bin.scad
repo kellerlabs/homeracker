@@ -22,10 +22,8 @@ scoop = false;
 scoop_radius = 14;  // [7:1:21]
 
 /* [Label] */
-// plain shelf along the back wall for stickers or tape, with top magnets it takes detachable labels instead
-label_shelf = false;
-// back top magnet islands that hold a detachable label, printed face down in front of the bin
-label_detachable = false;
+// back wall label: a detachable label printed face down in front of the bin, or a fixed shelf for stickers or tape. Top magnets turn a fixed label detachable
+label = "detachable";  // [none, fixed, detachable]
 // label width in grid units, limited to grid_x, so the maximum fills the bin width
 label_units = 10;  // [1:1:10]
 // optional text inlaid into the label face, the slicer offers more fonts and options
@@ -57,14 +55,14 @@ plate_gap = 5;  // in mm
 
 bin(
   grid_x, grid_y, grid_z, wall_thickness = wall_thickness, stacking_lip = stacking_lip, magnet_holes = magnet_holes, scoop = scoop, scoop_radius = scoop_radius,
-  label_shelf = label_shelf, label_detachable = label_detachable, top_magnets = top_magnets, enforce_on_scoop = enforce_on_scoop, debug_colors = debug_colors
+  label = label, top_magnets = top_magnets, enforce_on_scoop = enforce_on_scoop, debug_colors = debug_colors
 ) {
   if (debug_anchors) show_anchors();
-  if (bin_has_label_seats(grid_z, label_shelf, label_detachable, top_magnets)) {
+  if (bin_has_label_seats(grid_z, label, top_magnets)) {
     if (part == "assembly")
-      position("label_0") label_plate(min(label_units, grid_x), label_text, debug_colors = debug_colors, anchor = "seat");
+      position("label_0") label_plate(min(label_units, grid_x), label_text, top_magnets != "none", debug_colors = debug_colors, anchor = "seat");
     else
       position(FRONT + BOTTOM) fwd(plate_gap)
-        label_plate(min(label_units, grid_x), label_text, debug_colors = debug_colors, orient = DOWN, anchor = TOP + BACK);
+        label_plate(min(label_units, grid_x), label_text, top_magnets != "none", debug_colors = debug_colors, orient = DOWN, anchor = TOP + BACK);
   }
 }

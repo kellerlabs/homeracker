@@ -18,10 +18,18 @@ right(COL)
 right(COL * 2)
   label_plate(3, "This text is far too long for the label, it gets cut off");
 
-// Debug colors: plate green, ribs red
+// Debug colors: plate yellow, pins red
 right(COL * 3)
   label_plate(2, "Debug", debug_colors = true);
 
 // Print orientation, face down
 back(COL)
   label_plate(2, "Face down", orient = DOWN, anchor = TOP);
+
+// Labels for bins with back top magnets: notches over the islands
+back(COL)
+  right(COL)
+    label_plate(1, "M3x8", magnets = true);
+back(COL)
+  right(COL * 2)
+    label_plate(3, "Magnets", magnets = true, debug_colors = true);

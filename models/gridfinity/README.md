@@ -55,8 +55,12 @@ bin(units_x=2, units_y=1, units_z=3, magnet_holes=true);
 bin(units_x=2, units_y=2, units_z=3, top_magnets="perimeter");
 
 // Detachable labels: a 2-unit label with text on a 3-unit bin
-bin(units_x=3, units_y=1, units_z=3, label_detachable=true)
+bin(units_x=3, units_y=1, units_z=3, label="detachable")
   position("label_0") label_plate(units=2, text="M3 Screws", anchor="seat");
+
+// The same label on back top magnets
+bin(units_x=3, units_y=1, units_z=3, label="detachable", top_magnets="back")
+  position("label_0") label_plate(units=2, text="M3 Screws", magnets=true, anchor="seat");
 
 // Build your own bin from the parts: bin_wall() and stacking_lip()
 bin_wall(units_x=2, units_y=1, height=10)
@@ -69,9 +73,9 @@ Open any file in `parts/` with OpenSCAD and use the **Customizer** panel to adju
 
 - **`baseplate.scad`**: Customize grid dimensions, toggle magnet pockets and push-out holes
 - **`binbase.scad`**: Customize grid dimensions, toggle magnet pockets and preview with baseplate
-- **`bin.scad`**: Customize grid dimensions and height, wall thickness, toggle stacking lip, scoop, label shelf or detachable label, bin base magnet pockets (on by default) and top magnets. `part` switches between the label seated in the bin (`assembly`) and bin and label laid out for printing (`print`), the label face down in front of the bin
+- **`bin.scad`**: Customize grid dimensions and height, wall thickness, toggle stacking lip, scoop, `label` (detachable by default, fixed or none), bin base magnet pockets (on by default) and top magnets. `part` switches between the label seated in the bin (`assembly`) and bin and label laid out for printing (`print`), the label face down in front of the bin
 
-All parts have a `debug_anchors` toggle under **Debug Parameters** that shows the BOSL2 anchors, including the baseplate's `"binbase"` anchor. `bin.scad` also has `debug_colors`: bin base and floor green, wall blue, stacking lip red, scoop white, shelf and top magnet islands charcoal. Labels show their plate yellow and pins red.
+All parts have a `debug_anchors` toggle under **Debug Parameters** that shows the BOSL2 anchors, including the baseplate's `"binbase"` anchor. `bin.scad` also has `debug_colors`: bin base and floor green, wall blue, stacking lip red, scoop white, shelf, label supports and top magnet islands charcoal. Labels show their plate yellow and pins red.
 
 ### Exporting Variants
 
@@ -107,19 +111,20 @@ Complete bin built from bin base, floor, wall and stacking lip.
 - Optional `scoop`: a rounding along the front bottom edge inside, 7 to 21mm `scoop_radius`, limited to the inside height with a warning. With a stacking lip, the front wall thickens to the lip's inner edge so the lip doesn't overhang the scoop
 - `stacking_lip()` receives a stacked bin's base like a baseplate cell; a 45° support underneath keeps it printable without supports
 - `bin_wall()` and `stacking_lip()` are separate modules to build custom bins
-- Optional `top_magnets`: magnet pockets 0.6mm below the wall top at the bin base magnet positions next to a wall, `"back"` or `"perimeter"`. Bins and, later, lids stacked on top hold magnetically. A scoop drops the front row unless `enforce_on_scoop` keeps it. Corner pockets sit in their own island, the two pockets on either side of a unit boundary share one with a knob between them: the baseplate ridge up to the stacking lip height, so smaller bins stacked on top snap to the grid. Islands stand on a 45° cone that ends at the wall. Back islands stand on a base that slopes 45° down to the back wall, with a label pin hole at the back beside each side away from a wall
-- Optional `label_shelf`: the plain spec shelf along the back wall, 0.6mm below the wall top, for stickers or 12mm tape. With top magnets it turns into label islands
-- Optional `label_detachable`: back top magnet islands that take a `label_plate()`, named anchors `"label_0"` to `"label_<units_x - 1>"` mark each unit's label seat
+- Optional `top_magnets`: magnet pockets 0.8mm below the wall top at the bin base magnet positions next to a wall, `"back"` or `"perimeter"`. Bins and, later, lids stacked on top hold magnetically. A scoop drops the front row unless `enforce_on_scoop` keeps it. Corner pockets sit in their own island, the two pockets on either side of a unit boundary share one with a knob between them: the baseplate ridge up to the stacking lip height, so smaller bins stacked on top snap to the grid. Islands stand on a 45° cone that ends at the wall. With detachable labels, back islands stand on a base that slopes 45° down to the back wall, with a label pin hole at the back beside each side away from a wall
+- Optional `label`: `"detachable"` adds supports that take a `label_plate()`, named anchors `"label_0"` to `"label_<units_x - 1>"` mark each unit's label seat. `"fixed"` is the plain spec shelf along the back wall, 0.8mm below the wall top, for stickers or 12mm tape. Top magnets turn a fixed label detachable
+- `label_supports()`: supports under the label plate ends. Without top magnets one sits at each side wall and unit boundary and holds the pin holes. With back top magnets a ledge runs along each side wall from the back wall to the label front
 - Top magnets and label shelves need `units_z >= 2`, a 1-unit-high bin skips them with a warning
 - `bin()` and `bin_wall()` have inside anchors pointing into the bin: `"inside_front"`, `"inside_back"`, `"inside_left"`, `"inside_right"`, `"inside_bottom"` and the bottom edges `"inside_front_bottom"` etc. In `bin()` they span from the floor to the top of the wall
 
 ### 4. **Label**
-Detachable label plate for bins with top magnets, see [hold-bin-labels-on-top-magnet-islands](../../docs/decisions/hold-bin-labels-on-top-magnet-islands.md).
+Detachable label plate for bins with `label="detachable"`, see [hold-detachable-bin-labels-on-pins](../../docs/decisions/hold-detachable-bin-labels-on-pins.md).
 - `units`: one plate fits any grid unit, wider plates span adjacent units
-- Islands, label and shelf sit 0.6mm below the wall top: a stacked bin's feet reach 0.35mm below it. A 2mm plate sits 0.2mm below the island tops, with a 12.8mm label area in front of the islands for 12mm tape
-- Two 4 × 4 × 4mm pins per unit at the label's back edge drop into 4.2mm holes beside the islands, so the label goes in from the top. A lid keeps it in during transport
-- The holes run through the slope from 3 units high, a broken pin pushes out from below. In 2-unit-high bins they end at the floor
-- Labels go along the back wall only, side and front islands carry no holes. A plate spans one unit up to the full bin width, so several labels share one back wall
+- `magnets`: fits a bin with back top magnets. Without, the plate is 12.8mm deep for 12mm tape and rests on the label supports. With, it sits over the islands with a notch for each, 12.8mm of label in front of them, and rests on the island bases and side wall ledges. A plate that reaches neither side wall can tip forward about 0.5mm at its front edge
+- Supports, islands and shelf sit 0.8mm below the wall top: a stacked bin's feet reach 0.35mm below it. The 2mm plate's face sits 0.2mm below the island tops
+- Two 4 × 4 × 4mm pins per unit at the label's back edge drop into 4.3mm holes, so the label goes in from the top. Next to a magnet island the pins keep 0.4mm from it, which leaves each hole its full lead-in. A lid keeps it in during transport
+- The holes open through the 45° slope from 3 units high, a broken pin pushes out from below. In 2-unit-high bins they end at the floor
+- Labels go along the back wall only. A plate spans one unit up to the full bin width, so several labels share one back wall
 - Optional `text`: 6mm, inlaid 1mm flush into the face for a second color, cut off at the plate edges. Adding text in the slicer gives more fonts and options
 - Print face down
 
@@ -157,8 +162,9 @@ All dimensions follow [grizzie17's Gridfinity specification](https://www.printab
 | Bin 2×1×2 without Stacking Lip | ![Bin without Stacking Lip](parts/renders/bin_no_lip.png) |
 | Bin 1×1×4 with Scoop (from behind) | ![Bin with Scoop](parts/renders/bin_scoop.png) |
 | Bin 2×2×3 with Perimeter Top Magnets | ![Bin with Top Magnets](parts/renders/bin_top_magnets.png) |
-| Bin 2×1×3 with Label Shelf | ![Bin with Label Shelf](parts/renders/bin_label_shelf.png) |
+| Bin 2×1×3 with Fixed Label | ![Bin with Fixed Label](parts/renders/bin_label_fixed.png) |
 | Bin 3×1×3 with Detachable Label | ![Bin with Detachable Label](parts/renders/bin_label.png) |
+| Bin 3×1×3 with Detachable Label on Top Magnets | ![Bin with Detachable Label on Top Magnets](parts/renders/bin_label_magnets.png) |
 
 To generate or refresh previews:
 
@@ -169,8 +175,9 @@ scadm export-png models/gridfinity/parts/binbase.scad -D magnet_holes=true --cam
 scadm export-png models/gridfinity/parts/bin.scad -D grid_x=2 -D grid_z=2 -D stacking_lip=false --output models/gridfinity/parts/renders/bin_no_lip.png
 scadm export-png models/gridfinity/parts/bin.scad -D grid_z=4 -D scoop=true --camera 0,0,0,50,0,200,150 --output models/gridfinity/parts/renders/bin_scoop.png
 scadm export-png models/gridfinity/parts/bin.scad -D grid_x=2 -D grid_y=2 -D 'top_magnets="perimeter"' --output models/gridfinity/parts/renders/bin_top_magnets.png
-scadm export-png models/gridfinity/parts/bin.scad -D grid_x=2 -D label_shelf=true --output models/gridfinity/parts/renders/bin_label_shelf.png
-scadm export-png models/gridfinity/parts/bin.scad -D grid_x=3 -D label_detachable=true -D label_units=2 -D 'label_text="M3 Screws"' --output models/gridfinity/parts/renders/bin_label.png
+scadm export-png models/gridfinity/parts/bin.scad -D grid_x=2 -D 'label="fixed"' --output models/gridfinity/parts/renders/bin_label_fixed.png
+scadm export-png models/gridfinity/parts/bin.scad -D grid_x=3 -D 'label="detachable"' -D label_units=2 -D 'label_text="M3 Screws"' --output models/gridfinity/parts/renders/bin_label.png
+scadm export-png models/gridfinity/parts/bin.scad -D grid_x=3 -D 'label="detachable"' -D 'top_magnets="back"' -D label_units=2 -D 'label_text="M3 Screws"' --output models/gridfinity/parts/renders/bin_label_magnets.png
 ```
 
 ## 📝 License
@@ -179,6 +186,6 @@ scadm export-png models/gridfinity/parts/bin.scad -D grid_x=3 -D label_detachabl
 
 ## 📚 References
 
-- [hold-bin-labels-on-top-magnet-islands](../../docs/decisions/hold-bin-labels-on-top-magnet-islands.md): top magnets and detachable labels, trade-offs and rejected alternatives
+- [hold-detachable-bin-labels-on-pins](../../docs/decisions/hold-detachable-bin-labels-on-pins.md): top magnets and detachable labels, trade-offs and rejected alternatives
 - [BOSL2 Library Documentation](https://github.com/BelfrySCAD/BOSL2/wiki)
 - [Gridfinity Specification](https://www.printables.com/model/417152-gridfinity-specification) ([mirror, 2026-11-28](https://raw.githubusercontent.com/kellerlabs/assets/main/kellerlab/gridfinity-specification/grizzie17-gridfinity-specification-2026-11-28.pdf))
