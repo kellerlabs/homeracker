@@ -34,7 +34,7 @@ label_text = "";
 /* [Magnets] */
 // 6x2mm magnet pockets in each cell's bottom corners
 magnet_holes = true;
-// magnet pockets flush with the wall top, so bins and lids stacked on top hold magnetically
+// magnet pockets just below the wall top, so bins and lids stacked on top hold magnetically
 top_magnets = "none";  // [none, back, perimeter]
 // keeps the front top magnets when the scoop is on
 enforce_on_scoop = false;

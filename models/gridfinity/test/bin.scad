@@ -47,11 +47,11 @@ right(COL * 8)
     position("inside_right_bottom") cuboid([1.2, 10, 10], anchor = RIGHT + BOTTOM);
   }
 
-// Back top magnets: L-grooved corner islands
+// Back top magnets: corner islands with an inner label pin hole
 right(COL * 9)
   bin(top_magnets = "back");
 
-// Perimeter top magnets on a multi-unit bin: U-grooved islands mid-run
+// Perimeter top magnets on a multi-unit bin: shared islands with a label pin hole on each side
 right(COL * 10)
   bin(2, 2, 3, top_magnets = "perimeter", debug_colors = true);
 
@@ -75,7 +75,7 @@ right(COL * 14)
 right(COL * 15)
   bin(1, 1, 3, label_shelf = true, top_magnets = "back");
 
-// Lowest bin with islands, the cones end at the floor
+// Lowest bin with islands, the slopes and pin holes end at the floor
 right(COL * 16)
   bin(1, 1, 2, label_detachable = true, wall_thickness = 0.95);
 

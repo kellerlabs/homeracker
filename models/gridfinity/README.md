@@ -51,7 +51,7 @@ binbase_with_topplate(units_x=2, units_y=2, topplate_thickness=2);
 // Create a 2×1×3 bin (3 × 7mm high) with stacking lip and magnet pockets
 bin(units_x=2, units_y=1, units_z=3, magnet_holes=true);
 
-// Magnets flush with the wall top on every wall, so bins stacked on top hold magnetically
+// Magnets just below the wall top on every wall, so bins stacked on top hold magnetically
 bin(units_x=2, units_y=2, units_z=3, top_magnets="perimeter");
 
 // Detachable labels: a 2-unit label with text on a 3-unit bin
@@ -71,7 +71,7 @@ Open any file in `parts/` with OpenSCAD and use the **Customizer** panel to adju
 - **`binbase.scad`**: Customize grid dimensions, toggle magnet pockets and preview with baseplate
 - **`bin.scad`**: Customize grid dimensions and height, wall thickness, toggle stacking lip, scoop, label shelf or detachable label, bin base magnet pockets (on by default) and top magnets. `part` switches between the label seated in the bin (`assembly`) and bin and label laid out for printing (`print`), the label face down in front of the bin
 
-All parts have a `debug_anchors` toggle under **Debug Parameters** that shows the BOSL2 anchors, including the baseplate's `"binbase"` anchor. `bin.scad` also has `debug_colors`: bin base and floor green, wall blue, stacking lip red, scoop white, shelf and top magnet islands charcoal. Labels show their plate yellow and ribs red.
+All parts have a `debug_anchors` toggle under **Debug Parameters** that shows the BOSL2 anchors, including the baseplate's `"binbase"` anchor. `bin.scad` also has `debug_colors`: bin base and floor green, wall blue, stacking lip red, scoop white, shelf and top magnet islands charcoal. Labels show their plate yellow and pins red.
 
 ### Exporting Variants
 
@@ -107,8 +107,8 @@ Complete bin built from bin base, floor, wall and stacking lip.
 - Optional `scoop`: a rounding along the front bottom edge inside, 7 to 21mm `scoop_radius`, limited to the inside height with a warning. With a stacking lip, the front wall thickens to the lip's inner edge so the lip doesn't overhang the scoop
 - `stacking_lip()` receives a stacked bin's base like a baseplate cell; a 45° support underneath keeps it printable without supports
 - `bin_wall()` and `stacking_lip()` are separate modules to build custom bins
-- Optional `top_magnets`: magnet pockets flush with the wall top at the bin base magnet positions next to a wall, `"back"` or `"perimeter"`. Bins and, later, lids stacked on top hold magnetically. A scoop drops the front row unless `enforce_on_scoop` keeps it. Corner pockets sit in their own island, the two pockets on either side of a unit boundary share one with a knob between them: the baseplate ridge up to the stacking lip height, so smaller bins stacked on top snap to the grid. Islands stand on a 45° cone that ends at the wall. Back islands are grooved for label ribs on every side away from a wall
-- Optional `label_shelf`: the plain spec shelf along the back wall, flush with the wall top, for stickers or 12mm tape. With top magnets it turns into label islands
+- Optional `top_magnets`: magnet pockets 0.6mm below the wall top at the bin base magnet positions next to a wall, `"back"` or `"perimeter"`. Bins and, later, lids stacked on top hold magnetically. A scoop drops the front row unless `enforce_on_scoop` keeps it. Corner pockets sit in their own island, the two pockets on either side of a unit boundary share one with a knob between them: the baseplate ridge up to the stacking lip height, so smaller bins stacked on top snap to the grid. Islands stand on a 45° cone that ends at the wall. Back islands stand on a base that slopes 45° down to the back wall, with a label pin hole at the back beside each side away from a wall
+- Optional `label_shelf`: the plain spec shelf along the back wall, 0.6mm below the wall top, for stickers or 12mm tape. With top magnets it turns into label islands
 - Optional `label_detachable`: back top magnet islands that take a `label_plate()`, named anchors `"label_0"` to `"label_<units_x - 1>"` mark each unit's label seat
 - Top magnets and label shelves need `units_z >= 2`, a 1-unit-high bin skips them with a warning
 - `bin()` and `bin_wall()` have inside anchors pointing into the bin: `"inside_front"`, `"inside_back"`, `"inside_left"`, `"inside_right"`, `"inside_bottom"` and the bottom edges `"inside_front_bottom"` etc. In `bin()` they span from the floor to the top of the wall
@@ -116,9 +116,10 @@ Complete bin built from bin base, floor, wall and stacking lip.
 ### 4. **Label**
 Detachable label plate for bins with top magnets, see [hold-bin-labels-on-top-magnet-islands](../../docs/decisions/hold-bin-labels-on-top-magnet-islands.md).
 - `units`: one plate fits any grid unit, wider plates span adjacent units
-- 2mm plate, 0.2mm below the wall top so stacked bins clear it, with a 12.8mm label area in front of the islands for 12mm tape
-- Ribs drop into the island grooves, so the label only lifts straight up. A lid keeps it in during transport
-- Labels go along the back wall only, side and front islands carry no grooves. A plate spans one unit up to the full bin width, so several labels share one back wall
+- Islands, label and shelf sit 0.6mm below the wall top: a stacked bin's feet reach 0.35mm below it. A 2mm plate sits 0.2mm below the island tops, with a 12.8mm label area in front of the islands for 12mm tape
+- Two 4 × 4 × 4mm pins per unit at the label's back edge drop into 4.2mm holes beside the islands, so the label goes in from the top. A lid keeps it in during transport
+- The holes run through the slope from 3 units high, a broken pin pushes out from below. In 2-unit-high bins they end at the floor
+- Labels go along the back wall only, side and front islands carry no holes. A plate spans one unit up to the full bin width, so several labels share one back wall
 - Optional `text`: 6mm, inlaid 1mm flush into the face for a second color, cut off at the plate edges. Adding text in the slicer gives more fonts and options
 - Print face down
 

@@ -29,7 +29,7 @@ label_text = "";
 /* [Magnets] */
 // 6x2mm magnet pockets in each cell's bottom corners
 magnet_holes = true;
-// magnet pockets flush with the wall top, so bins and lids stacked on top hold magnetically
+// magnet pockets just below the wall top, so bins and lids stacked on top hold magnetically
 top_magnets = "none";  // [none, back, perimeter]
 // keeps the front top magnets when the scoop is on
 enforce_on_scoop = false;
@@ -102,6 +102,7 @@ KL_GRIDFINITY_STACKING_LIP_HEIGHT = 4.4 - KL_GRIDFINITY_TOP_EDGE_TRIM;
 KL_GRIDFINITY_STACKING_LIP_DEPTH = 2.6;
 KL_GRIDFINITY_BIN_SCOOP_RADIUS = 14;
 KL_GRIDFINITY_BIN_PRIMARY_COLOR = HR_YELLOW;
+KL_GRIDFINITY_STACKING_CLEARANCE = PRINTING_LAYER_HEIGHT * 3;
 KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET = (GRIDFINITY_BASE_UNIT - KL_GRIDFINITY_MAGNET_HOLE_SPACING - BINBASE_SUBTRACTOR) / 2;
 KL_GRIDFINITY_ISLAND_WALL_THICKNESS = 1.2;
 KL_GRIDFINITY_ISLAND_SIZE = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER + KL_GRIDFINITY_ISLAND_WALL_THICKNESS * 2;
@@ -109,10 +110,11 @@ KL_GRIDFINITY_ISLAND_ROUNDING = 1;
 KL_GRIDFINITY_ISLAND_CHAMFER = KL_BASE_CHAMFER / 2;
 KL_GRIDFINITY_LABEL_THICKNESS = 2;
 KL_GRIDFINITY_LABEL_DEPTH = 12.8;
-KL_GRIDFINITY_LABEL_RIB_THICKNESS = 1.2;
-KL_GRIDFINITY_LABEL_RIB_HEIGHT = 4;
-KL_GRIDFINITY_LABEL_GROOVE_WIDTH = KL_GRIDFINITY_LABEL_RIB_THICKNESS + KL_TOLERANCE;
-KL_GRIDFINITY_LABEL_GROOVE_DEPTH = KL_GRIDFINITY_LABEL_RIB_HEIGHT + KL_TOLERANCE;
+KL_GRIDFINITY_LABEL_PIN_SIZE = 4;
+KL_GRIDFINITY_LABEL_PIN_HEIGHT = 4;
+KL_GRIDFINITY_LABEL_PIN_HOLE = KL_GRIDFINITY_LABEL_PIN_SIZE + KL_TOLERANCE;
+KL_GRIDFINITY_LABEL_NOTCH_CLEARANCE = KL_TOLERANCE;
+KL_GRIDFINITY_LABEL_PIN_HOLE_BACK = KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET - KL_GRIDFINITY_STACKING_LIP_DEPTH - KL_TOLERANCE / 2;
 KL_GRIDFINITY_LABEL_SEAT_DEPTH = KL_GRIDFINITY_LABEL_THICKNESS + KL_TOLERANCE;
 KL_GRIDFINITY_LABEL_SHELF_DEPTH = KL_GRIDFINITY_STACKING_LIP_DEPTH + KL_GRIDFINITY_LABEL_DEPTH + KL_TOLERANCE;
 KL_GRIDFINITY_LABEL_SHELF_THICKNESS = 1.2;
@@ -361,40 +363,20 @@ function top_magnet_island_level(walls, extents, z, rounding) =
 
     [for (corner = [[1, 3], [0, 3], [0, 2], [1, 2]]) walls[corner[0]] || walls[corner[1]] ? 0 : rounding]
   );
-module top_magnet_island(walls, wall_distance, height, span = [0, 0], grooved = true) {
+module top_magnet_island(walls, wall_distance, height, span = [0, 0], label_holes = true) {
   _half = KL_GRIDFINITY_ISLAND_SIZE / 2;
   _chamfer = KL_GRIDFINITY_ISLAND_CHAMFER;
   _rounding = KL_GRIDFINITY_ISLAND_ROUNDING;
-  _groove = KL_GRIDFINITY_LABEL_GROOVE_WIDTH;
-  _seat = KL_GRIDFINITY_LABEL_SEAT_DEPTH;
-  _groove_bottom = _seat + KL_GRIDFINITY_LABEL_GROOVE_DEPTH;
-  _block = (grooved ? _groove_bottom : KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH) + KL_GRIDFINITY_ISLAND_WALL_THICKNESS;
-  _pad_extra = grooved ? _groove + KL_GRIDFINITY_ISLAND_WALL_THICKNESS : 0;
+  _block = KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH + KL_GRIDFINITY_ISLAND_WALL_THICKNESS;
   _open = [for (wall = walls) wall ? 0 : 1];
 
   _core = [for (i = [0:3]) _half + [span.x, span.x, span.y, span.y][i] / 2];
   _wall = wall_distance + HR_EPSILON;
   _island = [for (i = [0:3]) walls[i] ? _wall : _core[i]];
-  _pad = [for (i = [0:3]) walls[i] ? _wall : _core[i] + _pad_extra];
-  _groove_ext = _core + _open * _groove;
-
-  _cone_closes = [for (axis = [[0, 1], [2, 3]]) let(_taper = _open[axis[0]] + _open[axis[1]]) if (_taper > 0)(_pad[axis[0]] + _pad[axis[1]]) / _taper];
-  _cone_height = min(height - _block, min(_cone_closes));
-
-  if (grooved)
-    tag_scope() diff() {
-      kl_rounded_stack([top_magnet_island_level(walls, _pad, -_block, _rounding + _pad_extra), top_magnet_island_level(walls, _pad, -_seat, _rounding + _pad_extra)]);
-
-      tag("remove") kl_rounded_stack([
-        top_magnet_island_level(walls, _groove_ext, -_groove_bottom, _rounding + _groove),
-        top_magnet_island_level(walls, _groove_ext, -_seat - _chamfer, _rounding + _groove),
-        top_magnet_island_level(walls, _groove_ext + [1, 1, 1, 1] * (_chamfer + HR_EPSILON), -_seat + HR_EPSILON, _rounding + _groove + _chamfer + HR_EPSILON)
-      ]);
-    }
 
   tag_scope() diff() {
     kl_rounded_stack([
-      top_magnet_island_level(walls, _island, grooved ? -_groove_bottom - HR_EPSILON : -_block, _rounding),
+      top_magnet_island_level(walls, _island, -_block, _rounding),
       top_magnet_island_level(walls, _island, -_chamfer, _rounding),
       top_magnet_island_level(walls, _island - _open * _chamfer, 0, _rounding - _chamfer)
     ]);
@@ -402,13 +384,38 @@ module top_magnet_island(walls, wall_distance, height, span = [0, 0], grooved = 
       tag("remove") move(pocket) up(HR_EPSILON) cyl(d = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER, h = KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH + HR_EPSILON, anchor = TOP);
   }
   if (span != [0, 0]) top_magnet_island_knob(walls, span, _core - _open * _chamfer);
-  if (_cone_height > 0)
-    kl_rounded_stack([
-      top_magnet_island_level(walls, _pad - _open * _cone_height, -_block - _cone_height, max(0, _rounding + _pad_extra - _cone_height)),
-      top_magnet_island_level(walls, _pad, -_block + HR_EPSILON, _rounding + _pad_extra)
-    ]);
+  if (label_holes) {
+    _seat = KL_GRIDFINITY_LABEL_SEAT_DEPTH;
+    _hole = KL_GRIDFINITY_LABEL_PIN_HOLE;
+    _slope_top = _seat + KL_GRIDFINITY_ISLAND_WALL_THICKNESS;
+    _hole_gap = KL_GRIDFINITY_LABEL_NOTCH_CLEARANCE - KL_TOLERANCE / 2;
+    _base = _island + [_open[0], _open[1], 0, 0] * (_hole_gap + _hole + KL_GRIDFINITY_ISLAND_WALL_THICKNESS);
+
+    _slope = min(height - _slope_top, _base[2] + _base[3] - _rounding);
+
+    _hole_level = function (x, z, grow) kl_rounded_level([x - grow, KL_GRIDFINITY_LABEL_PIN_HOLE_BACK - _hole - grow], [x + _hole + grow, KL_GRIDFINITY_LABEL_PIN_HOLE_BACK + grow], z);
+    tag_scope() diff() {
+      kl_rounded_stack([
+        top_magnet_island_level(walls, _base - [0, 0, _slope, 0], -_slope_top - _slope, _rounding),
+        top_magnet_island_level(walls, _base, -_slope_top, _rounding),
+        top_magnet_island_level(walls, _base, -_seat, _rounding)
+      ]);
+      for (x = [if (_open[0]) -_core[0] - _hole_gap - _hole, if (_open[1]) _core[1] + _hole_gap])
+        tag("remove") kl_rounded_stack([_hole_level(x, -height - HR_EPSILON, 0), _hole_level(x, -_seat - _chamfer, 0), _hole_level(x, -_seat + HR_EPSILON, _chamfer + HR_EPSILON)]);
+    }
+  } else {
+
+    _cone_closes = [for (axis = [[0, 1], [2, 3]]) let(_taper = _open[axis[0]] + _open[axis[1]]) if (_taper > 0)(_island[axis[0]] + _island[axis[1]]) / _taper];
+    _cone_height = min(height - _block, min(_cone_closes));
+    if (_cone_height > 0)
+      kl_rounded_stack([
+        top_magnet_island_level(walls, _island - _open * _cone_height, -_block - _cone_height, max(0, _rounding - _cone_height)),
+        top_magnet_island_level(walls, _island, -_block + HR_EPSILON, _rounding)
+      ]);
+  }
 }
 module top_magnet_island_knob(walls, span, top) {
+  _wall_top = KL_GRIDFINITY_STACKING_CLEARANCE;
   _along = span.x > 0 ? [1, 1, 0, 0] : [0, 0, 1, 1];
   _wall_side = [walls[1] ? 1 : walls[0] ? -1 : 0, walls[3] ? 1 : walls[2] ? -1 : 0, 0];
   _lower_height = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT;
@@ -418,13 +425,16 @@ module top_magnet_island_knob(walls, span, top) {
 
   _level = function (width, z) top_magnet_island_level(walls, [for (i = [0:3]) _along[i] == 1 ? width / 2 : walls[i] ? KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET : top[i]], z, width / 2);
 
-  kl_rounded_stack([_level(_bottom_width, -HR_EPSILON), _level(_mid_width, BP_BOTTOM_LIP_HEIGHT), _level(_mid_width, _lower_height), _level(_top_width, KL_GRIDFINITY_STACKING_LIP_HEIGHT)]);
+  kl_rounded_stack([
+    _level(_bottom_width, -HR_EPSILON), _level(_bottom_width, _wall_top), _level(_mid_width, _wall_top + BP_BOTTOM_LIP_HEIGHT), _level(_mid_width, _wall_top + _lower_height),
+    _level(_top_width, _wall_top + KL_GRIDFINITY_STACKING_LIP_HEIGHT)
+  ]);
 
   _block = [for (i = [0:3]) _along[i] == 1 ? top[i] : walls[i] ? KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET : top[i] - _bottom_width / 2];
   tag_scope() diff() {
-    cuboid(p1 = [-_block[0], -_block[2], 0], p2 = [_block[1], _block[3], KL_GRIDFINITY_STACKING_LIP_HEIGHT]);
+    cuboid(p1 = [-_block[0], -_block[2], _wall_top], p2 = [_block[1], _block[3], _wall_top + KL_GRIDFINITY_STACKING_LIP_HEIGHT]);
     for (side = [-1, 1])
-      tag("remove") move((span.x > 0 ? RIGHT : BACK) * side * GRIDFINITY_BASE_UNIT / 2 - _wall_side * KL_GRIDFINITY_MAGNET_HOLE_SPACING / 2) baseplate_profile_cutout(anchor = BOTTOM);
+      tag("remove") move((span.x > 0 ? RIGHT : BACK) * side * GRIDFINITY_BASE_UNIT / 2 - _wall_side * KL_GRIDFINITY_MAGNET_HOLE_SPACING / 2) up(_wall_top) baseplate_profile_cutout(anchor = BOTTOM);
   }
 }
 module top_magnet_islands(units_x = 1, units_y = 1, height = KL_GRIDFINITY_HEIGHT_UNIT, wall_thickness = KL_GRIDFINITY_BIN_WALL_THICKNESS,
@@ -432,17 +442,17 @@ module top_magnet_islands(units_x = 1, units_y = 1, height = KL_GRIDFINITY_HEIGH
   _outline = bin_outline(units_x, units_y);
   attachable(anchor, spin, orient, size = [_outline.x - wall_thickness * 2, _outline.y - wall_thickness * 2, height]) {
     for (island = top_magnet_islands_layout(units_x, units_y, back, front, sides))
-      move([island[0].x, island[0].y, height / 2])
-        top_magnet_island(island[1], KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET - wall_thickness, height, island[2], island[3]);
+      move([island[0].x, island[0].y, height / 2 - KL_GRIDFINITY_STACKING_CLEARANCE])
+        top_magnet_island(island[1], KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET - wall_thickness, height - KL_GRIDFINITY_STACKING_CLEARANCE, island[2], island[3]);
     children();
   }
 }
 module label_shelf(units_x = 1, height = KL_GRIDFINITY_HEIGHT_UNIT, wall_thickness = KL_GRIDFINITY_BIN_WALL_THICKNESS, anchor = CENTER, spin = 0, orient = UP) {
   _width = bin_outline(units_x, 1).x - wall_thickness * 2 + HR_EPSILON * 2;
   _depth = KL_GRIDFINITY_LABEL_SHELF_DEPTH - wall_thickness + HR_EPSILON;
-  _slope = min(height, _depth + KL_GRIDFINITY_LABEL_SHELF_THICKNESS) - KL_GRIDFINITY_LABEL_SHELF_THICKNESS;
+  _slope = min(height - KL_GRIDFINITY_STACKING_CLEARANCE, _depth + KL_GRIDFINITY_LABEL_SHELF_THICKNESS) - KL_GRIDFINITY_LABEL_SHELF_THICKNESS;
   attachable(anchor, spin, orient, size = [_width, _depth, height]) {
-    up(height / 2) cuboid([_width, _depth, KL_GRIDFINITY_LABEL_SHELF_THICKNESS], anchor = TOP)
+    up(height / 2 - KL_GRIDFINITY_STACKING_CLEARANCE) cuboid([_width, _depth, KL_GRIDFINITY_LABEL_SHELF_THICKNESS], anchor = TOP)
       if (_slope > 0)
         position(BOTTOM + BACK) up(HR_EPSILON)
           prismoid([_width, _depth - _slope], [_width, _depth], h = _slope + HR_EPSILON, shift = [0, -_slope / 2], anchor = TOP + BACK);
@@ -479,7 +489,7 @@ module bin(units_x = 1, units_y = 1, units_z = 3,
   _top_z = _inside_center.z + _wall_height / 2;
   _label_anchors = !_back_islands ? [] : [
     for (i = [0:units_x - 1])
-    named_anchor(str("label_", i), [(i - (units_x - 1) / 2) * GRIDFINITY_BASE_UNIT, _outline.y / 2 - KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET + KL_GRIDFINITY_ISLAND_SIZE / 2, _top_z - KL_TOLERANCE], UP)
+    named_anchor(str("label_", i), [(i - (units_x - 1) / 2) * GRIDFINITY_BASE_UNIT, _outline.y / 2 - KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET + KL_GRIDFINITY_ISLAND_SIZE / 2, _top_z - KL_GRIDFINITY_STACKING_CLEARANCE - KL_TOLERANCE], UP)
   ];
 
   attachable(anchor, spin, orient, size = [_outline.x, _outline.y, _height], anchors = concat(bin_inside_anchors(_inside, _inside_center), _label_anchors)) {
@@ -508,20 +518,18 @@ function label_plate_width(units = 1) = bin_outline(units, 1).x - (KL_GRIDFINITY
 module label_plate(units = 1, text = "", debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
   assert(is_int(units) && units >= 1, "units must be an integer of at least 1");
   _half = KL_GRIDFINITY_ISLAND_SIZE / 2;
-  _clearance = KL_TOLERANCE / 2;
+  _clearance = KL_GRIDFINITY_LABEL_NOTCH_CLEARANCE;
   _notch = _half + _clearance;
-  _rib = KL_GRIDFINITY_LABEL_RIB_THICKNESS;
-  _rounding = KL_GRIDFINITY_ISLAND_ROUNDING;
   _thickness = KL_GRIDFINITY_LABEL_THICKNESS;
-  _pad = _half + KL_GRIDFINITY_LABEL_GROOVE_WIDTH + KL_GRIDFINITY_ISLAND_WALL_THICKNESS;
   _width = label_plate_width(units);
 
   _back = KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET - _half - KL_GRIDFINITY_STACKING_LIP_DEPTH - KL_TOLERANCE;
-  _depth = _half + _pad + KL_GRIDFINITY_LABEL_DEPTH + _back;
-  _height = _thickness + KL_GRIDFINITY_LABEL_RIB_HEIGHT;
+  _depth = _notch + _half + KL_GRIDFINITY_LABEL_DEPTH + _back;
+  _height = _thickness + KL_GRIDFINITY_LABEL_PIN_HEIGHT;
   _top = _height / 2;
   _bottom = _top - _thickness;
   _island_y = _depth / 2 - _back - _half;
+  _pin = KL_GRIDFINITY_LABEL_PIN_SIZE;
   _islands = [for (k = [0:units * 2 - 1])(floor(k / 2) - (units - 1) / 2) * GRIDFINITY_BASE_UNIT + (k % 2 - 0.5) * KL_GRIDFINITY_MAGNET_HOLE_SPACING];
 
   _segments = concat([[_islands[0], _islands[0]]], [for (j = [1:1:units - 1])[_islands[j * 2 - 1], _islands[j * 2]]], [[last(_islands), last(_islands)]]);
@@ -537,31 +545,24 @@ module label_plate(units = 1, text = "", debug_colors = false, anchor = CENTER, 
       );
       for (k = idx(_segments))
         let(
-          _segment = _segments[k], _left = k > 0, _right = k < len(_segments) - 1, _rib_bottom = _bottom - KL_GRIDFINITY_LABEL_RIB_HEIGHT,
+          _segment = _segments[k], _left = k > 0, _right = k < len(_segments) - 1,
 
           _notch_p1 = [_left ? _segment[0] - _notch : -_width / 2 - HR_EPSILON, _island_y - _notch],
           _notch_p2 = [_right ? _segment[1] + _notch : _width / 2 + HR_EPSILON, _depth / 2 + HR_EPSILON],
-
-          _corners = [0, 0, _left ? 1 : 0, _right ? 1 : 0],
           _flare = [1, 1] * (KL_BASE_CHAMFER + HR_EPSILON)
         ) {
 
           tag("remove") kl_rounded_stack([
-            kl_rounded_level(_notch_p1, _notch_p2, _rib_bottom - HR_EPSILON, _corners * (_rounding + _clearance)),
-            kl_rounded_level(_notch_p1, _notch_p2, _top - KL_BASE_CHAMFER, _corners * (_rounding + _clearance)),
-            kl_rounded_level(_notch_p1 - _flare, _notch_p2 + _flare, _top + HR_EPSILON, _corners * (_rounding + _clearance + _flare.x))
+            kl_rounded_level(_notch_p1, _notch_p2, _bottom - HR_EPSILON),
+            kl_rounded_level(_notch_p1, _notch_p2, _top - KL_BASE_CHAMFER),
+            kl_rounded_level(_notch_p1 - _flare, _notch_p2 + _flare, _top + HR_EPSILON)
           ]);
 
-          let(
-            _rib_p1 = [_left ? _segment[0] - _notch - _rib : _segment[0] - _half + _rounding, _island_y - _notch - _rib, _rib_bottom],
-            _rib_p2 = [_right ? _segment[1] + _notch + _rib : _segment[1] + _half - _rounding, _island_y + _half - _clearance, _bottom + HR_EPSILON]
-          )
-
-            color_this(debug_colors ? HR_RED : KL_GRIDFINITY_LABEL_PRIMARY_COLOR) move(_rib_p1)
-              kl_cuboid(
-                _rib_p2 - _rib_p1, rounding = _rounding + _clearance + _rib, rounding_edges = [if (_left) FRONT + LEFT, if (_right) FRONT + RIGHT],
-                chamfer = KL_GRIDFINITY_ISLAND_CHAMFER, chamfer_edges = [BOTTOM], anchor = BOTTOM + LEFT + FRONT
-              );
+          for (corner = [_left ? [[_notch_p1.x, _depth / 2], [-1, -1]] : [[-_width / 2, _notch_p1.y], [1, -1]], _right ? [[_notch_p2.x, _depth / 2], [1, -1]] : [[_width / 2, _notch_p1.y], [-1, -1]]])
+            tag("remove") move([corner[0].x, corner[0].y, _bottom - HR_EPSILON]) zrot(atan2(corner[1].y, corner[1].x) - 45)
+              linear_extrude(_thickness + HR_EPSILON * 2) mask2d_roundover(KL_GRIDFINITY_ISLAND_ROUNDING);
+          for (x = [if (_left) _segment[0] - _notch - _pin, if (_right) _segment[1] + _notch])
+            color(debug_colors ? HR_RED : KL_GRIDFINITY_LABEL_PRIMARY_COLOR) label_pin([x, _depth / 2 - _pin, _bottom]);
         }
       if (text != "") {
         force_tag("remove") up(_top - KL_GRIDFINITY_LABEL_TEXT_DEPTH) linear_extrude(KL_GRIDFINITY_LABEL_TEXT_DEPTH + HR_EPSILON) label_text_2d(text, _width - KL_BASE_CHAMFER * 2, _text_y);
@@ -570,6 +571,13 @@ module label_plate(units = 1, text = "", debug_colors = false, anchor = CENTER, 
     }
     children();
   }
+}
+module label_pin(position) {
+  _size = KL_GRIDFINITY_LABEL_PIN_SIZE;
+  _chamfer = KL_GRIDFINITY_ISLAND_CHAMFER;
+  _level = function (z, inset) kl_rounded_level([position.x + inset, position.y + inset], [position.x + _size - inset, position.y + _size - inset], z, KL_GRIDFINITY_ISLAND_ROUNDING - inset);
+
+  kl_rounded_stack([_level(position.z + HR_EPSILON, 0), _level(position.z - KL_GRIDFINITY_LABEL_PIN_HEIGHT + _chamfer, 0), _level(position.z - KL_GRIDFINITY_LABEL_PIN_HEIGHT, _chamfer)]);
 }
 module label_text_2d(text, width, center_y) {
   intersection() {
