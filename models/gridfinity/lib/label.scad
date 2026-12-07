@@ -81,7 +81,7 @@ module label_plate(units = 1, text = "", magnets = false, debug_colors = false, 
       if (!magnets) {
         for (side = [-1, 1])
           tag("remove") move([side * _width / 2, _depth / 2, _bottom - HR_EPSILON]) zrot(atan2(-1, -side) - 45)
-            linear_extrude(_thickness + HR_EPSILON * 2) mask2d_roundover(KL_GRIDFINITY_ISLAND_ROUNDING);
+            linear_extrude(_thickness + HR_EPSILON * 2) mask2d_roundover(KL_GRIDFINITY_LABEL_PIN_ROUNDING);
         for (k = [0:units - 1], side = [-1, 1])
           let(_unit_end = (k - (units - 1) / 2) * GRIDFINITY_BASE_UNIT + side * label_plate_width(1) / 2)
             color(_pin_color) label_pin([_unit_end - (side + 1) / 2 * _pin, _depth / 2 - _pin, _bottom]);
@@ -122,7 +122,7 @@ module label_plate(units = 1, text = "", magnets = false, debug_colors = false, 
 module label_pin(position) {
   _size = KL_GRIDFINITY_LABEL_PIN_SIZE;
   _chamfer = KL_GRIDFINITY_ISLAND_CHAMFER;
-  _level = function (z, inset) kl_rounded_level([position.x + inset, position.y + inset], [position.x + _size - inset, position.y + _size - inset], z, KL_GRIDFINITY_ISLAND_ROUNDING - inset);
+  _level = function (z, inset) kl_rounded_level([position.x + inset, position.y + inset], [position.x + _size - inset, position.y + _size - inset], z, KL_GRIDFINITY_LABEL_PIN_ROUNDING - inset);
 
   kl_rounded_stack([_level(position.z + HR_EPSILON, 0), _level(position.z - KL_GRIDFINITY_LABEL_PIN_HEIGHT + _chamfer, 0), _level(position.z - KL_GRIDFINITY_LABEL_PIN_HEIGHT, _chamfer)]);
 }

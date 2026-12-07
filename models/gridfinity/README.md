@@ -73,7 +73,7 @@ Open any file in `parts/` with OpenSCAD and use the **Customizer** panel to adju
 
 - **`baseplate.scad`**: Customize grid dimensions, toggle magnet pockets and push-out holes
 - **`binbase.scad`**: Customize grid dimensions, toggle magnet pockets and preview with baseplate
-- **`bin.scad`**: Customize grid dimensions and height, wall thickness, toggle stacking lip, scoop, `label` (detachable by default, fixed or none), bin base magnet pockets (on by default) and top magnets. `part` switches between the label seated in the bin (`assembly`) and bin and label laid out for printing (`print`), the label face down in front of the bin
+- **`bin.scad`**: Customize grid dimensions and height, wall thickness, toggle stacking lip, scoop, `label` (detachable by default, fixed or none), bin base magnet pockets (on by default) and top magnets. `part` switches between the label seated in the bin (`assembly`), bin and label laid out for printing (`print`), the label face down in front of the bin, and `label_fit_test`: the label with a 4mm slice of the bin around its pin holes, a quick print to check the fit with a new filament
 
 All parts have a `debug_anchors` toggle under **Debug Parameters** that shows the BOSL2 anchors, including the baseplate's `"binbase"` anchor. `bin.scad` also has `debug_colors`: bin base and floor green, wall blue, stacking lip red, scoop white, shelf, label supports and top magnet islands charcoal. Labels show their plate yellow and pins red.
 
@@ -112,7 +112,7 @@ Complete bin built from bin base, floor, wall and stacking lip.
 - `stacking_lip()` receives a stacked bin's base like a baseplate cell; a 45° support underneath keeps it printable without supports
 - `bin_wall()` and `stacking_lip()` are separate modules to build custom bins
 - Optional `top_magnets`: magnet pockets 0.8mm below the wall top at the bin base magnet positions next to a wall, `"back"` or `"perimeter"`. Bins and, later, lids stacked on top hold magnetically. A scoop drops the front row unless `enforce_on_scoop` keeps it. Corner pockets sit in their own island, the two pockets on either side of a unit boundary share one with a knob between them: the baseplate ridge up to the stacking lip height, so smaller bins stacked on top snap to the grid. Islands stand on a 45° cone that ends at the wall. With detachable labels, back islands stand on a base that slopes 45° down to the back wall, with a label pin hole at the back beside each side away from a wall
-- Optional `label`: `"detachable"` adds supports that take a `label_plate()`, named anchors `"label_0"` to `"label_<units_x - 1>"` mark each unit's label seat. `"fixed"` is the plain spec shelf along the back wall, 0.8mm below the wall top, for stickers or 12mm tape. Top magnets turn a fixed label detachable
+- Optional `label`: `"detachable"` adds supports that take a `label_plate()`, named anchors `"label_0"` to `"label_<units_x - 1>"` mark each unit's label seat. `"fixed"` is the plain spec shelf along the back wall, 0.8mm below the wall top, for stickers or 12mm tape. Top magnets turn a fixed label detachable. `label_hole_adjust` changes the 4.3mm pin holes' size, -0.3 to +0.3mm
 - `label_supports()`: supports under the label plate ends. Without top magnets one sits at each side wall and unit boundary and holds the pin holes. With back top magnets a ledge runs along each side wall from the back wall to the label front
 - Top magnets and label shelves need `units_z >= 2`, a 1-unit-high bin skips them with a warning
 - `bin()` and `bin_wall()` have inside anchors pointing into the bin: `"inside_front"`, `"inside_back"`, `"inside_left"`, `"inside_right"`, `"inside_bottom"` and the bottom edges `"inside_front_bottom"` etc. In `bin()` they span from the floor to the top of the wall
@@ -122,15 +122,21 @@ Detachable label plate for bins with `label="detachable"`, see [hold-detachable-
 - `units`: one plate fits any grid unit, wider plates span adjacent units
 - `magnets`: fits a bin with back top magnets. Without, the plate is 12.8mm deep for 12mm tape and rests on the label supports. With, it sits over the islands with a notch for each, 12.8mm of label in front of them, and rests on the island bases and side wall ledges. A plate that reaches neither side wall can tip forward about 0.5mm at its front edge
 - Supports, islands and shelf sit 0.8mm below the wall top: a stacked bin's feet reach 0.35mm below it. The 2mm plate's face sits 0.2mm below the island tops
-- Two 4 × 4 × 4mm pins per unit at the label's back edge drop into 4.3mm holes, so the label goes in from the top. Next to a magnet island the pins keep 0.4mm from it, which leaves each hole its full lead-in. A lid keeps it in during transport
+- Two 4 × 4 × 4mm pins per unit with 1.5mm rounded edges at the label's back edge drop into 4.3mm holes, so the label goes in from the top. Next to a magnet island the pins keep 0.4mm from it, which leaves each hole its full lead-in. A lid keeps it in during transport
 - The holes open through the 45° slope from 3 units high, a broken pin pushes out from below. In 2-unit-high bins they end at the floor
 - Labels go along the back wall only. A plate spans one unit up to the full bin width, so several labels share one back wall
 - Optional `text`: 6mm, inlaid 1mm flush into the face for a second color, cut off at the plate edges. Adding text in the slicer gives more fonts and options
 - Print face down
 
+> [!TIP]
+>
+> Filaments print fits differently. Before a full bin, print `part = "label_fit_test"` in `bin.scad`: the label with a 4mm slice of the bin around its pin holes. If the label sits loose, lower `label_hole_adjust` by 0.1mm. If it doesn't go in, raise it by 0.1mm. Then print the test again.
+>
+> ![Label fit tests in PLA Basic and PLA Matte](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/gridfinity/gridfinity_bin_label_test_piece.jpg)
+
 > [!IMPORTANT]
 >
-> * Put every magnet in north pole up: in baseplates, bin bases, top magnets and lids. Magnets with mixed polarity repel instead.
+> * Put every magnet in same (I always use north) pole up: in baseplates, bin bases, top magnets and lids. Magnets with mixed polarity repel instead.
 >
 > * Top magnets sit on the back wall by default to keep the front free for scooping. A lid held at the back only holds less firmly than one with magnets on every wall, `top_magnets="perimeter"` adds the other walls.
 
