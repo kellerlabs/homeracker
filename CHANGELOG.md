@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.23.0](https://github.com/kellerlabs/homeracker/compare/homeracker-v3.22.1...homeracker-v3.23.0) (2026-12-08)
+
+
+### ✨ Features
+
+* **gridfinity:** bins with stacking lip, top magnets and detachable labels ([#623](https://github.com/kellerlabs/homeracker/issues/623)) ([670df4e](https://github.com/kellerlabs/homeracker/commit/670df4e4aa93d649de576fd6c946697769311728))
+
+
+### 📚 Documentation
+
+* point to the add-photos skill in kellerlabs/assets ([#639](https://github.com/kellerlabs/homeracker/issues/639)) ([a70b4cf](https://github.com/kellerlabs/homeracker/commit/a70b4cf379a1b99894d408f0ad88694763e08e78))
+
 ## [3.22.1](https://github.com/kellerlabs/homeracker/compare/homeracker-v3.22.0...homeracker-v3.22.1) (2026-12-06)
 
 
