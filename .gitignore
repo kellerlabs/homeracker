@@ -17,6 +17,9 @@ DESCRIPTION.html
 _test*.log
 _visual_test
 
+# Photo archives belong unpacked in kellerlabs/assets
+*.zip
+
 # Images — hosted in kellerlabs/assets repo
 *.png
 *.jpg
