@@ -83,6 +83,6 @@ Source repos block all image extensions and whitelist only auto-generated render
 ## 📚 References
 
 - [kellerlabs/assets](https://github.com/kellerlabs/assets): the assets repository
-- [add-photos skill](../../.claude/skills/add-photos/SKILL.md): files dropped photos into the assets repo and links them
+- [add-photos skill](https://github.com/kellerlabs/assets/blob/main/.claude/skills/add-photos/SKILL.md): files dropped photos into the assets repo and links them
 - `scadm export-png`: auto-generates render PNGs next to source `.scad` files
 - `cmd/export/md-to-mw.py`: converts DESCRIPTION.md to MakerWorld HTML
