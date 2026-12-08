@@ -35,8 +35,8 @@ include <../../core/lib/lockpin.scad>
 
 // Hidden constants for sleeve library (no Customizer section marker)
 HR_SLEEVE_PRIMARY_COLOR = HR_YELLOW;
-HR_SLEEVE_WIDTH = BASE_UNIT + 2 * BASE_STRENGTH + TOLERANCE;
-HR_SLEEVE_DEPTH = BASE_UNIT + BASE_STRENGTH + TOLERANCE / 2;
+HR_SLEEVE_WIDTH = BASE_UNIT + 2 * BASE_STRENGTH + KL_TOLERANCE;
+HR_SLEEVE_DEPTH = BASE_UNIT + BASE_STRENGTH + KL_TOLERANCE / 2;
 
 // DEPRECATED: Unprefixed constants (will be removed in future versions)
 // Use the HR_ constants above instead
@@ -50,7 +50,7 @@ module sleeve(
 
   attachable_width = HR_SLEEVE_WIDTH;
   attachable_depth = HR_SLEEVE_DEPTH;
-  attachable_height = length * BASE_UNIT - TOLERANCE;
+  attachable_height = length * BASE_UNIT - KL_TOLERANCE;
   inner_back_y = -attachable_depth / 2 + BASE_STRENGTH;
   // override BACK anchor to align with inner back of sleeve for better attachment to supports
   override = function (anchor)
@@ -60,11 +60,11 @@ module sleeve(
     attachable(anchor = anchor, orient = orient, spin = spin, size = [attachable_width, attachable_depth, attachable_height], override = override) {
       color_this(debug_colors ? HR_GREEN : color)
         diff()
-          cuboid([attachable_width, attachable_depth, attachable_height], chamfer = disable_chamfer ? 0 : BASE_CHAMFER) {
+          cuboid([attachable_width, attachable_depth, attachable_height], chamfer = disable_chamfer ? 0 : KL_BASE_CHAMFER) {
             align(BACK, inside = true, overlap = HR_EPSILON) tag("remove")
               color_this(debug_colors ? HR_WHITE : color)
-                cuboid([BASE_UNIT + TOLERANCE + HR_EPSILON, BASE_UNIT + TOLERANCE / 2, attachable_height + HR_EPSILON]);
-            zcopies(BASE_UNIT, n = length) tag("remove") back((BASE_STRENGTH + TOLERANCE / 2) / 2)
+                cuboid([BASE_UNIT + KL_TOLERANCE + HR_EPSILON, BASE_UNIT + KL_TOLERANCE / 2, attachable_height + HR_EPSILON]);
+            zcopies(BASE_UNIT, n = length) tag("remove") back((BASE_STRENGTH + KL_TOLERANCE / 2) / 2)
               color(debug_colors ? HR_RED : color) rotate([0, 90, 0])
                 lockpin_hole(depth = attachable_width + HR_EPSILON, chamfer_top = !disable_chamfer, chamfer_bottom = !disable_chamfer);
           }

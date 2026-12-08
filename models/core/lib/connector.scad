@@ -30,7 +30,7 @@ include <BOSL2/std.scad>
 include <constants.scad>
 include <lockpin.scad>
 
-connector_outer_side_length = BASE_UNIT + BASE_STRENGTH * 2 + TOLERANCE;
+connector_outer_side_length = BASE_UNIT + BASE_STRENGTH * 2 + KL_TOLERANCE;
 arm_side_length_inner = connector_outer_side_length - BASE_STRENGTH * 2;
 
 core_to_arm_translation = BASE_UNIT;
@@ -180,7 +180,7 @@ module connectorArmOuter() {
 
   // outer cuboid
   difference() {
-    color(HR_YELLOW) cuboid(arm_dimensions_outer, chamfer = BASE_CHAMFER, except = BOTTOM);
+    color(HR_YELLOW) cuboid(arm_dimensions_outer, chamfer = KL_BASE_CHAMFER, except = BOTTOM);
     color(HR_RED) rotate([90, 0, 0]) lockpin_hole(depth = connector_outer_side_length);
     color(HR_RED) rotate([90, 0, 90]) lockpin_hole(depth = connector_outer_side_length);
   }
@@ -195,7 +195,7 @@ module connectorArmInner() {
 
   arm_dimensions_inner = [arm_side_length_inner, arm_side_length_inner, BASE_UNIT];
   color(HR_GREEN)
-    cuboid(arm_dimensions_inner, chamfer = BASE_CHAMFER, edges = BOTTOM);
+    cuboid(arm_dimensions_inner, chamfer = KL_BASE_CHAMFER, edges = BOTTOM);
 }
 
 /** * Connector Core Module
@@ -206,7 +206,7 @@ module connectorArmInner() {
 module connectorCore() {
   core_dimensions = [connector_outer_side_length, connector_outer_side_length, connector_outer_side_length];
   color(HR_BLUE)
-    cuboid(core_dimensions, chamfer = BASE_CHAMFER);
+    cuboid(core_dimensions, chamfer = KL_BASE_CHAMFER);
 }
 
 /** * 3D Print Interface Module
@@ -216,9 +216,9 @@ module connectorCore() {
 module print_interface_3d() {
   // Create a tetrahedron by defining 4 vertices
   // Right angle at origin, edges along +X, +Y, +Z axes
-  side_length = BASE_UNIT - TOLERANCE / 2 - BASE_STRENGTH / 2;
+  side_length = BASE_UNIT - KL_TOLERANCE / 2 - BASE_STRENGTH / 2;
   // Position tetrahedron at chamfered corner: from center to outer edge, minus chamfer offset
-  translation = connector_outer_side_length / 2 - BASE_CHAMFER;
+  translation = connector_outer_side_length / 2 - KL_BASE_CHAMFER;
   points = [
     [0, 0, 0],            // Origin (right angle corner)
     [side_length, 0, 0],  // Along X axis
@@ -246,7 +246,7 @@ module print_interface_3d() {
 module print_interface_base() {
   base_height = BASE_UNIT * 3;
   side_length = connector_outer_side_length * 2;
-  chamfer = BASE_CHAMFER * 3;
+  chamfer = KL_BASE_CHAMFER * 3;
 
   // Position the base below the connector core
   //translate([0, 0, -base_height/2 - connector_outer_side_length/2])

@@ -30,15 +30,15 @@ include <constants.scad>
 lockpin_chamfer = PRINTING_LAYER_WIDTH;
 lockpin_width_outer = LOCKPIN_HOLE_SIDE_LENGTH;
 lockpin_width_inner = LOCKPIN_HOLE_SIDE_LENGTH + PRINTING_LAYER_WIDTH * 2;
-lockpin_height = lockpin_width_outer - TOLERANCE;
+lockpin_height = lockpin_width_outer - KL_TOLERANCE;
 lockpin_prismoid_length = (BASE_UNIT - BASE_STRENGTH) / 2;
-lockpin_endpart_length = BASE_STRENGTH + BASE_STRENGTH / 2 + TOLERANCE;
+lockpin_endpart_length = BASE_STRENGTH + BASE_STRENGTH / 2 + KL_TOLERANCE;
 grip_width = lockpin_width_outer + BASE_STRENGTH * 2;
 grip_thickness_inner = PRINTING_LAYER_WIDTH * 2;
 grip_thickness_outer = BASE_STRENGTH / 2;
 grip_distance = BASE_STRENGTH / 2;
 // we add lockpin_chamfer to cover the existing chamfer on the end part
-grip_base_length = grip_thickness_inner + grip_thickness_outer + grip_distance + lockpin_chamfer + TOLERANCE / 2;
+grip_base_length = grip_thickness_inner + grip_thickness_outer + grip_distance + lockpin_chamfer + KL_TOLERANCE / 2;
 
 HR_CORE_LOCKPIN_PRIMARY_COLOR = HR_YELLOW;
 
@@ -106,7 +106,7 @@ module grip(grip_type = LP_GRIP_STANDARD, neck_extension = LP_NECK_EXT_NONE, cha
     grip_outer_dimensions = [grip_type == LP_GRIP_EXTENDED ? grip_width * 1.5 : grip_width, lockpin_height, grip_thickness_outer];
     grip_inner_dimensions = [grip_width, lockpin_height, grip_thickness_inner];
 
-    base_translation = lockpin_prismoid_length + lockpin_endpart_length - lockpin_chamfer - TOLERANCE / 2 + grip_side_extension;
+    base_translation = lockpin_prismoid_length + lockpin_endpart_length - lockpin_chamfer - KL_TOLERANCE / 2 + grip_side_extension;
 
     union() {
       // Base part of the grip
@@ -137,7 +137,7 @@ module grip(grip_type = LP_GRIP_STANDARD, neck_extension = LP_NECK_EXT_NONE, cha
 module neck(neck_extension = LP_NECK_EXT_NONE, grip_type = LP_GRIP_STANDARD, chamfer_enabled = true) {
   lockpin_fillet = lockpin_width_outer / 3;
   neck_dimensions = [lockpin_width_outer, lockpin_height, LP_NECK_EXTENSION_UNIT];
-  neck_z = lockpin_prismoid_length + lockpin_endpart_length - TOLERANCE / 2 + LP_NECK_EXTENSION_UNIT / 2;
+  neck_z = lockpin_prismoid_length + lockpin_endpart_length - KL_TOLERANCE / 2 + LP_NECK_EXTENSION_UNIT / 2;
   has_neck_ext = neck_extension == LP_NECK_EXT_NECK || neck_extension == LP_NECK_EXT_BOTH;
   has_tail_neck = neck_extension == LP_NECK_EXT_TAIL || neck_extension == LP_NECK_EXT_BOTH;
 
@@ -192,7 +192,7 @@ module end_part_half(front = false, has_neck = false, chamfer_enabled = true) {
   lockpin_fillet_front = lockpin_width_outer / 3;
   lockpin_endpart_dimension = [lockpin_width_outer, lockpin_height, lockpin_endpart_length];  // cubic
 
-  translate([0, 0, lockpin_prismoid_length + lockpin_endpart_length / 2 - TOLERANCE / 2])
+  translate([0, 0, lockpin_prismoid_length + lockpin_endpart_length / 2 - KL_TOLERANCE / 2])
     // Since it's not possible to have both chamfer and fillet on the same edges,
     // we use an intersection of two shapes to achieve the desired effect.
     intersection() {

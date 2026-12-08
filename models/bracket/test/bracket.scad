@@ -10,8 +10,8 @@ ROW = 350;
 
 // Dimensions bracket() hands down to the sub-modules, derived rather than spelled out
 // so the direct sub-module calls keep matching bracket() if the core constants move.
-SUB_DEVICE_WIDTH = 90 + TOLERANCE;
-SUB_DEVICE_DEPTH = 99 + TOLERANCE;
+SUB_DEVICE_WIDTH = 90 + KL_TOLERANCE;
+SUB_DEVICE_DEPTH = 99 + KL_TOLERANCE;
 SUB_OUTER_DEPTH = SUB_DEVICE_DEPTH + BASE_STRENGTH * 2;
 
 // Row 1: mount column behavior
@@ -83,7 +83,7 @@ fwd(ROW * 2) right(COL * 4)
 // Row 4: boundaries the assertions guard, each at the value that still passes
 
 fwd(ROW * 3)
-  bracket(device_width = BASE_UNIT * 6 - TOLERANCE, device_depth = 99, device_height = 25.5);
+  bracket(device_width = BASE_UNIT * 6 - KL_TOLERANCE, device_depth = 99, device_height = 25.5);
 
 fwd(ROW * 3) right(COL)
   bracket(device_width = 90, device_depth = 99, device_height = BRACKET_MIN_DEVICE_HEIGHT);

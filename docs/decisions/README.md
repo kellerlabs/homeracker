@@ -6,6 +6,9 @@ Lightweight records capturing the **why** behind architecture, tooling, and work
 
 | Decision | Date | Summary |
 |---|---|---|
+| [fast-library-internals-behind-attachable-interfaces](fast-library-internals-behind-attachable-interfaces.md) | 2026-11-29 | Shared library modules keep attachable interfaces with fast internals; `kl_rounded_stack` hulls stacked rounded rectangles and backs `kl_cuboid` and the gridfinity profiles; extreme model cases stay below 15s |
+| [hold-detachable-bin-labels-on-pins](hold-detachable-bin-labels-on-pins.md) | 2026-11-29 | Detachable bin labels on vertical pins, held by label supports or back top magnet islands; top magnets 0.8mm below the wall top, back only by default |
+| [prefix-constants-with-kl-or-hr](prefix-constants-with-kl-or-hr.md) | 2026-11-28 | New constants carry `HR_` (HomeRacker-specific) or `KL_` (generic KellerLab library) prefixes; renamed constants keep a deprecated alias until the next major version |
 | [space-rackmount-adapter-holes-per-eia-310](space-rackmount-adapter-holes-per-eia-310.md) | 2026-11-22 | Rackmount adapter holes sit 0.344" in from the panel edge (EIA-310 465.1 mm spacing on 19"), and every width scales the 19" geometry; 23" Western Electric and ETSI aren't supported |
 | [print-optimized-kl-cuboid](print-optimized-kl-cuboid.md) | 2026-11-21 | `kl_cuboid` in essentials is the preferred cuboid: roundings on the edges along one axis, chamfers on the faces across it, the axis follows from the edges, a chamfer covers every side joined by roundings |
 | [refresh-lock-files-weekly](refresh-lock-files-weekly.md) | 2026-11-21 | Renovate regenerates the lock files every Saturday, so fixed transitive versions land within the five-day cooldown; weekly updates run on Saturday only |

@@ -57,7 +57,7 @@ module support(units = 3, x_holes = false,
     difference() {
       // Single support block
       color(debug_colors ? HR_YELLOW : HR_CORE_SUPPORT_PRIMARY_COLOR)
-        kl_cuboid(support_dimensions, chamfer = disable_chamfer ? 0 : BASE_CHAMFER, rounding = BASE_STRENGTH);
+        kl_cuboid(support_dimensions, chamfer = disable_chamfer ? 0 : KL_BASE_CHAMFER, rounding = BASE_STRENGTH);
 
       // Create a lock pin hole for each unit of length
       ycopies(spacing = BASE_UNIT, n = units) {

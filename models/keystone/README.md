@@ -17,7 +17,7 @@ Keystone jacks are the universal standard for structured cabling (Ethernet, HDMI
 
 ### Where the dimensions come from
 
-The socket profile is **measured from** Paul Hatcher's CC0 [Parametric Keystone Connector](https://www.printables.com/model/537480-parametric-keystone-connector): that STL printed and fit a perfect range of real jacks (e.g. deleyCON CAT.7), so the distances were measured in the slicer and translated into parametric SCAD. The label dimensions instead derive from HomeRacker core constants (`KS_LABEL_HEIGHT = BASE_UNIT`, `KS_LABEL_STRENGTH = BASE_STRENGTH`, `KS_LABEL_CHAMFER = TOLERANCE * 4`) so labels stay on-system.
+The socket profile is **measured from** Paul Hatcher's CC0 [Parametric Keystone Connector](https://www.printables.com/model/537480-parametric-keystone-connector): that STL printed and fit a perfect range of real jacks (e.g. deleyCON CAT.7), so the distances were measured in the slicer and translated into parametric SCAD. The label dimensions instead derive from HomeRacker core constants (`KS_LABEL_HEIGHT = BASE_UNIT`, `KS_LABEL_STRENGTH = BASE_STRENGTH`, `KS_LABEL_CHAMFER = KL_TOLERANCE * 4`) so labels stay on-system.
 
 ### Out of scope
 

@@ -28,7 +28,7 @@ Open `parts/bracket.scad` in OpenSCAD and use the **Customizer** panel.
 | `debug_colors` | false | bool | Color-code geometry for debugging |
 | `disable_chamfer` | false | bool | Remove chamfers (useful for debugging fit) |
 
-Measure the device itself, not a gap. The standard 0.2mm `TOLERANCE` is added internally.
+Measure the device itself, not a gap. The standard 0.2mm `KL_TOLERANCE` is added internally.
 
 The 50mm ceiling on both strengths is a Customizer slider bound, not a limit of the model. Through the library or a `-D` override they take any value from 2mm up and clamp as described under ⚠️ Limits, which is what the `strength_sides=200` render command below does.
 

@@ -38,7 +38,7 @@ hr_rackmount_end_cover_label_min_size = 3;  // in mm - below this the label spel
  * Closes the top or bottom of a rack between two rackmount adapters: a body across the rack opening
  * with a tongue at each end that slides into an adapter's end cover dock.
  * A neck with the tongue's cross-section joins both tongues through the body.
- * The body keeps TOLERANCE / 2 of clearance toward each dock and toward the rack unit on the inside.
+ * The body keeps KL_TOLERANCE / 2 of clearance toward each dock and toward the rack unit on the inside.
  * Its outer face carries an engraved label: 10" 1U - TOP on the top cover, 10" - BOTTOM on the bottom cover, which fits every height.
  * On narrow racks the label shrinks to fit and spells the position T or B once the full word would get smaller than 3 mm.
  * It's printed upright: its front vertical edges and the tongues' free ends are rounded, its outer face chamfers all around,
@@ -79,7 +79,7 @@ module end_cover(rackwidth, height_units, type = END_COVER_TOP,
   anchor_y = BASE_STRENGTH - box_size.y / 2;
   // the label names the rack width, the top cover also its height (the bottom cover fits every height), and the position;
   // it shrinks to fit the face between the rounded front corners, and spells the position T or B where the full word would get too small
-  label_room = opening - TOLERANCE - 2 * (BASE_STRENGTH + BASE_CHAMFER);
+  label_room = opening - KL_TOLERANCE - 2 * (BASE_STRENGTH + KL_BASE_CHAMFER);
 
   function label(position) = str(rackwidth, "\" ", type == END_COVER_TOP ? str(height_units, "U ") : "", "- ", position);
 
@@ -99,24 +99,24 @@ module end_cover(rackwidth, height_units, type = END_COVER_TOP,
   ];
 
   attachable(size = box_size, anchor = anchor, spin = spin, orient = orient, anchors = anchors) {
-    // the body keeps TOLERANCE / 2 of clearance toward each dock and toward the rack unit on the inside;
+    // the body keeps KL_TOLERANCE / 2 of clearance toward each dock and toward the rack unit on the inside;
     // printed upright: the front vertical edges round, the back ones stay square so the body covers the neck behind them;
     // the outer face chamfers all around, the inner face from its front edge on, plus the back edge
-    up(hook_side.z * TOLERANCE / 4) diff()
+    up(hook_side.z * KL_TOLERANCE / 4) diff()
       color_this(debug_colors ? HR_BLUE : hr_rackmount_end_cover_primary_color)
-        kl_cuboid([box_size.x - TOLERANCE, box_size.y, box_size.z - TOLERANCE / 2],
+        kl_cuboid([box_size.x - KL_TOLERANCE, box_size.y, box_size.z - KL_TOLERANCE / 2],
           rounding = BASE_STRENGTH, rounding_edges = [FRONT + LEFT, FRONT + RIGHT],
-          chamfer = disable_chamfer ? 0 : BASE_CHAMFER, chamfer_edges = [hook_side, FRONT - hook_side, BACK - hook_side]) {
+          chamfer = disable_chamfer ? 0 : KL_BASE_CHAMFER, chamfer_edges = [hook_side, FRONT - hook_side, BACK - hook_side]) {
           // engraved into the outer face, which faces up when printed, so the two covers can't be mixed up
           tag("remove") attach(hook_side)
             color(debug_colors ? HR_WHITE : hr_rackmount_end_cover_primary_color)
               connector_cover_marking(lines = [marking], arrow = false, size = label_size(marking));
-          // the neck joins both tongues, flush with the body's back and BASE_CHAMFER inside its inner face,
+          // the neck joins both tongues, flush with the body's back and KL_BASE_CHAMFER inside its inner face,
           // so no chamfer exposes it; its outer face lines up with the tongues'
           // align(inside = true) defaults its child to the remove tag; keep makes the neck solid inside the engraving's diff()
-          tag("keep") align(-hook_side, BACK, inside = true, overlap = -BASE_CHAMFER, $align_msg = false)
+          tag("keep") align(-hook_side, BACK, inside = true, overlap = -KL_BASE_CHAMFER, $align_msg = false)
             color_this(debug_colors ? HR_CHARCOAL : hr_rackmount_end_cover_primary_color)
-              cuboid([opening, pocket.y, tongue_height - TOLERANCE - BASE_CHAMFER]) {
+              cuboid([opening, pocket.y, tongue_height - KL_TOLERANCE - KL_BASE_CHAMFER]) {
                 // the tongues continue the neck into the docks
                 for (side = [LEFT, RIGHT])
                   align(side, BACK + hook_side)

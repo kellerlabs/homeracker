@@ -56,7 +56,7 @@ HR_SPLIT_KNUCKLE_TYPE_LOCK = 0;
 HR_SPLIT_KNUCKLE_TYPE_MIDDLE = 1;
 
 // gap between neighbouring knuckles (also applied at each height-unit boundary)
-HR_SPLIT_KNUCKLE_GAP = TOLERANCE / 2;
+HR_SPLIT_KNUCKLE_GAP = KL_TOLERANCE / 2;
 
 // per height unit: 2 LOCK knuckles (full BASE_UNIT each) + 2 MIDDLE knuckles sharing the
 // remainder, with a HR_SPLIT_KNUCKLE_GAP between every knuckle and at the unit boundary
@@ -87,7 +87,7 @@ module knuckle(knuckle_type,
     color_this(debug_colors ? HR_BLUE : HR_CORE_SUPPORT_SECONDARY_COLOR)
       // main knuckle body
       diff()
-        cuboid([HR_SPLIT_KNUCKLE_STRENGTH_SLIM, HR_SPLIT_KNUCKLE_STRENGTH_SLIM, attachable_height], chamfer = chamfer_enabled ? BASE_CHAMFER : 0, except = FRONT) {
+        cuboid([HR_SPLIT_KNUCKLE_STRENGTH_SLIM, HR_SPLIT_KNUCKLE_STRENGTH_SLIM, attachable_height], chamfer = chamfer_enabled ? KL_BASE_CHAMFER : 0, except = FRONT) {
           // refill the front panel_depth slab so the vertical-corner chamfers only run
           // knuckle_depth - panel_depth deep: keeps a clean square front face while the rear
           // chamfers (which help neighbouring knuckles nest) stay full length. the slab pokes
@@ -156,7 +156,7 @@ module split_connector(
 
   attachable_width = HR_SPLIT_KNUCKLE_STRENGTH_SLIM;
   attachable_depth = HR_SPLIT_KNUCKLE_STRENGTH_SLIM;
-  attachable_height = units * STD_UNIT_HEIGHT - TOLERANCE / 2;
+  attachable_height = units * STD_UNIT_HEIGHT - KL_TOLERANCE / 2;
 
   attachable(anchor = anchor, spin = spin, orient = orient, size = [attachable_width, attachable_depth, attachable_height]) {
     down(attachable_height / 2 - get_knuckle_height(HR_SPLIT_KNUCKLE_TYPE_LOCK) / 2)
@@ -235,7 +235,7 @@ module split_lockpin(units = 1,
 
   assert(is_int(units) && units >= 1, "units must be a positive integer");
 
-  total_height = units * STD_UNIT_HEIGHT - TOLERANCE / 2;
+  total_height = units * STD_UNIT_HEIGHT - KL_TOLERANCE / 2;
   // grip waist aligns with the bottom LOCK knuckle centre (BASE_UNIT/2 above the pin's bottom)
   grip_center_z = -total_height / 2 + BASE_UNIT / 2;
   // shaft spans from the grip's top out to the far (top) end of the pin

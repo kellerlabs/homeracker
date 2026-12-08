@@ -56,8 +56,8 @@ if (part == "assembly") {
 } else {
   // both end covers inner face down, the top cover in front, the bottom cover flipped behind it
   cover_depth = get_connector_cover_depth();
-  // the covers' inner face sits TOLERANCE / 2 inside their attachment box
-  down(TOLERANCE / 2) ydistribute(spacing = plate_gap, sizes = [cover_depth, cover_depth]) {
+  // the covers' inner face sits KL_TOLERANCE / 2 inside their attachment box
+  down(KL_TOLERANCE / 2) ydistribute(spacing = plate_gap, sizes = [cover_depth, cover_depth]) {
     cover(END_COVER_TOP, anchor = BOTTOM)
       if (debug_anchors) show_anchors();
     cover(END_COVER_BOTTOM, anchor = TOP, orient = DOWN)
