@@ -83,12 +83,6 @@ right(COL * 16)
 right(COL * 18)
   bin(2, 1, 3, label = "detachable", debug_colors = true);
 
-// Label pin holes resized for a filament that prints loose fits, and for one that prints tight fits
-right(COL * 20)
-  bin(2, 1, 3, label = "detachable", label_hole_adjust = -0.1);
-right(COL * 21)
-  bin(2, 1, 3, label = "detachable", top_magnets = "back", label_hole_adjust = 0.3);
-
 // Lowest bin with label supports, the slopes and pin holes end at the floor
 right(COL * 19)
   bin(1, 1, 2, label = "detachable", wall_thickness = 0.95);

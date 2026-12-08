@@ -47,10 +47,12 @@ KL_GRIDFINITY_LABEL_TEXT_COLOR = HR_WHITE;
   @param units Number of grid units the plate spans
   @param text Optional text, inlaid flush into the face; longer text gets cut off at the face chamfer
   @param magnets Fits a bin with back top magnets
+  @param pin_adjust Change of the pins' width, positive when the label sits loose, negative when it doesn't fit
   @param debug_colors Colors the plate yellow and the pins red
 */
-module label_plate(units = 1, text = "", magnets = false, debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
+module label_plate(units = 1, text = "", magnets = false, pin_adjust = 0, debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
   assert(is_int(units) && units >= 1, "units must be an integer of at least 1");
+  assert(pin_adjust < KL_GRIDFINITY_LABEL_PIN_CLEARANCE * 2, "pin_adjust must keep the pins smaller than their holes");
   _half = KL_GRIDFINITY_ISLAND_SIZE / 2;
   _clearance = KL_GRIDFINITY_LABEL_NOTCH_CLEARANCE;
   _notch = _half + _clearance;
@@ -64,6 +66,7 @@ module label_plate(units = 1, text = "", magnets = false, debug_colors = false, 
   _bottom = _top - _thickness;
   _island_y = _depth / 2 - _back - _half;
   _pin = KL_GRIDFINITY_LABEL_PIN_SIZE;
+  _pin_size = _pin + pin_adjust;
   _islands = [for (k = [0:units * 2 - 1])(floor(k / 2) - (units - 1) / 2) * GRIDFINITY_BASE_UNIT + (k % 2 - 0.5) * KL_GRIDFINITY_MAGNET_HOLE_SPACING];
   // [first, last] magnet x of each island under the plate, the magnets on either side of a unit boundary share one island
   _segments = concat([[_islands[0], _islands[0]]], [for (j = [1:1:units - 1])[_islands[j * 2 - 1], _islands[j * 2]]], [[last(_islands), last(_islands)]]);
@@ -84,7 +87,7 @@ module label_plate(units = 1, text = "", magnets = false, debug_colors = false, 
             linear_extrude(_thickness + HR_EPSILON * 2) mask2d_roundover(KL_GRIDFINITY_LABEL_PIN_ROUNDING);
         for (k = [0:units - 1], side = [-1, 1])
           let(_unit_end = (k - (units - 1) / 2) * GRIDFINITY_BASE_UNIT + side * label_plate_width(1) / 2)
-            color(_pin_color) label_pin([_unit_end - (side + 1) / 2 * _pin, _depth / 2 - _pin, _bottom]);
+            color(_pin_color) label_pin([_unit_end - (side + 1) / 2 * _pin, _depth / 2 - _pin, _bottom], _pin_size);
       } else for (k = idx(_segments))
         let(
           _segment = _segments[k], _left = k > 0, _right = k < len(_segments) - 1,
@@ -104,7 +107,7 @@ module label_plate(units = 1, text = "", magnets = false, debug_colors = false, 
             tag("remove") move([corner[0].x, corner[0].y, _bottom - HR_EPSILON]) zrot(atan2(corner[1].y, corner[1].x) - 45)
               linear_extrude(_thickness + HR_EPSILON * 2) mask2d_roundover(KL_GRIDFINITY_ISLAND_ROUNDING);
           for (x = [if (_left) _segment[0] - _half - KL_GRIDFINITY_LABEL_PIN_ISLAND_GAP - _pin, if (_right) _segment[1] + _half + KL_GRIDFINITY_LABEL_PIN_ISLAND_GAP])
-            color(_pin_color) label_pin([x, _depth / 2 - _pin, _bottom]);
+            color(_pin_color) label_pin([x, _depth / 2 - _pin, _bottom], _pin_size);
         }
       if (text != "") {
         force_tag("remove") up(_top - KL_GRIDFINITY_LABEL_TEXT_DEPTH) linear_extrude(KL_GRIDFINITY_LABEL_TEXT_DEPTH + HR_EPSILON) label_text_2d(text, _width - KL_BASE_CHAMFER * 2, _text_y);
@@ -116,13 +119,14 @@ module label_plate(units = 1, text = "", magnets = false, debug_colors = false, 
 }
 
 /** Label Pin
-  A square pin with rounded vertical edges and a chamfered tip.
-  @param position [x, y] of its left front corner and z of its top, on the plate's underside
+  A square pin with rounded vertical edges and a chamfered tip, centred on the nominal pin.
+  @param position [x, y] of the nominal pin's left front corner and z of its top, on the plate's underside
+  @param size Width of the pin
 */
-module label_pin(position) {
-  _size = KL_GRIDFINITY_LABEL_PIN_SIZE;
-  _chamfer = KL_GRIDFINITY_ISLAND_CHAMFER;
-  _level = function (z, inset) kl_rounded_level([position.x + inset, position.y + inset], [position.x + _size - inset, position.y + _size - inset], z, KL_GRIDFINITY_LABEL_PIN_ROUNDING - inset);
+module label_pin(position, size = KL_GRIDFINITY_LABEL_PIN_SIZE) {
+  _offset = (KL_GRIDFINITY_LABEL_PIN_SIZE - size) / 2;
+  _chamfer = KL_GRIDFINITY_LABEL_PIN_CHAMFER;
+  _level = function (z, inset) kl_rounded_level([position.x + _offset + inset, position.y + _offset + inset], [position.x + _offset + size - inset, position.y + _offset + size - inset], z, KL_GRIDFINITY_LABEL_PIN_ROUNDING - inset);
 
   kl_rounded_stack([_level(position.z + HR_EPSILON, 0), _level(position.z - KL_GRIDFINITY_LABEL_PIN_HEIGHT + _chamfer, 0), _level(position.z - KL_GRIDFINITY_LABEL_PIN_HEIGHT, _chamfer)]);
 }

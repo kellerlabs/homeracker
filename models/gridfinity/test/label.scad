@@ -33,3 +33,10 @@ back(COL)
 back(COL)
   right(COL * 2)
     label_plate(3, "Magnets", magnets = true, debug_colors = true);
+
+// Pins widened for a filament that prints loose fits, and narrowed for one that prints tight fits
+back(COL * 2)
+  label_plate(2, "Wider pins", pin_adjust = 0.15, debug_colors = true);
+back(COL * 2)
+  right(COL)
+    label_plate(2, "Narrower pins", magnets = true, pin_adjust = -0.3, debug_colors = true);

@@ -26,8 +26,8 @@ scoop_radius = 14;  // [7:1:21]
 label = "detachable";  // [none, fixed, detachable]
 // label width in grid units, limited to grid_x, so the maximum fills the bin width
 label_units = 10;  // [1:1:10]
-// change of the label pin holes' size, print part = label_fit_test first: -0.1 when the label sits loose, +0.1 when it doesn't fit
-label_hole_adjust = 0;  // [-0.3:0.05:0.3]
+// change of the label pins' width, print part = label_fit_test first: +0.05 when the label sits loose, -0.05 when it doesn't fit
+label_pin_adjust = 0;  // [-0.3:0.05:0.15]
 // optional text inlaid into the label face, the slicer offers more fonts and options
 label_text = "";
 
@@ -66,7 +66,7 @@ assert(part != "label_fit_test" || _label_seats, "label_fit_test needs a detacha
 module bin_part(anchor = CENTER) {
   bin(
     grid_x, grid_y, grid_z, wall_thickness = wall_thickness, stacking_lip = stacking_lip, magnet_holes = magnet_holes, scoop = scoop, scoop_radius = scoop_radius,
-    label = label, label_hole_adjust = label_hole_adjust, top_magnets = top_magnets, enforce_on_scoop = enforce_on_scoop, debug_colors = debug_colors, anchor = anchor
+    label = label, top_magnets = top_magnets, enforce_on_scoop = enforce_on_scoop, debug_colors = debug_colors, anchor = anchor
   ) children();
 }
 
@@ -75,15 +75,15 @@ if (part == "label_fit_test") {
   up(KL_GRIDFINITY_LABEL_THICKNESS + fit_test_height) intersect() bin_part(anchor = "label_0")
     tag("intersect") position("label_0") back(KL_GRIDFINITY_STACKING_LIP_DEPTH + KL_TOLERANCE + HR_EPSILON) down(KL_GRIDFINITY_LABEL_THICKNESS + fit_test_height)
       cuboid([bin_outline(grid_x, 1).x * 2, fit_test_depth, KL_GRIDFINITY_LABEL_THICKNESS + fit_test_height + KL_TOLERANCE + KL_GRIDFINITY_STACKING_CLEARANCE], anchor = BACK + BOTTOM);
-  fwd(fit_test_depth + plate_gap) label_plate(_label_units, label_text, _label_magnets, debug_colors = debug_colors, orient = DOWN, anchor = TOP + BACK);
+  fwd(fit_test_depth + plate_gap) label_plate(_label_units, label_text, _label_magnets, label_pin_adjust, debug_colors = debug_colors, orient = DOWN, anchor = TOP + BACK);
 } else
   bin_part() {
     if (debug_anchors) show_anchors();
     if (_label_seats) {
       if (part == "assembly")
-        position("label_0") label_plate(_label_units, label_text, _label_magnets, debug_colors = debug_colors, anchor = "seat");
+        position("label_0") label_plate(_label_units, label_text, _label_magnets, label_pin_adjust, debug_colors = debug_colors, anchor = "seat");
       else
         position(FRONT + BOTTOM) fwd(plate_gap)
-          label_plate(_label_units, label_text, _label_magnets, debug_colors = debug_colors, orient = DOWN, anchor = TOP + BACK);
+          label_plate(_label_units, label_text, _label_magnets, label_pin_adjust, debug_colors = debug_colors, orient = DOWN, anchor = TOP + BACK);
     }
   }
