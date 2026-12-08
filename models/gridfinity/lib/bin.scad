@@ -70,6 +70,7 @@ KL_GRIDFINITY_LABEL_LEDGE_OVERLAP = 2;                                          
 KL_GRIDFINITY_LABEL_SEAT_DEPTH = KL_GRIDFINITY_LABEL_THICKNESS + KL_TOLERANCE;                                            // island top to the label's underside
 KL_GRIDFINITY_LABEL_SHELF_DEPTH = KL_GRIDFINITY_STACKING_LIP_DEPTH + KL_GRIDFINITY_LABEL_DEPTH + KL_TOLERANCE;            // from the bin outline
 KL_GRIDFINITY_LABEL_SHELF_THICKNESS = 1.2;
+KL_GRIDFINITY_TOP_MIN_HEIGHT = KL_GRIDFINITY_STACKING_CLEARANCE + KL_GRIDFINITY_LABEL_SEAT_DEPTH + KL_GRIDFINITY_LABEL_PIN_HEIGHT;  // wall top to the floor, fits seated label pins
 KL_GRIDFINITY_TOP_MAGNETS = ["none", "back", "perimeter"];
 KL_GRIDFINITY_LABELS = ["none", "fixed", "detachable"];
 
@@ -78,10 +79,16 @@ KL_GRIDFINITY_LABELS = ["none", "fixed", "detachable"];
 */
 function bin_outline(units_x = 1, units_y = 1) = [GRIDFINITY_BASE_UNIT * units_x - BINBASE_SUBTRACTOR, GRIDFINITY_BASE_UNIT * units_y - BINBASE_SUBTRACTOR];
 
-/** Bin Has Label Seats
-  True when bin() with these switches takes a label_plate(): detachable labels, or fixed labels turned detachable by top magnets. Both need units_z >= 2.
+/** Bin Top Fits
+  True when a bin is tall enough for top magnets and labels: KL_GRIDFINITY_TOP_MIN_HEIGHT from the wall top to the floor, units_z >= 2 with the default floor.
 */
-function bin_has_label_seats(units_z, label = "none", top_magnets = "none") = units_z >= 2 && (label == "detachable" || (label == "fixed" && top_magnets != "none"));
+function bin_top_fits(units_z, floor_thickness = KL_GRIDFINITY_BIN_FLOOR_THICKNESS) = units_z * KL_GRIDFINITY_HEIGHT_UNIT - BB_HEIGHT - floor_thickness >= KL_GRIDFINITY_TOP_MIN_HEIGHT;
+
+/** Bin Has Label Seats
+  True when bin() with these switches takes a label_plate(): detachable labels, or fixed labels turned detachable by top magnets. Both need bin_top_fits().
+*/
+function bin_has_label_seats(units_z, label = "none", top_magnets = "none", floor_thickness = KL_GRIDFINITY_BIN_FLOOR_THICKNESS) =
+  bin_top_fits(units_z, floor_thickness) && (label == "detachable" || (label == "fixed" && top_magnets != "none"));
 
 /** Label Plate Width
   Width of a label plate spanning the given grid units, clear of the stacking lip on both sides.
@@ -194,7 +201,7 @@ function top_magnet_island_level(walls, extents, z, rounding) =
 /** Top Magnet Island
   Magnet pockets in one island on a 45 degree cone.
   An island with label holes stands on a base that slopes 45 degrees down to the back wall. Its top takes the label's underside, a vertical hole at the back beside each side of the island away from a wall takes a label pin and runs through the slope, so a broken pin pushes out from below.
-  An island across a unit boundary carries a knob between its magnets, the baseplate ridge profile up to the stacking lip height.
+  With knobs, an island across a unit boundary carries a knob between its magnets, the baseplate ridge profile up to the stacking lip height.
   Vertical edges away from the walls are rounded.
   Origin at the island's top centre.
   @param walls [left, right, front, back] flags of the walls next to the island
@@ -202,8 +209,9 @@ function top_magnet_island_level(walls, extents, z, rounding) =
   @param height Height from the wall top down to the floor, the cone and the base end there
   @param span [x, y] distance between the two magnets of an island across a unit boundary, [0, 0] for one magnet
   @param label_holes Adds the base with the label pin holes, for islands along the back wall
+  @param knobs Adds the knob on an island across a unit boundary, for bins with a stacking lip
 */
-module top_magnet_island(walls, wall_distance, height, span = [0, 0], label_holes = true) {
+module top_magnet_island(walls, wall_distance, height, span = [0, 0], label_holes = true, knobs = true) {
   _half = KL_GRIDFINITY_ISLAND_SIZE / 2;
   _chamfer = KL_GRIDFINITY_ISLAND_CHAMFER;
   _rounding = KL_GRIDFINITY_ISLAND_ROUNDING;
@@ -224,7 +232,7 @@ module top_magnet_island(walls, wall_distance, height, span = [0, 0], label_hole
     for (pocket = span == [0, 0] ? [[0, 0]] : [-span / 2, span / 2])
       tag("remove") move(pocket) up(HR_EPSILON) cyl(d = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER, h = KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH + HR_EPSILON, anchor = TOP);
   }
-  if (span != [0, 0]) top_magnet_island_knob(walls, span, _core - _open * _chamfer);
+  if (knobs && span != [0, 0]) top_magnet_island_knob(walls, span, _core - _open * _chamfer);
   if (label_holes) {
     _seat = KL_GRIDFINITY_LABEL_SEAT_DEPTH;
     _hole = KL_GRIDFINITY_LABEL_PIN_HOLE;
@@ -300,14 +308,15 @@ module top_magnet_island_knob(walls, span, top) {
   @param front Islands along the front wall
   @param sides Islands along the left and right walls
   @param label_holes Back islands carry label pin holes
+  @param knobs Islands across unit boundaries carry knobs, for bins with a stacking lip
 */
 module top_magnet_islands(units_x = 1, units_y = 1, height = KL_GRIDFINITY_HEIGHT_UNIT, wall_thickness = KL_GRIDFINITY_BIN_WALL_THICKNESS,
-  back = true, front = false, sides = false, label_holes = true, anchor = CENTER, spin = 0, orient = UP) {
+  back = true, front = false, sides = false, label_holes = true, knobs = true, anchor = CENTER, spin = 0, orient = UP) {
   _outline = bin_outline(units_x, units_y);
   attachable(anchor, spin, orient, size = [_outline.x - wall_thickness * 2, _outline.y - wall_thickness * 2, height]) {
     for (island = top_magnet_islands_layout(units_x, units_y, back, front, sides))
       move([island[0].x, island[0].y, height / 2 - KL_GRIDFINITY_STACKING_CLEARANCE])
-        top_magnet_island(island[1], KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET - wall_thickness, height - KL_GRIDFINITY_STACKING_CLEARANCE, island[2], island[3] && label_holes);
+        top_magnet_island(island[1], KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET - wall_thickness, height - KL_GRIDFINITY_STACKING_CLEARANCE, island[2], island[3] && label_holes, knobs);
     children();
   }
 }
@@ -418,7 +427,7 @@ module label_supports(units_x = 1, height = KL_GRIDFINITY_HEIGHT_UNIT, wall_thic
   @param enforce_on_scoop Keeps the front top magnets with a scoop
   @param debug_colors Colors bin base and floor green, wall blue, stacking lip red, scoop white and shelf, supports or islands charcoal
   With detachable labels, named anchors "label_0" to "label_<units_x - 1>" mark each unit's label seat for label_plate(anchor = "seat").
-  Top magnets and the label shelf need units_z >= 2, lower bins skip them with a warning.
+  Top magnets and labels need bin_top_fits(), lower bins skip them with a warning. Knobs come with the stacking lip.
 */
 module bin(units_x = 1, units_y = 1, units_z = 3,
   wall_thickness = KL_GRIDFINITY_BIN_WALL_THICKNESS, floor_thickness = KL_GRIDFINITY_BIN_FLOOR_THICKNESS,
@@ -441,11 +450,11 @@ module bin(units_x = 1, units_y = 1, units_z = 3,
     echo(str("WARNING: scoop_radius ", scoop_radius, "mm exceeds the inside height, limited to ", _scoop_radius, "mm"));
   _scoop_color = debug_colors ? HR_WHITE : KL_GRIDFINITY_BIN_PRIMARY_COLOR;
   _top_color = debug_colors ? HR_CHARCOAL : KL_GRIDFINITY_BIN_PRIMARY_COLOR;
-  _top_fits = units_z >= 2;
+  _top_fits = bin_top_fits(units_z, floor_thickness);
   if (!_top_fits && (label != "none" || top_magnets != "none"))
-    echo("WARNING: top magnets and label shelves need units_z >= 2, skipped");
+    echo(str("WARNING: top magnets and label shelves need ", KL_GRIDFINITY_TOP_MIN_HEIGHT, "mm from the wall top to the floor, skipped"));
   _back_islands = _top_fits && top_magnets != "none";
-  _label_seats = bin_has_label_seats(units_z, label, top_magnets);
+  _label_seats = bin_has_label_seats(units_z, label, top_magnets, floor_thickness);
   _perimeter = _top_fits && top_magnets == "perimeter";
   _front_islands = _perimeter && (!scoop || enforce_on_scoop);
   _plain_shelf = _top_fits && label == "fixed" && !_label_seats;
@@ -470,7 +479,7 @@ module bin(units_x = 1, units_y = 1, units_z = 3,
             position("inside_front_bottom") color_this(_scoop_color) fillet(l = _inside.x + HR_EPSILON * 2, r = _scoop_radius, orient = RIGHT, spin = 90);
           if (_back_islands)
             attach("inside_bottom", BOTTOM) color_this(_top_color)
-              top_magnet_islands(units_x, units_y, _wall_height, wall_thickness, back = true, front = _front_islands, sides = _perimeter, label_holes = _label_seats);
+              top_magnet_islands(units_x, units_y, _wall_height, wall_thickness, back = true, front = _front_islands, sides = _perimeter, label_holes = _label_seats, knobs = stacking_lip);
           if (_label_seats)
             attach("inside_back", BACK, overlap = HR_EPSILON) color_this(_top_color) label_supports(units_x, _wall_height, wall_thickness, magnets = _back_islands);
           if (_plain_shelf)

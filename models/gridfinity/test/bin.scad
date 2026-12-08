@@ -91,6 +91,14 @@ right(COL * 19)
 right(COL * 17)
   bin(1, 1, 1, label = "fixed", top_magnets = "back");
 
+// 2u bin with a thick floor skips the label, the seated pins wouldn't clear the floor
+right(COL * 20)
+  bin(1, 1, 2, floor_thickness = 3, label = "detachable");
+
+// Flat rim with top magnets: islands without knobs
+right(COL * 21)
+  bin(2, 1, 3, stacking_lip = false, top_magnets = "back");
+
 // Detachable labels seated: a 2u label with text and a 1u label
 back(COL)
   right(COL * 2)

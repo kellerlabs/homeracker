@@ -105,6 +105,8 @@ module kl_cuboid(size, rounding = 0, rounding_edges, chamfer = 0, chamfer_edges,
     );
   _bottom_insets = [for (side = kl_cuboid_chamfered_sides(BOTTOM, _rounding_edges, _axis_chamfer_edges)) side ? chamfer : 0];
   _top_insets = [for (side = kl_cuboid_chamfered_sides(TOP, _rounding_edges, _axis_chamfer_edges)) side ? chamfer : 0];
+  for (insets = [_bottom_insets, _top_insets])
+    assert(insets[1] + insets[3] <= _axis_size.x && insets[0] + insets[2] <= _axis_size.y, "kl_cuboid: chamfer must fit the cross-section");
   _bottom_chamfered = chamfer > 0 && max(_bottom_insets) > 0;
   _top_chamfered = chamfer > 0 && max(_top_insets) > 0;
   _half = _axis_size.z / 2;

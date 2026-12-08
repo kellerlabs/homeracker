@@ -124,6 +124,7 @@ KL_GRIDFINITY_LABEL_LEDGE_OVERLAP = 2;
 KL_GRIDFINITY_LABEL_SEAT_DEPTH = KL_GRIDFINITY_LABEL_THICKNESS + KL_TOLERANCE;
 KL_GRIDFINITY_LABEL_SHELF_DEPTH = KL_GRIDFINITY_STACKING_LIP_DEPTH + KL_GRIDFINITY_LABEL_DEPTH + KL_TOLERANCE;
 KL_GRIDFINITY_LABEL_SHELF_THICKNESS = 1.2;
+KL_GRIDFINITY_TOP_MIN_HEIGHT = KL_GRIDFINITY_STACKING_CLEARANCE + KL_GRIDFINITY_LABEL_SEAT_DEPTH + KL_GRIDFINITY_LABEL_PIN_HEIGHT;
 KL_GRIDFINITY_TOP_MAGNETS = ["none", "back", "perimeter"];
 KL_GRIDFINITY_LABELS = ["none", "fixed", "detachable"];
 // --- from label.scad ---
@@ -206,6 +207,8 @@ module kl_cuboid(size, rounding = 0, rounding_edges, chamfer = 0, chamfer_edges,
     );
   _bottom_insets = [for (side = kl_cuboid_chamfered_sides(BOTTOM, _rounding_edges, _axis_chamfer_edges)) side ? chamfer : 0];
   _top_insets = [for (side = kl_cuboid_chamfered_sides(TOP, _rounding_edges, _axis_chamfer_edges)) side ? chamfer : 0];
+  for (insets = [_bottom_insets, _top_insets])
+    assert(insets[1] + insets[3] <= _axis_size.x && insets[0] + insets[2] <= _axis_size.y, "kl_cuboid: chamfer must fit the cross-section");
   _bottom_chamfered = chamfer > 0 && max(_bottom_insets) > 0;
   _top_chamfered = chamfer > 0 && max(_top_insets) > 0;
   _half = _axis_size.z / 2;
@@ -321,7 +324,9 @@ module baseplate_cutout(magnet_holes = false, magnet_pushout_holes = false, unit
   }
 }
 function bin_outline(units_x = 1, units_y = 1) = [GRIDFINITY_BASE_UNIT * units_x - BINBASE_SUBTRACTOR, GRIDFINITY_BASE_UNIT * units_y - BINBASE_SUBTRACTOR];
-function bin_has_label_seats(units_z, label = "none", top_magnets = "none") = units_z >= 2 && (label == "detachable" || (label == "fixed" && top_magnets != "none"));
+function bin_top_fits(units_z, floor_thickness = KL_GRIDFINITY_BIN_FLOOR_THICKNESS) = units_z * KL_GRIDFINITY_HEIGHT_UNIT - BB_HEIGHT - floor_thickness >= KL_GRIDFINITY_TOP_MIN_HEIGHT;
+function bin_has_label_seats(units_z, label = "none", top_magnets = "none", floor_thickness = KL_GRIDFINITY_BIN_FLOOR_THICKNESS) =
+  bin_top_fits(units_z, floor_thickness) && (label == "detachable" || (label == "fixed" && top_magnets != "none"));
 function label_plate_width(units = 1) = units * GRIDFINITY_BASE_UNIT - KL_GRIDFINITY_LABEL_END_GAP * 2;
 function stacking_lip_support_height(wall_thickness = KL_GRIDFINITY_BIN_WALL_THICKNESS) = KL_GRIDFINITY_STACKING_LIP_DEPTH - wall_thickness;
 function bin_inside_anchors(size, center = [0, 0, 0]) = [
@@ -378,7 +383,7 @@ function top_magnet_island_level(walls, extents, z, rounding) =
 
     [for (corner = [[1, 3], [0, 3], [0, 2], [1, 2]]) walls[corner[0]] || walls[corner[1]] ? 0 : rounding]
   );
-module top_magnet_island(walls, wall_distance, height, span = [0, 0], label_holes = true) {
+module top_magnet_island(walls, wall_distance, height, span = [0, 0], label_holes = true, knobs = true) {
   _half = KL_GRIDFINITY_ISLAND_SIZE / 2;
   _chamfer = KL_GRIDFINITY_ISLAND_CHAMFER;
   _rounding = KL_GRIDFINITY_ISLAND_ROUNDING;
@@ -398,7 +403,7 @@ module top_magnet_island(walls, wall_distance, height, span = [0, 0], label_hole
     for (pocket = span == [0, 0] ? [[0, 0]] : [-span / 2, span / 2])
       tag("remove") move(pocket) up(HR_EPSILON) cyl(d = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER, h = KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH + HR_EPSILON, anchor = TOP);
   }
-  if (span != [0, 0]) top_magnet_island_knob(walls, span, _core - _open * _chamfer);
+  if (knobs && span != [0, 0]) top_magnet_island_knob(walls, span, _core - _open * _chamfer);
   if (label_holes) {
     _seat = KL_GRIDFINITY_LABEL_SEAT_DEPTH;
     _hole = KL_GRIDFINITY_LABEL_PIN_HOLE;
@@ -452,12 +457,12 @@ module top_magnet_island_knob(walls, span, top) {
   }
 }
 module top_magnet_islands(units_x = 1, units_y = 1, height = KL_GRIDFINITY_HEIGHT_UNIT, wall_thickness = KL_GRIDFINITY_BIN_WALL_THICKNESS,
-  back = true, front = false, sides = false, label_holes = true, anchor = CENTER, spin = 0, orient = UP) {
+  back = true, front = false, sides = false, label_holes = true, knobs = true, anchor = CENTER, spin = 0, orient = UP) {
   _outline = bin_outline(units_x, units_y);
   attachable(anchor, spin, orient, size = [_outline.x - wall_thickness * 2, _outline.y - wall_thickness * 2, height]) {
     for (island = top_magnet_islands_layout(units_x, units_y, back, front, sides))
       move([island[0].x, island[0].y, height / 2 - KL_GRIDFINITY_STACKING_CLEARANCE])
-        top_magnet_island(island[1], KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET - wall_thickness, height - KL_GRIDFINITY_STACKING_CLEARANCE, island[2], island[3] && label_holes);
+        top_magnet_island(island[1], KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET - wall_thickness, height - KL_GRIDFINITY_STACKING_CLEARANCE, island[2], island[3] && label_holes, knobs);
     children();
   }
 }
@@ -550,11 +555,11 @@ module bin(units_x = 1, units_y = 1, units_z = 3,
     echo(str("WARNING: scoop_radius ", scoop_radius, "mm exceeds the inside height, limited to ", _scoop_radius, "mm"));
   _scoop_color = debug_colors ? HR_WHITE : KL_GRIDFINITY_BIN_PRIMARY_COLOR;
   _top_color = debug_colors ? HR_CHARCOAL : KL_GRIDFINITY_BIN_PRIMARY_COLOR;
-  _top_fits = units_z >= 2;
+  _top_fits = bin_top_fits(units_z, floor_thickness);
   if (!_top_fits && (label != "none" || top_magnets != "none"))
-    echo("WARNING: top magnets and label shelves need units_z >= 2, skipped");
+    echo(str("WARNING: top magnets and label shelves need ", KL_GRIDFINITY_TOP_MIN_HEIGHT, "mm from the wall top to the floor, skipped"));
   _back_islands = _top_fits && top_magnets != "none";
-  _label_seats = bin_has_label_seats(units_z, label, top_magnets);
+  _label_seats = bin_has_label_seats(units_z, label, top_magnets, floor_thickness);
   _perimeter = _top_fits && top_magnets == "perimeter";
   _front_islands = _perimeter && (!scoop || enforce_on_scoop);
   _plain_shelf = _top_fits && label == "fixed" && !_label_seats;
@@ -579,7 +584,7 @@ module bin(units_x = 1, units_y = 1, units_z = 3,
             position("inside_front_bottom") color_this(_scoop_color) fillet(l = _inside.x + HR_EPSILON * 2, r = _scoop_radius, orient = RIGHT, spin = 90);
           if (_back_islands)
             attach("inside_bottom", BOTTOM) color_this(_top_color)
-              top_magnet_islands(units_x, units_y, _wall_height, wall_thickness, back = true, front = _front_islands, sides = _perimeter, label_holes = _label_seats);
+              top_magnet_islands(units_x, units_y, _wall_height, wall_thickness, back = true, front = _front_islands, sides = _perimeter, label_holes = _label_seats, knobs = stacking_lip);
           if (_label_seats)
             attach("inside_back", BACK, overlap = HR_EPSILON) color_this(_top_color) label_supports(units_x, _wall_height, wall_thickness, magnets = _back_islands);
           if (_plain_shelf)

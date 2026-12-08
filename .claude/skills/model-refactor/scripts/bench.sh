@@ -12,6 +12,7 @@ repo="$(git rev-parse --show-toplevel)"
 openscad="${repo}/bin/openscad/openscad"
 if [[ -x "${openscad}.com" ]]; then openscad="${openscad}.com"; fi
 readonly openscad
+export OPENSCADPATH="${repo}/bin/openscad/libraries"
 out="$(dirname "${table}")"
 readonly out
 
