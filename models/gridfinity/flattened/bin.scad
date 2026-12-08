@@ -591,19 +591,23 @@ module bin(units_x = 1, units_y = 1, units_z = 3,
           if (stacking_lip)
             attach(TOP, BOTTOM, overlap = stacking_lip_support_height(wall_thickness)) color_this(debug_colors ? HR_RED : KL_GRIDFINITY_BIN_PRIMARY_COLOR) stacking_lip(units_x, units_y, wall_thickness);
 
-          if (scoop && stacking_lip)
-            attach("inside_front", FRONT, overlap = HR_EPSILON) color_this(_scoop_color)
-              cuboid([_inside.x + HR_EPSILON * 2, KL_GRIDFINITY_STACKING_LIP_DEPTH - wall_thickness + HR_EPSILON, _wall_height])
-                position(BOTTOM + BACK) color_this(_scoop_color) fillet(l = _inside.x + HR_EPSILON * 2, r = _scoop_radius, orient = RIGHT, spin = 90);
-          if (scoop && !stacking_lip)
-            position("inside_front_bottom") color_this(_scoop_color) fillet(l = _inside.x + HR_EPSILON * 2, r = _scoop_radius, orient = RIGHT, spin = 90);
-          if (_back_islands)
-            attach("inside_bottom", BOTTOM) color_this(_top_color)
-              top_magnet_islands(units_x, units_y, _wall_height, wall_thickness, back = true, front = _front_islands, sides = _perimeter, label_holes = _label_seats, knobs = stacking_lip);
-          if (_label_seats)
-            attach("inside_back", BACK, overlap = HR_EPSILON) color_this(_top_color) label_supports(units_x, _wall_height, wall_thickness, magnets = _back_islands);
-          if (_plain_shelf)
-            attach("inside_back", BACK, overlap = HR_EPSILON) color_this(_top_color) label_shelf(units_x, _wall_height, wall_thickness);
+          tag_scope() diff() {
+            tag("remove") color(_top_color) rect_tube(size = _outline + [2, 2], isize = _outline, irounding = BB_TOP_PART_ROUNDING, h = _wall_height + HR_EPSILON * 2, anchor = CENTER);
+
+            if (scoop && stacking_lip)
+              attach("inside_front", FRONT, overlap = HR_EPSILON) color_this(_scoop_color)
+                cuboid([_inside.x + HR_EPSILON * 2, KL_GRIDFINITY_STACKING_LIP_DEPTH - wall_thickness + HR_EPSILON, _wall_height])
+                  position(BOTTOM + BACK) color_this(_scoop_color) fillet(l = _inside.x + HR_EPSILON * 2, r = _scoop_radius, orient = RIGHT, spin = 90);
+            if (scoop && !stacking_lip)
+              position("inside_front_bottom") color_this(_scoop_color) fillet(l = _inside.x + HR_EPSILON * 2, r = _scoop_radius, orient = RIGHT, spin = 90);
+            if (_back_islands)
+              attach("inside_bottom", BOTTOM) color_this(_top_color)
+                top_magnet_islands(units_x, units_y, _wall_height, wall_thickness, back = true, front = _front_islands, sides = _perimeter, label_holes = _label_seats, knobs = stacking_lip);
+            if (_label_seats)
+              attach("inside_back", BACK, overlap = HR_EPSILON) color_this(_top_color) label_supports(units_x, _wall_height, wall_thickness, magnets = _back_islands);
+            if (_plain_shelf)
+              attach("inside_back", BACK, overlap = HR_EPSILON) color_this(_top_color) label_shelf(units_x, _wall_height, wall_thickness);
+          }
         }
     children();
   }
@@ -630,10 +634,12 @@ module label_plate(units = 1, text = "", magnets = false, pin_adjust = 0, debug_
   _segments = concat([[_islands[0], _islands[0]]], [for (j = [1:1:units - 1])[_islands[j * 2 - 1], _islands[j * 2]]], [[last(_islands), last(_islands)]]);
   _text_y = -_depth / 2 + KL_GRIDFINITY_LABEL_DEPTH / 2;
   _seat = named_anchor("seat", [-(units - 1) / 2 * GRIDFINITY_BASE_UNIT, _depth / 2, _top], UP);
+  _plate_color = debug_colors ? HR_YELLOW : KL_GRIDFINITY_LABEL_PRIMARY_COLOR;
   _pin_color = debug_colors ? HR_RED : KL_GRIDFINITY_LABEL_PRIMARY_COLOR;
 
   attachable(anchor, spin, orient, size = [_width, _depth, _height], anchors = [_seat]) {
-    color_this(debug_colors ? HR_YELLOW : KL_GRIDFINITY_LABEL_PRIMARY_COLOR) tag_scope() diff() {
+
+    color_this(_plate_color) tag_scope() diff() {
 
       up(_bottom) kl_cuboid(
         [_width, _depth, _thickness], rounding = KL_GRIDFINITY_LABEL_PLATE_ROUNDING, rounding_edges = [FRONT + LEFT, FRONT + RIGHT],
@@ -641,7 +647,7 @@ module label_plate(units = 1, text = "", magnets = false, pin_adjust = 0, debug_
       );
       if (!magnets) {
         for (side = [-1, 1])
-          tag("remove") move([side * _width / 2, _depth / 2, _bottom - HR_EPSILON]) zrot(atan2(-1, -side) - 45)
+          tag("remove") color(_plate_color) move([side * _width / 2, _depth / 2, _bottom - HR_EPSILON]) zrot(atan2(-1, -side) - 45)
             linear_extrude(_thickness + HR_EPSILON * 2) mask2d_roundover(KL_GRIDFINITY_LABEL_PIN_ROUNDING);
         for (k = [0:units - 1], side = [-1, 1])
           let(_unit_end = (k - (units - 1) / 2) * GRIDFINITY_BASE_UNIT + side * label_plate_width(1) / 2)
@@ -655,14 +661,14 @@ module label_plate(units = 1, text = "", magnets = false, pin_adjust = 0, debug_
           _flare = [1, 1] * (KL_BASE_CHAMFER + HR_EPSILON)
         ) {
 
-          tag("remove") kl_rounded_stack([
+          tag("remove") color(_plate_color) kl_rounded_stack([
             kl_rounded_level(_notch_p1, _notch_p2, _bottom - HR_EPSILON),
             kl_rounded_level(_notch_p1, _notch_p2, _top - KL_BASE_CHAMFER),
             kl_rounded_level(_notch_p1 - _flare, _notch_p2 + _flare, _top + HR_EPSILON)
           ]);
 
           for (corner = [_left ? [[_notch_p1.x, _depth / 2], [-1, -1]] : [[-_width / 2, _notch_p1.y], [1, -1]], _right ? [[_notch_p2.x, _depth / 2], [1, -1]] : [[_width / 2, _notch_p1.y], [-1, -1]]])
-            tag("remove") move([corner[0].x, corner[0].y, _bottom - HR_EPSILON]) zrot(atan2(corner[1].y, corner[1].x) - 45)
+            tag("remove") color(_plate_color) move([corner[0].x, corner[0].y, _bottom - HR_EPSILON]) zrot(atan2(corner[1].y, corner[1].x) - 45)
               linear_extrude(_thickness + HR_EPSILON * 2) mask2d_roundover(KL_GRIDFINITY_ISLAND_ROUNDING);
           for (x = [if (_left) _segment[0] - _half - KL_GRIDFINITY_LABEL_PIN_ISLAND_GAP - _pin, if (_right) _segment[1] + _half + KL_GRIDFINITY_LABEL_PIN_ISLAND_GAP])
             color(_pin_color) label_pin([x, _depth / 2 - _pin, _bottom], _pin_size);

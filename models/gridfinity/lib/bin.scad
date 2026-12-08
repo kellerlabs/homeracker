@@ -470,20 +470,24 @@ module bin(units_x = 1, units_y = 1, units_z = 3,
         attach(TOP, BOTTOM) color_this(debug_colors ? HR_BLUE : KL_GRIDFINITY_BIN_PRIMARY_COLOR) bin_wall(units_x, units_y, _wall_height, wall_thickness) {
           if (stacking_lip)
             attach(TOP, BOTTOM, overlap = stacking_lip_support_height(wall_thickness)) color_this(debug_colors ? HR_RED : KL_GRIDFINITY_BIN_PRIMARY_COLOR) stacking_lip(units_x, units_y, wall_thickness);
-          // with a stacking lip, the scoop starts from a front wall thickened to the lip's inner edge, so the lip doesn't overhang it
-          if (scoop && stacking_lip)
-            attach("inside_front", FRONT, overlap = HR_EPSILON) color_this(_scoop_color)
-              cuboid([_inside.x + HR_EPSILON * 2, KL_GRIDFINITY_STACKING_LIP_DEPTH - wall_thickness + HR_EPSILON, _wall_height])
-                position(BOTTOM + BACK) color_this(_scoop_color) fillet(l = _inside.x + HR_EPSILON * 2, r = _scoop_radius, orient = RIGHT, spin = 90);
-          if (scoop && !stacking_lip)
-            position("inside_front_bottom") color_this(_scoop_color) fillet(l = _inside.x + HR_EPSILON * 2, r = _scoop_radius, orient = RIGHT, spin = 90);
-          if (_back_islands)
-            attach("inside_bottom", BOTTOM) color_this(_top_color)
-              top_magnet_islands(units_x, units_y, _wall_height, wall_thickness, back = true, front = _front_islands, sides = _perimeter, label_holes = _label_seats, knobs = stacking_lip);
-          if (_label_seats)
-            attach("inside_back", BACK, overlap = HR_EPSILON) color_this(_top_color) label_supports(units_x, _wall_height, wall_thickness, magnets = _back_islands);
-          if (_plain_shelf)
-            attach("inside_back", BACK, overlap = HR_EPSILON) color_this(_top_color) label_shelf(units_x, _wall_height, wall_thickness);
+          // inside parts stop at the rounded outline, which thin walls leave too little room for in the corners
+          tag_scope() diff() {
+            tag("remove") color(_top_color) rect_tube(size = _outline + [2, 2], isize = _outline, irounding = BB_TOP_PART_ROUNDING, h = _wall_height + HR_EPSILON * 2, anchor = CENTER);
+            // with a stacking lip, the scoop starts from a front wall thickened to the lip's inner edge, so the lip doesn't overhang it
+            if (scoop && stacking_lip)
+              attach("inside_front", FRONT, overlap = HR_EPSILON) color_this(_scoop_color)
+                cuboid([_inside.x + HR_EPSILON * 2, KL_GRIDFINITY_STACKING_LIP_DEPTH - wall_thickness + HR_EPSILON, _wall_height])
+                  position(BOTTOM + BACK) color_this(_scoop_color) fillet(l = _inside.x + HR_EPSILON * 2, r = _scoop_radius, orient = RIGHT, spin = 90);
+            if (scoop && !stacking_lip)
+              position("inside_front_bottom") color_this(_scoop_color) fillet(l = _inside.x + HR_EPSILON * 2, r = _scoop_radius, orient = RIGHT, spin = 90);
+            if (_back_islands)
+              attach("inside_bottom", BOTTOM) color_this(_top_color)
+                top_magnet_islands(units_x, units_y, _wall_height, wall_thickness, back = true, front = _front_islands, sides = _perimeter, label_holes = _label_seats, knobs = stacking_lip);
+            if (_label_seats)
+              attach("inside_back", BACK, overlap = HR_EPSILON) color_this(_top_color) label_supports(units_x, _wall_height, wall_thickness, magnets = _back_islands);
+            if (_plain_shelf)
+              attach("inside_back", BACK, overlap = HR_EPSILON) color_this(_top_color) label_shelf(units_x, _wall_height, wall_thickness);
+          }
         }
     children();
   }

@@ -95,6 +95,10 @@ right(COL * 17)
 right(COL * 20)
   bin(1, 1, 2, floor_thickness = 3, label = "detachable");
 
+// Thin walls: corner islands, supports and scoop stop at the rounded outline
+right(COL * 22)
+  bin(2, 2, 3, wall_thickness = 0.95, top_magnets = "perimeter", label = "detachable", scoop = true, enforce_on_scoop = true);
+
 // Flat rim with top magnets: islands without knobs
 right(COL * 21)
   bin(2, 1, 3, stacking_lip = false, top_magnets = "back");
