@@ -44,20 +44,6 @@ include <BOSL2/std.scad>
 function kl_rounded_level(p1, p2, z, rounding = 0) = [[abs(p2.x - p1.x), abs(p2.y - p1.y)], rounding, z, (p1 + p2) / 2];
 
 /**
- * kl_path_level
- *
- * Public, builds one level for kl_rounded_stack from a convex 2D path, for outlines a rounded rectangle can't describe.
- *
- * Parameters:
- *   path (list): Convex 2D path.
- *   z (number): Height of the level.
- *
- * Returns:
- *   A level [path, undef, z].
- */
-function kl_path_level(path, z) = [path, undef, z];
-
-/**
  * 🥞 kl_rounded_stack
  *
  * Public, a low-level primitive: coordinates are absolute, not attachable.
@@ -68,7 +54,7 @@ function kl_path_level(path, z) = [path, undef, z];
  * and identical stacks share one cached geometry.
  *
  * Parameters:
- *   levels (list): Levels from bottom to top, each [size, rounding, z] or [size, rounding, z, center], or a kl_path_level().
+ *   levels (list): Levels from bottom to top, each [size, rounding, z] or [size, rounding, z, center].
  *     size is [x, y] or one number, rounding is one radius or four in rect() order [X+Y+, X-Y+, X-Y-, X+Y-], center is [x, y].
  *
  * Usage:
@@ -77,7 +63,7 @@ function kl_path_level(path, z) = [path, undef, z];
  */
 module kl_rounded_stack(levels) {
   assert(len(levels) >= 2, "kl_rounded_stack: needs at least two levels");
-  _rings = [for (level = levels) path3d(is_path(level[0]) ? level[0] : move(default(level[3], [0, 0]), rect(level[0], rounding = level[1])), level[2])];
+  _rings = [for (level = levels) path3d(move(default(level[3], [0, 0]), rect(level[0], rounding = level[1])), level[2])];
   render() for (i = [0:len(_rings) - 2])
     hull() polyhedron(points = concat(_rings[i], _rings[i + 1]), faces = [count(len(_rings[i])), count(len(_rings[i + 1]), len(_rings[i]))]);
 }

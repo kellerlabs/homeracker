@@ -50,10 +50,9 @@ _chamfer_edges = [
   if (chamfer_bottom_left) BOTTOM + LEFT,
 ];
 function kl_rounded_level(p1, p2, z, rounding = 0) = [[abs(p2.x - p1.x), abs(p2.y - p1.y)], rounding, z, (p1 + p2) / 2];
-function kl_path_level(path, z) = [path, undef, z];
 module kl_rounded_stack(levels) {
   assert(len(levels) >= 2, "kl_rounded_stack: needs at least two levels");
-  _rings = [for (level = levels) path3d(is_path(level[0]) ? level[0] : move(default(level[3], [0, 0]), rect(level[0], rounding = level[1])), level[2])];
+  _rings = [for (level = levels) path3d(move(default(level[3], [0, 0]), rect(level[0], rounding = level[1])), level[2])];
   render() for (i = [0:len(_rings) - 2])
     hull() polyhedron(points = concat(_rings[i], _rings[i + 1]), faces = [count(len(_rings[i])), count(len(_rings[i + 1]), len(_rings[i]))]);
 }
@@ -74,14 +73,12 @@ function _kl_cuboid_level(size, rounding, rounded, insets, z) =
     _width = size.x - insets[1] - insets[3],
     _depth = size.y - insets[0] - insets[2],
 
-    _radii = [for (i = [1, 2, 3, 0]) rounded[i] ? max(rounding - max(insets[i], insets[(i + 1) % 4]), 0) : 0],
-    _p1 = [-size.x / 2 + insets[3], -size.y / 2 + insets[0]],
-    _p2 = [size.x / 2 - insets[1], size.y / 2 - insets[2]],
-    _fits = _radii[0] + _radii[1] <= _width && _radii[2] + _radii[3] <= _width && _radii[1] + _radii[2] <= _depth && _radii[3] + _radii[0] <= _depth
+    _radii = [for (i = [1, 2, 3, 0]) rounded[i] ? max(rounding - max(insets[i], insets[(i + 1) % 4]), 0) : 0]
   )
-  _fits ? kl_rounded_level(_p1, _p2, z, _radii)
-
-  : kl_path_level(intersection(rect([size.x, size.y], rounding = [for (i = [1, 2, 3, 0]) rounded[i] ? rounding : 0]), move(_p1, rect(_p2 - _p1, anchor = FWD + LEFT)))[0], z);
+  kl_rounded_level([-size.x / 2 + insets[3], -size.y / 2 + insets[0]], [size.x / 2 - insets[1], size.y / 2 - insets[2]], z, _radii);
+function _kl_cuboid_level_fits(level) =
+  let(_size = level[0], _radii = level[1])
+  _radii[0] + _radii[1] <= _size.x && _radii[2] + _radii[3] <= _size.x && _radii[1] + _radii[2] <= _size.y && _radii[3] + _radii[0] <= _size.y;
 function kl_cuboid_axis(rounding_edges, chamfer_edges) =
   let(
     _rounding_axes = [for (edge = default(rounding_edges, []))[for (c = edge) c == 0 ? 1 : 0]],
@@ -125,15 +122,23 @@ module kl_cuboid(size, rounding = 0, rounding_edges, chamfer = 0, chamfer_edges,
   _top_chamfered = chamfer > 0 && max(_top_insets) > 0;
   _half = _axis_size.z / 2;
 
-  _levels = [
-    _kl_cuboid_level(_axis_size, rounding, _rounded, _bottom_insets, -_half),
-    if (_bottom_chamfered) _kl_cuboid_level(_axis_size, rounding, _rounded, [0, 0, 0, 0], -_half + chamfer),
-    if (_top_chamfered && _half - chamfer > (_bottom_chamfered ? chamfer - _half : -_half)) _kl_cuboid_level(_axis_size, rounding, _rounded, [0, 0, 0, 0], _half - chamfer),
-    _kl_cuboid_level(_axis_size, rounding, _rounded, _top_insets, _half)
+  _levels = function (rounded)[
+    _kl_cuboid_level(_axis_size, rounding, rounded, _bottom_insets, -_half),
+    if (_bottom_chamfered) _kl_cuboid_level(_axis_size, rounding, rounded, [0, 0, 0, 0], -_half + chamfer),
+    if (_top_chamfered && _half - chamfer > (_bottom_chamfered ? chamfer - _half : -_half)) _kl_cuboid_level(_axis_size, rounding, rounded, [0, 0, 0, 0], _half - chamfer),
+    _kl_cuboid_level(_axis_size, rounding, rounded, _top_insets, _half)
   ];
+  _rounded_levels = _levels(_rounded);
+  _fits = [for (level = _rounded_levels) if (!_kl_cuboid_level_fits(level)) level] == [];
 
   attachable(anchor = anchor, spin = spin, orient = orient, size = _size) {
-    rot(from = UP, to = _axis) kl_rounded_stack(_levels);
+    rot(from = UP, to = _axis)
+      if (_fits) kl_rounded_stack(_rounded_levels);
+
+      else intersection() {
+        kl_rounded_stack([_kl_cuboid_level(_axis_size, rounding, _rounded, [0, 0, 0, 0], -_half), _kl_cuboid_level(_axis_size, rounding, _rounded, [0, 0, 0, 0], _half)]);
+        kl_rounded_stack(_levels([false, false, false, false]));
+      }
     children();
   }
 }

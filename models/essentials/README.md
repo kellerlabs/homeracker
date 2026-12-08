@@ -94,7 +94,7 @@ scadm export-png models/essentials/test/kl_cuboid_comparison.scad
 
 ### 📌 What
 
-[`lib/kl_rounded_stack.scad`](lib/kl_rounded_stack.scad) provides `kl_rounded_stack`, a solid through stacked rounded rectangles: each pair of neighbouring levels is hulled, so the stack can step in and out like a bin foot or a baseplate cutout. `kl_path_level` takes a convex 2D path for a level no rounded rectangle describes.
+[`lib/kl_rounded_stack.scad`](lib/kl_rounded_stack.scad) provides `kl_rounded_stack`, a solid through stacked rounded rectangles: each pair of neighbouring levels is hulled, so the stack can step in and out like a bin foot or a baseplate cutout.
 
 ### 🤔 Why
 
