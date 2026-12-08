@@ -155,7 +155,7 @@ module binbase_cell(magnet_holes = false) {
         down(HR_EPSILON) cyl(d = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER, h = KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH + HR_EPSILON, anchor = BOTTOM);
   }
 }
-module binbase(units_x = 1, units_y = 1, magnet_holes = false, anchor = CENTER, spin = 0, orient = UP) {
+module binbase(units_x = 1, units_y = 1, anchor = CENTER, spin = 0, orient = UP, magnet_holes = false) {
   assert(is_int(units_x), "units_x must be an integer");
   assert(is_int(units_y), "units_y must be an integer");
   assert(units_x >= 1, "units_x must be at least 1");
@@ -170,7 +170,7 @@ module binbase(units_x = 1, units_y = 1, magnet_holes = false, anchor = CENTER, 
 }
 
 color_this(HR_YELLOW)
-  binbase(grid_x, grid_y, magnet_holes) {
+  binbase(grid_x, grid_y, magnet_holes = magnet_holes) {
     if (debug_anchors) show_anchors();
     // uncomment to see how the binbase sits on a baseplate
     if (simulate_placement) {

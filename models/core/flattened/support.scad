@@ -63,10 +63,16 @@ function _kl_cuboid_chain(chamfered, rounded, passes) =
     rounded, passes - 1
   );
 function _kl_cuboid_level(size, rounding, rounded, insets, z) =
+  let(
+    _width = size.x - insets[1] - insets[3],
+    _depth = size.y - insets[0] - insets[2],
+
+    _radii = [for (i = [1, 2, 3, 0]) rounded[i] ? max(rounding - max(insets[i], insets[(i + 1) % 4]), 0) : 0]
+  )
   kl_rounded_level(
     [-size.x / 2 + insets[3], -size.y / 2 + insets[0]], [size.x / 2 - insets[1], size.y / 2 - insets[2]], z,
 
-    [for (i = [1, 2, 3, 0]) rounded[i] ? max(rounding - max(insets[i], insets[(i + 1) % 4]), 0) : 0]
+    [for (k = [0:3]) min(_radii[k], _radii[[1, 0, 3, 2][k]] > 0 ? _width / 2 : _width, _radii[3 - k] > 0 ? _depth / 2 : _depth)]
   );
 function kl_cuboid_axis(rounding_edges, chamfer_edges) =
   let(

@@ -27,7 +27,7 @@ $fs = $preview ? 0.8 : 0.4;
 $fa = $preview ? 6 : 2;
 
 color_this(HR_YELLOW)
-  binbase(grid_x, grid_y, magnet_holes) {
+  binbase(grid_x, grid_y, magnet_holes = magnet_holes) {
     if (debug_anchors) show_anchors();
     // uncomment to see how the binbase sits on a baseplate
     if (simulate_placement) {

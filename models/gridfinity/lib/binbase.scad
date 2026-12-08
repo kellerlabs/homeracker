@@ -82,7 +82,7 @@ module binbase_cell(magnet_holes = false) {
   @param magnet_holes Adds magnet pockets to each cell's corners
   Dock it onto a baseplate with `baseplate(...) attach("binbase", BOTTOM) binbase(...)`.
 */
-module binbase(units_x = 1, units_y = 1, magnet_holes = false, anchor = CENTER, spin = 0, orient = UP) {
+module binbase(units_x = 1, units_y = 1, anchor = CENTER, spin = 0, orient = UP, magnet_holes = false) {
   assert(is_int(units_x), "units_x must be an integer");
   assert(is_int(units_y), "units_y must be an integer");
   assert(units_x >= 1, "units_x must be at least 1");
@@ -103,7 +103,7 @@ module binbase(units_x = 1, units_y = 1, magnet_holes = false, anchor = CENTER, 
   @param topplate_thickness Thickness of the top plate
   @param magnet_holes Adds magnet pockets to each cell's corners
 */
-module binbase_with_topplate(units_x = 1, units_y = 1, topplate_thickness = 2, magnet_holes = false, anchor = CENTER, spin = 0, orient = UP) {
+module binbase_with_topplate(units_x = 1, units_y = 1, topplate_thickness = 2, anchor = CENTER, spin = 0, orient = UP, magnet_holes = false) {
 
   length_x = GRIDFINITY_BASE_UNIT * units_x - BINBASE_SUBTRACTOR;
   length_y = GRIDFINITY_BASE_UNIT * units_y - BINBASE_SUBTRACTOR;
@@ -111,7 +111,7 @@ module binbase_with_topplate(units_x = 1, units_y = 1, topplate_thickness = 2, m
 
   attachable(anchor, spin, orient, size = [length_x, length_y, height_total]) {
     down(height_total / 2)
-      binbase(units_x, units_y, magnet_holes, anchor = BOTTOM)
+      binbase(units_x, units_y, magnet_holes = magnet_holes, anchor = BOTTOM)
         attach(TOP, BOTTOM)
           cuboid([length_x, length_y, topplate_thickness],
             rounding = BB_TOP_PART_ROUNDING, except = [BOTTOM, TOP]);

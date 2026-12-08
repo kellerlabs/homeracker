@@ -165,10 +165,16 @@ function _kl_cuboid_chain(chamfered, rounded, passes) =
     rounded, passes - 1
   );
 function _kl_cuboid_level(size, rounding, rounded, insets, z) =
+  let(
+    _width = size.x - insets[1] - insets[3],
+    _depth = size.y - insets[0] - insets[2],
+
+    _radii = [for (i = [1, 2, 3, 0]) rounded[i] ? max(rounding - max(insets[i], insets[(i + 1) % 4]), 0) : 0]
+  )
   kl_rounded_level(
     [-size.x / 2 + insets[3], -size.y / 2 + insets[0]], [size.x / 2 - insets[1], size.y / 2 - insets[2]], z,
 
-    [for (i = [1, 2, 3, 0]) rounded[i] ? max(rounding - max(insets[i], insets[(i + 1) % 4]), 0) : 0]
+    [for (k = [0:3]) min(_radii[k], _radii[[1, 0, 3, 2][k]] > 0 ? _width / 2 : _width, _radii[3 - k] > 0 ? _depth / 2 : _depth)]
   );
 function kl_cuboid_axis(rounding_edges, chamfer_edges) =
   let(
@@ -239,7 +245,7 @@ module binbase_cell(magnet_holes = false) {
         down(HR_EPSILON) cyl(d = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER, h = KL_GRIDFINITY_BB_MAGNET_HOLE_DEPTH + HR_EPSILON, anchor = BOTTOM);
   }
 }
-module binbase(units_x = 1, units_y = 1, magnet_holes = false, anchor = CENTER, spin = 0, orient = UP) {
+module binbase(units_x = 1, units_y = 1, anchor = CENTER, spin = 0, orient = UP, magnet_holes = false) {
   assert(is_int(units_x), "units_x must be an integer");
   assert(is_int(units_y), "units_y must be an integer");
   assert(units_x >= 1, "units_x must be at least 1");
@@ -252,7 +258,7 @@ module binbase(units_x = 1, units_y = 1, magnet_holes = false, anchor = CENTER, 
     children();
   }
 }
-module binbase_with_topplate(units_x = 1, units_y = 1, topplate_thickness = 2, magnet_holes = false, anchor = CENTER, spin = 0, orient = UP) {
+module binbase_with_topplate(units_x = 1, units_y = 1, topplate_thickness = 2, anchor = CENTER, spin = 0, orient = UP, magnet_holes = false) {
 
   length_x = GRIDFINITY_BASE_UNIT * units_x - BINBASE_SUBTRACTOR;
   length_y = GRIDFINITY_BASE_UNIT * units_y - BINBASE_SUBTRACTOR;
@@ -260,7 +266,7 @@ module binbase_with_topplate(units_x = 1, units_y = 1, topplate_thickness = 2, m
 
   attachable(anchor, spin, orient, size = [length_x, length_y, height_total]) {
     down(height_total / 2)
-      binbase(units_x, units_y, magnet_holes, anchor = BOTTOM)
+      binbase(units_x, units_y, magnet_holes = magnet_holes, anchor = BOTTOM)
         attach(TOP, BOTTOM)
           cuboid([length_x, length_y, topplate_thickness],
             rounding = BB_TOP_PART_ROUNDING, except = [BOTTOM, TOP]);
@@ -571,7 +577,7 @@ module bin(units_x = 1, units_y = 1, units_z = 3,
 
   attachable(anchor, spin, orient, size = [_outline.x, _outline.y, _height], anchors = concat(bin_inside_anchors(_inside, _inside_center), _label_anchors)) {
     down(_height / 2) color_this(debug_colors ? HR_GREEN : KL_GRIDFINITY_BIN_PRIMARY_COLOR)
-      binbase_with_topplate(units_x, units_y, floor_thickness, magnet_holes, anchor = BOTTOM)
+      binbase_with_topplate(units_x, units_y, floor_thickness, magnet_holes = magnet_holes, anchor = BOTTOM)
         attach(TOP, BOTTOM) color_this(debug_colors ? HR_BLUE : KL_GRIDFINITY_BIN_PRIMARY_COLOR) bin_wall(units_x, units_y, _wall_height, wall_thickness) {
           if (stacking_lip)
             attach(TOP, BOTTOM, overlap = stacking_lip_support_height(wall_thickness)) color_this(debug_colors ? HR_RED : KL_GRIDFINITY_BIN_PRIMARY_COLOR) stacking_lip(units_x, units_y, wall_thickness);
