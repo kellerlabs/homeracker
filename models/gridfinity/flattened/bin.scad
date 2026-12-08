@@ -175,6 +175,10 @@ function _kl_cuboid_level(size, rounding, rounded, insets, z) =
 function _kl_cuboid_level_fits(level) =
   let(_size = level[0], _radii = level[1])
   _radii[0] + _radii[1] <= _size.x && _radii[2] + _radii[3] <= _size.x && _radii[1] + _radii[2] <= _size.y && _radii[3] + _radii[0] <= _size.y;
+function _kl_cuboid_level_shrunk(level) =
+  let(_size = level[0], _radii = level[1])
+
+  [_size, [for (k = [0:3]) min(_radii[k], _radii[[1, 0, 3, 2][k]] > 0 ? _size.x / 2 : _size.x, _radii[3 - k] > 0 ? _size.y / 2 : _size.y)], level[2], level[3]];
 function kl_cuboid_axis(rounding_edges, chamfer_edges) =
   let(
     _rounding_axes = [for (edge = default(rounding_edges, []))[for (c = edge) c == 0 ? 1 : 0]],
@@ -218,23 +222,21 @@ module kl_cuboid(size, rounding = 0, rounding_edges, chamfer = 0, chamfer_edges,
   _top_chamfered = chamfer > 0 && max(_top_insets) > 0;
   _half = _axis_size.z / 2;
 
-  _levels = function (rounded)[
-    _kl_cuboid_level(_axis_size, rounding, rounded, _bottom_insets, -_half),
-    if (_bottom_chamfered) _kl_cuboid_level(_axis_size, rounding, rounded, [0, 0, 0, 0], -_half + chamfer),
-    if (_top_chamfered && _half - chamfer > (_bottom_chamfered ? chamfer - _half : -_half)) _kl_cuboid_level(_axis_size, rounding, rounded, [0, 0, 0, 0], _half - chamfer),
-    _kl_cuboid_level(_axis_size, rounding, rounded, _top_insets, _half)
+  _levels = [
+    _kl_cuboid_level(_axis_size, rounding, _rounded, _bottom_insets, -_half),
+    if (_bottom_chamfered) _kl_cuboid_level(_axis_size, rounding, _rounded, [0, 0, 0, 0], -_half + chamfer),
+    if (_top_chamfered && _half - chamfer > (_bottom_chamfered ? chamfer - _half : -_half)) _kl_cuboid_level(_axis_size, rounding, _rounded, [0, 0, 0, 0], _half - chamfer),
+    _kl_cuboid_level(_axis_size, rounding, _rounded, _top_insets, _half)
   ];
-  _rounded_levels = _levels(_rounded);
-  _fits = [for (level = _rounded_levels) if (!_kl_cuboid_level_fits(level)) level] == [];
+  _fits = [for (level = _levels) if (!_kl_cuboid_level_fits(level)) level] == [];
 
   attachable(anchor = anchor, spin = spin, orient = orient, size = _size) {
-    rot(from = UP, to = _axis)
-      if (_fits) kl_rounded_stack(_rounded_levels);
 
-      else intersection() {
-        kl_rounded_stack([_kl_cuboid_level(_axis_size, rounding, _rounded, [0, 0, 0, 0], -_half), _kl_cuboid_level(_axis_size, rounding, _rounded, [0, 0, 0, 0], _half)]);
-        kl_rounded_stack(_levels([false, false, false, false]));
-      }
+    rot(from = UP, to = _axis) if (_fits) kl_rounded_stack(_levels);
+    else intersection() {
+      kl_rounded_stack([_kl_cuboid_level(_axis_size, rounding, _rounded, [0, 0, 0, 0], -_half), _kl_cuboid_level(_axis_size, rounding, _rounded, [0, 0, 0, 0], _half)]);
+      kl_rounded_stack([for (level = _levels) _kl_cuboid_level_shrunk(level)]);
+    }
     children();
   }
 }

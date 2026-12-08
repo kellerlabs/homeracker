@@ -112,6 +112,17 @@ function _kl_cuboid_level_fits(level) =
   _radii[0] + _radii[1] <= _size.x && _radii[2] + _radii[3] <= _size.x && _radii[1] + _radii[2] <= _size.y && _radii[3] + _radii[0] <= _size.y;
 
 /**
+ * _kl_cuboid_level_shrunk
+ *
+ * Internal, called by kl_cuboid.
+ * The level with each corner radius shrunk to fit its sides, shared with a rounded neighbour on the same side.
+ */
+function _kl_cuboid_level_shrunk(level) =
+  let(_size = level[0], _radii = level[1])
+  // rect() order: X+Y+, X-Y+, X-Y-, X+Y-
+  [_size, [for (k = [0:3]) min(_radii[k], _radii[[1, 0, 3, 2][k]] > 0 ? _size.x / 2 : _size.x, _radii[3 - k] > 0 ? _size.y / 2 : _size.y)], level[2], level[3]];
+
+/**
  * 🧭 kl_cuboid_axis
  *
  * Public, for consumers that need to know which axis a kl_cuboid call rounds along.
@@ -207,23 +218,21 @@ module kl_cuboid(size, rounding = 0, rounding_edges, chamfer = 0, chamfer_edges,
   _top_chamfered = chamfer > 0 && max(_top_insets) > 0;
   _half = _axis_size.z / 2;
   // a chamfered face adds a level at full size one chamfer in; levels at the same height (chamfers meeting) collapse into one
-  _levels = function (rounded)[
-    _kl_cuboid_level(_axis_size, rounding, rounded, _bottom_insets, -_half),
-    if (_bottom_chamfered) _kl_cuboid_level(_axis_size, rounding, rounded, [0, 0, 0, 0], -_half + chamfer),
-    if (_top_chamfered && _half - chamfer > (_bottom_chamfered ? chamfer - _half : -_half)) _kl_cuboid_level(_axis_size, rounding, rounded, [0, 0, 0, 0], _half - chamfer),
-    _kl_cuboid_level(_axis_size, rounding, rounded, _top_insets, _half)
+  _levels = [
+    _kl_cuboid_level(_axis_size, rounding, _rounded, _bottom_insets, -_half),
+    if (_bottom_chamfered) _kl_cuboid_level(_axis_size, rounding, _rounded, [0, 0, 0, 0], -_half + chamfer),
+    if (_top_chamfered && _half - chamfer > (_bottom_chamfered ? chamfer - _half : -_half)) _kl_cuboid_level(_axis_size, rounding, _rounded, [0, 0, 0, 0], _half - chamfer),
+    _kl_cuboid_level(_axis_size, rounding, _rounded, _top_insets, _half)
   ];
-  _rounded_levels = _levels(_rounded);
-  _fits = [for (level = _rounded_levels) if (!_kl_cuboid_level_fits(level)) level] == [];
+  _fits = [for (level = _levels) if (!_kl_cuboid_level_fits(level)) level] == [];
 
   attachable(anchor = anchor, spin = spin, orient = orient, size = _size) {
-    rot(from = UP, to = _axis)
-      if (_fits) kl_rounded_stack(_rounded_levels);
-    // a chamfer narrows a level below its roundings: the rounded prism cut by the chamfered box
-      else intersection() {
-        kl_rounded_stack([_kl_cuboid_level(_axis_size, rounding, _rounded, [0, 0, 0, 0], -_half), _kl_cuboid_level(_axis_size, rounding, _rounded, [0, 0, 0, 0], _half)]);
-        kl_rounded_stack(_levels([false, false, false, false]));
-      }
+    // a chamfer that narrows a level below its roundings shrinks them, the rounded prism trims the shrunk corners
+    rot(from = UP, to = _axis) if (_fits) kl_rounded_stack(_levels);
+    else intersection() {
+      kl_rounded_stack([_kl_cuboid_level(_axis_size, rounding, _rounded, [0, 0, 0, 0], -_half), _kl_cuboid_level(_axis_size, rounding, _rounded, [0, 0, 0, 0], _half)]);
+      kl_rounded_stack([for (level = _levels) _kl_cuboid_level_shrunk(level)]);
+    }
     children();
   }
 }
