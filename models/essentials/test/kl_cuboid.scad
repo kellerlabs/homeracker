@@ -60,6 +60,8 @@ xdistribute(spacing = 40) {
   kl_cuboid(SIZE, rounding = 3, chamfer = 1, chamfer_edges = [LEFT, RIGHT], rounding_edges = [FRONT + TOP, TOP + BACK, BACK + BOTTOM, BOTTOM + FRONT]);
   // two corners on one side: the rounding only needs to fit that side once per corner
   kl_cuboid([12, 5, 10], rounding = 3, rounding_edges = [FRONT + LEFT, FRONT + RIGHT]);
-  // a back chamfer narrows the top below the front roundings, which clip to fit it
+  // chamfers narrow the top below the roundings: the top follows the rounded footprint
   kl_cuboid([12, 5, 10], rounding = 3, rounding_edges = [FRONT + LEFT, FRONT + RIGHT], chamfer = 3, chamfer_edges = [TOP + BACK]);
+  kl_cuboid([5, 5, 10], rounding = 4, rounding_edges = [FRONT + LEFT], chamfer = 2, chamfer_edges = [TOP + BACK, TOP + RIGHT]);
+  kl_cuboid([5, 5, 10], rounding = 2.5, rounding_edges = [FRONT + LEFT, BACK + RIGHT], chamfer = 2, chamfer_edges = [TOP + BACK, TOP + LEFT]);
 }
