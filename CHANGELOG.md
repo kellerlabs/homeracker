@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.25.0](https://github.com/kellerlabs/homeracker/compare/homeracker-v3.24.0...homeracker-v3.25.0) (2026-12-09)
+
+
+### ✨ Features
+
+* **gridfinity:** add corners top magnet option ([#646](https://github.com/kellerlabs/homeracker/issues/646)) ([8fb19f1](https://github.com/kellerlabs/homeracker/commit/8fb19f139cff59a5d854b0ab249f69cca2268934))
+
 ## [3.24.0](https://github.com/kellerlabs/homeracker/compare/homeracker-v3.23.0...homeracker-v3.24.0) (2026-12-09)
 
 
