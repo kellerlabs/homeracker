@@ -325,7 +325,7 @@ module top_magnet_island_knob(walls, span, top) {
   @param knobs Islands across unit boundaries carry knobs, for bins with a stacking lip
 */
 module top_magnet_islands(units_x = 1, units_y = 1, height = KL_GRIDFINITY_HEIGHT_UNIT, wall_thickness = KL_GRIDFINITY_BIN_WALL_THICKNESS,
-  back = true, front = false, sides = false, side_corners = [-1, 1], label_holes = true, knobs = true, anchor = CENTER, spin = 0, orient = UP) {
+  back = true, front = false, sides = false, label_holes = true, knobs = true, anchor = CENTER, spin = 0, orient = UP, side_corners = [-1, 1]) {
   _outline = bin_outline(units_x, units_y);
   attachable(anchor, spin, orient, size = [_outline.x - wall_thickness * 2, _outline.y - wall_thickness * 2, height]) {
     for (island = top_magnet_islands_layout(units_x, units_y, back, front, sides, side_corners))
