@@ -61,6 +61,7 @@ paths: ["**/*.scad"]
 - Use `/* [Hidden] */` for internal constants that shouldn't appear in the Customizer UI.
 - Include sanity checks (assertions) for critical parameters.
 - Test parameter ranges for edge cases, especially min/max and boundary values.
+- **Test the rule itself.** When a rule picks the outcome across parameter ranges, assert it for every combination when that runs in seconds; otherwise for every extreme against every other, one normal case, and the values on either side of each threshold in the rule.
 
 ## File Organization
 
