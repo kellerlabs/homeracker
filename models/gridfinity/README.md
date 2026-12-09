@@ -1,6 +1,6 @@
 # 📦 HomeRacker Gridfinity
 
-![A 3×2 baseplate with a 1×2 bin and a detachable label](examples/renders/hero.png)
+![A 3×3 baseplate with a 2×2 bin and a detachable label](examples/renders/hero.png)
 
 ## 📌 What
 
@@ -101,13 +101,14 @@ include <gridfinity/lib/bin.scad>
 include <gridfinity/lib/label.scad>
 ```
 
-The scene at the top: a 3×2 magnet baseplate with a 1×2 bin and its label:
+The scene at the top: a 3×3 magnet baseplate with a 2×2 magnet bin at the back left and its label:
 
 <!-- example: examples/hero.scad -->
 ```scad
-color_this(HR_CHARCOAL) baseplate(units_x = 3, units_y = 2, magnet_holes = true)
-  attach("binbase", BOTTOM) bin(units_x = 1, units_y = 2, units_z = 3, label = "detachable", magnet_holes = true)
-    position("label_0") label_plate(units = 1, text = "M3", anchor = "seat");
+color_this(HR_CHARCOAL) baseplate(units_x = 3, units_y = 3, magnet_holes = true)
+  attach("binbase", BOTTOM) left(GRIDFINITY_BASE_UNIT / 2) back(GRIDFINITY_BASE_UNIT / 2)
+    bin(units_x = 2, units_y = 2, units_z = 3, label = "detachable", magnet_holes = true)
+      position("label_0") label_plate(units = 2, text = "detachable", anchor = "seat");
 ```
 
 #### Baseplate

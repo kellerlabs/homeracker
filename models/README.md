@@ -36,7 +36,7 @@ Gridfinity-compatible components for modular storage integration:
 - **Bins**: Ready-to-print bins with a stacking lip you can opt out of, an optional scoop, top magnets for magnetic stacking and detachable labels
 - **Labels**: Detachable label plates for bins
 
-![A 3×2 baseplate with a 1×2 bin and a detachable label](./gridfinity/examples/renders/hero.png)
+![A 3×3 baseplate with a 2×2 bin and a detachable label](./gridfinity/examples/renders/hero.png)
 
 See [gridfinity/README.md](gridfinity/README.md) for details.
 
