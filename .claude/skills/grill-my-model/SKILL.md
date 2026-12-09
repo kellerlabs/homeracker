@@ -122,7 +122,7 @@ Only **after** the relevant branch is resolved, update docs. Act on **existing**
 
 | Doc | Action |
 |---|---|
-| `models/<name>/README.md` | **Create if missing** (crucial). Otherwise update in place. Follow the Model README template in the markdown instructions (What / Why / How / 📸 Catalog / References). |
+| `models/<name>/README.md` | **Create if missing** (crucial). Otherwise update in place. Follow the Model README template in the markdown instructions (What / Why / How / 📸 Renders / References). |
 | Configuration / printing guide | Update **only if it already exists**. Fold in the justified parameters, valid ranges, and print plan. |
 | `models/<name>/makerworld/DESCRIPTION.md` | Update **only if it already exists**. Reflect resolved rationale and any new config images. |
 | `models/README.md` (index) | Update the model's row if its description/preview changed. |
@@ -135,13 +135,8 @@ Only **after** the relevant branch is resolved, update docs. Act on **existing**
 If a parameter configuration that matters for understanding has **no** illustrating render:
 
 1. **Ask the user** whether to render it (and at which parameter values).
-2. On confirmation, render with `scadm export-png`, full F6 renders, `BeforeDawn`
-   colorscheme (the intentional default). Use a preset or `-D var=val` overrides:
-   - `scadm export-png models/<name>/parts/<part>.scad -D 'param=value' --output models/<name>/parts/renders/<name>_<variant>.png`
-   - or with a preset: `scadm export-png <file> -p <presets.json> -P <preset>`
-3. Add the new image to the README 📸 Catalog and, if used there, the MakerWorld
-   description. Manually-authored images go to the `kellerlabs/assets` repo;
-   auto-generated renders stay in `parts/renders/`.
+2. On confirmation, write the configuration as a scene in `examples/<scene>.scad` and render it with `scadm export-png`, full F6 renders, `BeforeDawn` colorscheme (the intentional default).
+3. Show it in the README as an example (marker, snippet, render, see the model README template in the markdown rules) and, if used there, in the MakerWorld description. Manually-authored images go to the `kellerlabs/assets` repo; auto-generated renders stay in `renders/` next to their source.
 
 ### 5.3 Writing quality
 
@@ -185,6 +180,6 @@ The grill is done when:
 - [`grill-my-plan` skill](../grill-my-plan/SKILL.md): the plan-shaped sibling (use it to stress-test a plan before code exists)
 - [`decision-records` skill](../decision-records/SKILL.md): ADR template, index, supersede flow
 - [`makerworld-description` skill](../makerworld-description/SKILL.md): MakerWorld `DESCRIPTION.md` handling
-- [Markdown guidelines](../../rules/markdown.md): Model README template, Catalog rules
+- [Markdown guidelines](../../rules/markdown.md): Model README template, example and render rules
 - [OpenSCAD guidelines](../../rules/openscad.md): naming, geometry conventions
 - [mattpocock/skills `grilling`](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md): the upstream "grill my plan" pattern this adapts

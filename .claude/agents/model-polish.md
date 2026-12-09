@@ -49,7 +49,10 @@ Review **every** `.scad` file in `lib/` and `parts/`:
    scadm export-png models/<name>/parts/<part>.scad
    ```
 2. Verify the PNG was created in the `renders/` subfolder (e.g., `parts/renders/<part>.png`).
-3. Update the model README 📸 Catalog table to reference each PNG from `parts/renders/`.
+3. Show each part render next to its description in the model README.
+4. Write `examples/<scene>.scad` scenes for the hero picture and every variant worth showing, render them with `scadm export-png`, and show each in the README after its `<!-- example: ... -->` marker and snippet, see the model README template in `.claude/rules/markdown.md`.
+5. List the refresh commands, with any camera or color scheme exceptions, in the README 📸 Renders section.
+6. Run `python cmd/test/check_examples.py` until it passes.
 
 ### Phase 5, Test File
 

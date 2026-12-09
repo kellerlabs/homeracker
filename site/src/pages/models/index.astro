@@ -8,9 +8,12 @@ import { parseCatalog } from "../../lib/catalog";
 const index = await getEntry("docs", "models");
 if (!index?.body) throw new Error("models/README.md not found in the docs collection");
 const cards = parseCatalog(index.body);
-const renders = import.meta.glob<{ default: ImageMetadata }>("../../../../models/*/parts/renders/*.png", {
-  eager: true,
-});
+const renders = import.meta.glob<{ default: ImageMetadata }>(
+  ["../../../../models/*/parts/renders/*.png", "../../../../models/*/examples/renders/*.png"],
+  {
+    eager: true,
+  },
+);
 const renderFor = (image: string | null) => (image ? renders[`../../../../models/${image}`]?.default : undefined);
 ---
 
