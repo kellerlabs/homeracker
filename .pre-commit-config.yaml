@@ -102,6 +102,12 @@ repos:
         language: system
         pass_filenames: false
         files: '^cmd/test/'
+      - id: check-examples
+        name: README examples match scene files
+        entry: python cmd/test/check_examples.py
+        language: system
+        pass_filenames: false
+        files: '^(models/.*(README\.md|/examples/.*)|cmd/test/check_examples\.py)$'
   - repo: local
     hooks:
       - id: configurator-check

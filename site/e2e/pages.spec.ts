@@ -24,3 +24,9 @@ test("hero draws the rack", async ({ page }) => {
   await expect(hero).toHaveAttribute("data-render", hasParts() ? "parts" : "schematic");
   expect(await yellowShare(page, hero)).toBeGreaterThan(0.005);
 });
+
+test("every model card shows a render", async ({ page }) => {
+  await page.goto("models/");
+  await expect(page.locator(".card img").first()).toBeVisible();
+  await expect(page.locator(".card .none")).toHaveCount(0);
+});

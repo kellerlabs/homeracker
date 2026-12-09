@@ -3,6 +3,7 @@
 #
 # Discovers and renders all .scad files in:
 #   - models/*/test/       — unit tests for model components
+#   - models/*/examples/   — README example scenes
 #   - models/*/flattened/ — flattened exports for single-file platforms
 #
 # Render = OpenSCAD compile to binary STL. Validates syntax, geometry,
@@ -19,7 +20,7 @@ MODELS=()
 
 while IFS= read -r -d '' model; do
   MODELS+=("${model}")
-done < <(find models -path "*/test/*.scad" -type f -print0)
+done < <(find models \( -path "*/test/*.scad" -o -path "*/examples/*.scad" \) -type f -print0)
 
 # Flattened MakerWorld exports need wrapper files to invoke mw_* modules
 TEMP_WRAPPERS=()
@@ -52,7 +53,7 @@ while IFS= read -r -d '' model; do
 done < <(find models -path "*/flattened/*.scad" -type f -not -name ".mwtest.*.scad" -print0)
 
 if [ ${#MODELS[@]} -eq 0 ]; then
-  echo "No models found in models/*/test/ or models/*/flattened/"
+  echo "No models found in models/*/test/, models/*/examples/ or models/*/flattened/"
   exit 1
 fi
 

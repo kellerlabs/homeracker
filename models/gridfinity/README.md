@@ -1,89 +1,15 @@
 # 📦 HomeRacker Gridfinity
 
+![A 3×2 baseplate with a 1×2 bin and a detachable label](examples/renders/hero.png)
+
 ## 📌 What
 
-Gridfinity-compatible baseplates, bin bases and bins implemented as reusable OpenSCAD modules for anyone to use. This library makes it easy to integrate Gridfinity interfaces into your models.
-
-- **Baseplate**: Use for Gridfinity-compatible shelves or drawers
-- **Bin Base**: Use as a foundation for custom Gridfinity bins
-- **Bin**: Ready-to-print bin with a stacking lip you can opt out of, optional top magnets and labels
-- **Label**: Detachable label plate for bins with top magnets
-
-## 🤔 Why
-
-Mainly because I can, but also other implementations I found were pretty complicated and I just wanted simple interfaces.
-
-- Standard 42mm Gridfinity grid, compatible with the entire ecosystem
-- Parametric OpenSCAD modules, include in your own projects
-- Spec-compliant with [grizzie17's Gridfinity specification](https://www.printables.com/model/417152-gridfinity-specification)
-
-## 🔧 How
-
-### Using the Library
-
-Include Gridfinity modules in your OpenSCAD projects:
-
-```scad
-include <gridfinity/lib/baseplate.scad>
-include <gridfinity/lib/binbase.scad>
-include <gridfinity/lib/bin.scad>
-include <gridfinity/lib/label.scad>
-
-// Create a 3×2 baseplate
-baseplate(units_x=3, units_y=2);
-
-// Create a 3×2 baseplate with magnet pockets and push-out holes
-baseplate(units_x=3, units_y=2, magnet_holes=true, magnet_pushout_holes=true);
-
-// Create a 1×2 bin base
-binbase(units_x=3, units_y=2);
-
-// Create a 1×2 bin base with 6×2mm magnet pockets in each cell's corners
-binbase(units_x=1, units_y=2, magnet_holes=true);
-
-// Dock a bin base onto a baseplate, the "binbase" anchor accounts for the magnet layer
-baseplate(units_x=2, units_y=2, magnet_holes=true)
-  attach("binbase", BOTTOM) binbase(units_x=2, units_y=2, magnet_holes=true);
-
-// Create a bin base with a flat top plate (useful as foundation for custom geometry)
-binbase_with_topplate(units_x=2, units_y=2, topplate_thickness=2);
-
-// Create a 2×1×3 bin (3 × 7mm high) with stacking lip and magnet pockets
-bin(units_x=2, units_y=1, units_z=3, magnet_holes=true);
-
-// Magnets just below the wall top on every wall, so bins stacked on top hold magnetically
-bin(units_x=2, units_y=2, units_z=3, top_magnets="perimeter");
-
-// Detachable labels: a 2-unit label with text on a 3-unit bin
-bin(units_x=3, units_y=1, units_z=3, label="detachable")
-  position("label_0") label_plate(units=2, text="M3 Screws", anchor="seat");
-
-// The same label on back top magnets
-bin(units_x=3, units_y=1, units_z=3, label="detachable", top_magnets="back")
-  position("label_0") label_plate(units=2, text="M3 Screws", magnets=true, anchor="seat");
-
-// Build your own bin from the parts: bin_wall() and stacking_lip()
-bin_wall(units_x=2, units_y=1, height=10)
-  attach(TOP, BOTTOM, overlap=stacking_lip_support_height()) stacking_lip(units_x=2, units_y=1);
-```
-
-### Customizing Parts
-
-Open any file in `parts/` with OpenSCAD and use the **Customizer** panel to adjust parameters:
-
-- **`baseplate.scad`**: Customize grid dimensions, toggle magnet pockets and push-out holes
-- **`binbase.scad`**: Customize grid dimensions, toggle magnet pockets and preview with baseplate
-- **`bin.scad`**: Customize grid dimensions and height, wall thickness, toggle stacking lip, scoop, `label` (detachable by default, fixed or none), bin base magnet pockets (on by default) and top magnets. `part` switches between the label seated in the bin (`assembly`), bin and label laid out for printing (`print`), the label face down in front of the bin, and `label_fit_test`: the label with a 4mm slice of the bin around its pin holes, a quick print to check the fit with a new filament
-
-All parts have a `debug_anchors` toggle under **Debug Parameters** that shows the BOSL2 anchors, including the baseplate's `"binbase"` anchor. `bin.scad` also has `debug_colors`: bin base and floor green, wall blue, stacking lip red, scoop white, shelf, label supports and top magnet islands charcoal. Labels show their plate yellow and pins red.
-
-### Exporting Variants
-
-The `flattened/` folder contains pre-configured variants for export as self-contained files to MakerWorld or other platforms.
-
-## 🧩 Core Components
+Gridfinity-compatible baseplates, bin bases, bins and labels implemented as reusable OpenSCAD modules for anyone to use. This library makes it easy to integrate Gridfinity interfaces into your models.
 
 ### 1. **Baseplate**
+
+![Baseplate](parts/renders/baseplate.png)
+
 Mounting surface for Gridfinity bins and organizers.
 - Standard Gridfinity 42mm grid spacing
 - Precise dimensional compliance with grizzie17's specification
@@ -93,6 +19,9 @@ Mounting surface for Gridfinity bins and organizers.
 - Optional `magnet_pushout_holes`: Ø2mm hole through each pad's floor to push a magnet out with a pin
 
 ### 2. **Bin Base**
+
+![Bin base](parts/renders/binbase.png)
+
 Bottom mounting component for custom Gridfinity-compatible containers.
 - Standard Gridfinity 42mm grid spacing
 - Matches baseplate cutout geometry
@@ -103,6 +32,9 @@ Bottom mounting component for custom Gridfinity-compatible containers.
 - `baseplate()` has a `"binbase"` anchor where a bin base's bottom rests: the floor, or the pad tops when `magnet_holes` adds the magnet layer
 
 ### 3. **Bin**
+
+![Bin](parts/renders/bin.png)
+
 Complete bin built from bin base, floor, wall and stacking lip.
 - Height in units of 7mm, bin base included, stacking lip excluded: a 1×1×3 bin is 21mm, 24.8mm with the lip
 - `wall_thickness`: 1.2mm by default, 0.95mm matches gridfinity-rebuilt
@@ -148,6 +80,197 @@ Detachable label plate for bins with `label="detachable"`, see [hold-detachable-
 >
 > * Top magnets sit on the back wall by default to keep the front free for scooping. A lid held at the back only holds less firmly than one with magnets on every wall, `top_magnets="perimeter"` adds the other walls.
 
+## 🤔 Why
+
+Mainly because I can, but also other implementations I found were pretty complicated and I just wanted simple interfaces.
+
+- Standard 42mm Gridfinity grid, compatible with the entire ecosystem
+- Parametric OpenSCAD modules, include in your own projects
+- Spec-compliant with [grizzie17's Gridfinity specification](https://www.printables.com/model/417152-gridfinity-specification)
+
+## 🔧 How
+
+### Using the Library
+
+Include the Gridfinity modules in your OpenSCAD project:
+
+```scad
+include <gridfinity/lib/baseplate.scad>
+include <gridfinity/lib/binbase.scad>
+include <gridfinity/lib/bin.scad>
+include <gridfinity/lib/label.scad>
+```
+
+The scene at the top: a 3×2 magnet baseplate with a 1×2 bin and its label:
+
+<!-- example: examples/hero.scad -->
+```scad
+color_this(HR_CHARCOAL) baseplate(units_x = 3, units_y = 2, magnet_holes = true)
+  attach("binbase", BOTTOM) bin(units_x = 1, units_y = 2, units_z = 3, label = "detachable", magnet_holes = true)
+    position("label_0") label_plate(units = 1, text = "M3", anchor = "seat");
+```
+
+#### Baseplate
+
+A 3×2 baseplate:
+
+<!-- example: examples/baseplate.scad -->
+```scad
+color_this(HR_YELLOW) baseplate(units_x = 3, units_y = 2);
+```
+
+![3×2 baseplate](examples/renders/baseplate.png)
+
+With magnet pockets and push-out holes:
+
+<!-- example: examples/baseplate_magnets.scad -->
+```scad
+color_this(HR_YELLOW) baseplate(units_x = 3, units_y = 2, magnet_holes = true, magnet_pushout_holes = true);
+```
+
+![3×2 baseplate with magnet pockets](examples/renders/baseplate_magnets.png)
+
+#### Bin Base
+
+A 1×2 bin base:
+
+<!-- example: examples/binbase.scad -->
+```scad
+color_this(HR_YELLOW) binbase(units_x = 1, units_y = 2);
+```
+
+![1×2 bin base](examples/renders/binbase.png)
+
+With 6×2mm magnet pockets in each cell's corners, seen from below:
+
+<!-- example: examples/binbase_magnets.scad -->
+```scad
+color_this(HR_YELLOW) binbase(units_x = 1, units_y = 2, magnet_holes = true);
+```
+
+![Bin base magnet pockets from below](examples/renders/binbase_magnets.png)
+
+Docked onto a baseplate, the `"binbase"` anchor accounts for the magnet layer:
+
+<!-- example: examples/binbase_docked.scad -->
+```scad
+color_this(HR_CHARCOAL) baseplate(units_x = 2, units_y = 2, magnet_holes = true)
+  attach("binbase", BOTTOM) color_this(HR_YELLOW) binbase(units_x = 2, units_y = 2, magnet_holes = true);
+```
+
+![Bin base docked onto a baseplate](examples/renders/binbase_docked.png)
+
+With a flat top plate, a foundation for custom geometry:
+
+<!-- example: examples/binbase_topplate.scad -->
+```scad
+color_this(HR_YELLOW) binbase_with_topplate(units_x = 2, units_y = 2, topplate_thickness = 2);
+```
+
+![Bin base with top plate](examples/renders/binbase_topplate.png)
+
+#### Bin
+
+A 2×1×3 bin (3 × 7mm high) with stacking lip and magnet pockets:
+
+<!-- example: examples/bin.scad -->
+```scad
+bin(units_x = 2, units_y = 1, units_z = 3, magnet_holes = true);
+```
+
+![2×1×3 bin](examples/renders/bin.png)
+
+Without stacking lip:
+
+<!-- example: examples/bin_no_lip.scad -->
+```scad
+bin(units_x = 2, units_y = 1, units_z = 2, stacking_lip = false);
+```
+
+![Bin without stacking lip](examples/renders/bin_no_lip.png)
+
+With a scoop along the front, seen from behind:
+
+<!-- example: examples/bin_scoop.scad -->
+```scad
+bin(units_x = 1, units_y = 1, units_z = 4, scoop = true);
+```
+
+![1×1×4 bin with scoop](examples/renders/bin_scoop.png)
+
+Magnets just below the wall top on every wall, so bins stacked on top hold magnetically:
+
+<!-- example: examples/bin_top_magnets.scad -->
+```scad
+bin(units_x = 2, units_y = 2, units_z = 3, top_magnets = "perimeter");
+```
+
+![Bin with perimeter top magnets](examples/renders/bin_top_magnets.png)
+
+Build your own bin from `bin_wall()` and `stacking_lip()`:
+
+<!-- example: examples/bin_custom.scad -->
+```scad
+color_this(HR_YELLOW) bin_wall(units_x = 2, units_y = 1, height = 10)
+  attach(TOP, BOTTOM, overlap = stacking_lip_support_height()) color_this(HR_YELLOW) stacking_lip(units_x = 2, units_y = 1);
+```
+
+![Custom bin from wall and stacking lip](examples/renders/bin_custom.png)
+
+#### Label
+
+A fixed label shelf for stickers or 12mm tape:
+
+<!-- example: examples/bin_label_fixed.scad -->
+```scad
+bin(units_x = 2, units_y = 1, units_z = 3, label = "fixed");
+```
+
+![Bin with fixed label shelf](examples/renders/bin_label_fixed.png)
+
+A 2-unit detachable label with text on a 3-unit bin:
+
+<!-- example: examples/bin_label.scad -->
+```scad
+bin(units_x = 3, units_y = 1, units_z = 3, label = "detachable")
+  position("label_0") label_plate(units = 2, text = "M3 Screws", anchor = "seat");
+```
+
+![Bin with detachable label](examples/renders/bin_label.png)
+
+The same label on back top magnets:
+
+<!-- example: examples/bin_label_magnets.scad -->
+```scad
+bin(units_x = 3, units_y = 1, units_z = 3, label = "detachable", top_magnets = "back")
+  position("label_0") label_plate(units = 2, text = "M3 Screws", magnets = true, anchor = "seat");
+```
+
+![Detachable label on back top magnets](examples/renders/bin_label_magnets.png)
+
+Label plates on their own, without and with magnet notches:
+
+<!-- example: examples/label.scad -->
+```scad
+label_plate(units = 2, text = "M3 Screws");
+back(30) label_plate(units = 2, text = "M3 Screws", magnets = true);
+```
+
+![Label plates](examples/renders/label.png)
+### Customizing Parts
+
+Open any file in `parts/` with OpenSCAD and use the **Customizer** panel to adjust parameters:
+
+- **`baseplate.scad`**: Customize grid dimensions, toggle magnet pockets and push-out holes
+- **`binbase.scad`**: Customize grid dimensions, toggle magnet pockets and preview with baseplate
+- **`bin.scad`**: Customize grid dimensions and height, wall thickness, toggle stacking lip, scoop, `label` (detachable by default, fixed or none), bin base magnet pockets (on by default) and top magnets. `part` switches between the label seated in the bin (`assembly`), bin and label laid out for printing (`print`), the label face down in front of the bin, and `label_fit_test`: the label with a 4mm slice of the bin around its pin holes, a quick print to check the fit with a new filament
+
+All parts have a `debug_anchors` toggle under **Debug Parameters** that shows the BOSL2 anchors, including the baseplate's `"binbase"` anchor. `bin.scad` also has `debug_colors`: bin base and floor green, wall blue, stacking lip red, scoop white, shelf, label supports and top magnet islands charcoal. Labels show their plate yellow and pins red.
+
+### Exporting Variants
+
+The `flattened/` folder contains pre-configured variants for export as self-contained files to MakerWorld or other platforms.
+
 ## 📐 Dimensional Standards
 
 All dimensions follow [grizzie17's Gridfinity specification](https://www.printables.com/model/417152-gridfinity-specification) for maximum compatibility.
@@ -164,34 +287,18 @@ All dimensions follow [grizzie17's Gridfinity specification](https://www.printab
 >
 > * The spec has no baseplate magnet drawing. Baseplate pocket depth (2.4mm) and floor (1mm) follow [gridfinity-rebuilt's constants](https://github.com/kennetek/gridfinity-rebuilt-openscad/blob/main/src/core/standard.scad) (`MAGNET_HOLE_DEPTH`, `h_skel`).
 
-## 📸 Catalog
+## 📸 Renders
 
-| Part | Preview |
-|------|---------|
-| Baseplate | ![Baseplate](parts/renders/baseplate.png) |
-| Baseplate with Magnets | ![Baseplate with Magnets](parts/renders/baseplate_magnets.png) |
-| Bin Base | ![Bin Base](parts/renders/binbase.png) |
-| Bin Base with Magnets (from below) | ![Bin Base with Magnets](parts/renders/binbase_magnets.png) |
-| Bin with Stacking Lip | ![Bin](parts/renders/bin.png) |
-| Bin 2×1×2 without Stacking Lip | ![Bin without Stacking Lip](parts/renders/bin_no_lip.png) |
-| Bin 1×1×4 with Scoop (from behind) | ![Bin with Scoop](parts/renders/bin_scoop.png) |
-| Bin 2×2×3 with Perimeter Top Magnets | ![Bin with Top Magnets](parts/renders/bin_top_magnets.png) |
-| Bin 2×1×3 with Fixed Label | ![Bin with Fixed Label](parts/renders/bin_label_fixed.png) |
-| Bin 3×1×3 with Detachable Label | ![Bin with Detachable Label](parts/renders/bin_label.png) |
-| Bin 3×1×3 with Detachable Label on Top Magnets | ![Bin with Detachable Label on Top Magnets](parts/renders/bin_label_magnets.png) |
-
-To generate or refresh previews:
+The pictures above are full renders of the scenes in [examples/](examples/), the part pictures of [parts/](parts/). A pre-commit hook fails when a snippet drifts from its scene file. To refresh them:
 
 ```bash
-scadm export-png models/gridfinity/parts/<part>.scad
-scadm export-png models/gridfinity/parts/baseplate.scad -D magnet_holes=true -D magnet_pushout_holes=true --output models/gridfinity/parts/renders/baseplate_magnets.png
-scadm export-png models/gridfinity/parts/binbase.scad -D magnet_holes=true --camera 0,0,0,140,0,30,130 --output models/gridfinity/parts/renders/binbase_magnets.png
-scadm export-png models/gridfinity/parts/bin.scad -D grid_x=2 -D grid_z=2 -D stacking_lip=false --output models/gridfinity/parts/renders/bin_no_lip.png
-scadm export-png models/gridfinity/parts/bin.scad -D grid_z=4 -D scoop=true --camera 0,0,0,50,0,200,150 --output models/gridfinity/parts/renders/bin_scoop.png
-scadm export-png models/gridfinity/parts/bin.scad -D grid_x=2 -D grid_y=2 -D 'top_magnets="perimeter"' --output models/gridfinity/parts/renders/bin_top_magnets.png
-scadm export-png models/gridfinity/parts/bin.scad -D grid_x=2 -D 'label="fixed"' --output models/gridfinity/parts/renders/bin_label_fixed.png
-scadm export-png models/gridfinity/parts/bin.scad -D grid_x=3 -D 'label="detachable"' -D label_units=2 -D 'label_text="M3 Screws"' --output models/gridfinity/parts/renders/bin_label.png
-scadm export-png models/gridfinity/parts/bin.scad -D grid_x=3 -D 'label="detachable"' -D 'top_magnets="back"' -D label_units=2 -D 'label_text="M3 Screws"' --output models/gridfinity/parts/renders/bin_label_magnets.png
+find models/gridfinity -path '*/parts/*.scad' -not -name '_*' -exec scadm export-png {} \;
+find models/gridfinity -path '*/examples/*.scad' -exec scadm export-png {} \;
+scadm export-png models/gridfinity/examples/hero.scad --colorscheme Tomorrow
+scadm export-png models/gridfinity/examples/binbase_docked.scad --colorscheme Tomorrow
+scadm export-png models/gridfinity/examples/label.scad --colorscheme Tomorrow
+scadm export-png models/gridfinity/examples/binbase_magnets.scad --camera 0,0,0,140,0,30,130
+scadm export-png models/gridfinity/examples/bin_scoop.scad --camera 0,0,0,50,0,200,150
 ```
 
 ## 📝 License
@@ -200,6 +307,7 @@ scadm export-png models/gridfinity/parts/bin.scad -D grid_x=3 -D 'label="detacha
 
 ## 📚 References
 
+- [show-readme-examples-as-checked-scene-files](../../docs/decisions/show-readme-examples-as-checked-scene-files.md): how the examples and their renders stay in sync
 - [hold-detachable-bin-labels-on-pins](../../docs/decisions/hold-detachable-bin-labels-on-pins.md): top magnets and detachable labels, trade-offs and rejected alternatives
 - [BOSL2 Library Documentation](https://github.com/BelfrySCAD/BOSL2/wiki)
 - [Gridfinity Specification](https://www.printables.com/model/417152-gridfinity-specification) ([mirror, 2026-11-28](https://raw.githubusercontent.com/kellerlabs/assets/main/kellerlab/gridfinity-specification/grizzie17-gridfinity-specification-2026-11-28.pdf))

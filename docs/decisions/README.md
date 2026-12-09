@@ -6,6 +6,7 @@ Lightweight records capturing the **why** behind architecture, tooling, and work
 
 | Decision | Date | Summary |
 |---|---|---|
+| [show-readme-examples-as-checked-scene-files](show-readme-examples-as-checked-scene-files.md) | 2026-12-09 | README pictures of a model in use are scene files under `examples/` with their snippet and render; the `check-examples` pre-commit hook keeps snippet and scene equal, `test-models.sh` renders every scene |
 | [fast-library-internals-behind-attachable-interfaces](fast-library-internals-behind-attachable-interfaces.md) | 2026-11-29 | Shared library modules keep attachable interfaces with fast internals; `kl_rounded_stack` hulls stacked rounded rectangles and backs `kl_cuboid` and the gridfinity profiles; extreme model cases stay below 15s |
 | [hold-detachable-bin-labels-on-pins](hold-detachable-bin-labels-on-pins.md) | 2026-11-29 | Detachable bin labels on vertical pins, held by label supports or back top magnet islands; top magnets 0.8mm below the wall top, back only by default |
 | [prefix-constants-with-kl-or-hr](prefix-constants-with-kl-or-hr.md) | 2026-11-28 | New constants carry `HR_` (HomeRacker-specific) or `KL_` (generic KellerLab library) prefixes; renamed constants keep a deprecated alias until the next major version |
