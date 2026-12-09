@@ -387,7 +387,7 @@ module stacking_lip(units_x = 1, units_y = 1, wall_thickness = KL_GRIDFINITY_BIN
     children();
   }
 }
-function top_magnet_islands_layout(units_x = 1, units_y = 1, back = true, front = false, sides = false, side_corners = [-1, 1], between = true) =
+function top_magnet_islands_layout(units_x = 1, units_y = 1, back = true, front = false, sides = false, side_corners = [-1, 1], between = true, between_back = undef) =
   let(
     _span = GRIDFINITY_BASE_UNIT - KL_GRIDFINITY_MAGNET_HOLE_SPACING,
     _corner = [for (u = [units_x, units_y]) u * GRIDFINITY_BASE_UNIT / 2 - GRIDFINITY_BASE_UNIT / 2 + KL_GRIDFINITY_MAGNET_HOLE_SPACING / 2],
@@ -397,7 +397,7 @@ function top_magnet_islands_layout(units_x = 1, units_y = 1, back = true, front 
     _corner_rows = sides && !back ? side_corners : _rows
   ) concat(
     [for (row = _corner_rows, side = [-1, 1])[[side * _corner.x, row * _corner.y], [side < 0, side > 0, row < 0, row > 0], [0, 0], row > 0 && back]],
-    [for (row = between ? _rows : [], j = [1:1:units_x - 1])[[(j - units_x / 2) * GRIDFINITY_BASE_UNIT, row * _corner.y], [false, false, row < 0, row > 0], [_span, 0], row > 0]],
+    [for (row = _rows, j = [1:1:units_x - 1]) if (row > 0 ? default(between_back, between) : between)[[(j - units_x / 2) * GRIDFINITY_BASE_UNIT, row * _corner.y], [false, false, row < 0, row > 0], [_span, 0], row > 0]],
     [for (column = between ? _columns : [], j = [1:1:units_y - 1])[[column * _corner.x, (j - units_y / 2) * GRIDFINITY_BASE_UNIT], [column < 0, column > 0, false, false], [0, _span], false]]
   );
 function top_magnet_island_level(walls, extents, z, rounding) =
@@ -480,10 +480,10 @@ module top_magnet_island_knob(walls, span, top) {
   }
 }
 module top_magnet_islands(units_x = 1, units_y = 1, height = KL_GRIDFINITY_HEIGHT_UNIT, wall_thickness = KL_GRIDFINITY_BIN_WALL_THICKNESS,
-  back = true, front = false, sides = false, label_holes = true, knobs = true, anchor = CENTER, spin = 0, orient = UP, side_corners = [-1, 1], between = true) {
+  back = true, front = false, sides = false, label_holes = true, knobs = true, anchor = CENTER, spin = 0, orient = UP, side_corners = [-1, 1], between = true, between_back = undef) {
   _outline = bin_outline(units_x, units_y);
   attachable(anchor, spin, orient, size = [_outline.x - wall_thickness * 2, _outline.y - wall_thickness * 2, height]) {
-    for (island = top_magnet_islands_layout(units_x, units_y, back, front, sides, side_corners, between))
+    for (island = top_magnet_islands_layout(units_x, units_y, back, front, sides, side_corners, between, between_back))
       move([island[0].x, island[0].y, height / 2 - KL_GRIDFINITY_STACKING_CLEARANCE])
         top_magnet_island(island[1], KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET - wall_thickness, height - KL_GRIDFINITY_STACKING_CLEARANCE, island[2], island[3] && label_holes, knobs);
     children();
@@ -614,7 +614,7 @@ module bin(units_x = 1, units_y = 1, units_z = 3,
               position("inside_front_bottom") color_this(_scoop_color) fillet(l = _inside.x + HR_EPSILON * 2, r = _scoop_radius, orient = RIGHT, spin = 90);
             if (_islands)
               attach("inside_bottom", BOTTOM) color_this(_top_color)
-                top_magnet_islands(units_x, units_y, _wall_height, wall_thickness, back = _back_islands, front = _front_islands, sides = _side_islands, side_corners = _side_corners, between = _walls[3], label_holes = _label_seats, knobs = stacking_lip);
+                top_magnet_islands(units_x, units_y, _wall_height, wall_thickness, back = _back_islands, front = _front_islands, sides = _side_islands, side_corners = _side_corners, between = _walls[3], between_back = _walls[3] || _label_seats, label_holes = _label_seats, knobs = stacking_lip);
             if (_label_seats)
               attach("inside_back", BACK, overlap = HR_EPSILON) color_this(_top_color) label_supports(units_x, _wall_height, wall_thickness, magnets = _back_islands);
             if (_plain_shelf)

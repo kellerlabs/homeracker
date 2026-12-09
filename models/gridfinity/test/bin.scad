@@ -139,8 +139,9 @@ assert(len([for (island = top_magnet_islands_layout(1, 3, back = false, sides = 
 // Side corners follow the rows: without the front (scoop) or the back (label), only the other pair stays
 assert(len(top_magnet_islands_layout(2, 1, back = false, sides = true, side_corners = [-1])) == 2);
 assert(len(top_magnet_islands_layout(2, 1, back = false, sides = true, side_corners = [])) == 0);
-// Corner magnets only: four islands on any bin size
+// Corner magnets only: four islands on any bin size; label seats keep the back islands between the corners
 assert(len(top_magnet_islands_layout(3, 2, back = true, front = true, between = false)) == 4);
+assert(len(top_magnet_islands_layout(3, 2, back = true, front = true, between = false, between_back = true)) == 6);
 
 // Front and back top magnets on a long bin, side magnets on a wide one
 back(COL * 2)
@@ -153,6 +154,9 @@ back(COL * 2) right(COL * 3)
 // Side magnets with a scoop and a detachable label: front corners drop for the scoop, back corners for the label
 back(COL * 2) right(COL * 5)
   bin(2, 2, 3, top_magnets = "sides", scoop = true, label = "detachable");
-// Corner magnets only, the walls between stay free
+// Corner magnets only, the walls between stay free; a detachable label keeps the back islands that seat its middle plate
 back(COL * 2) right(COL * 7)
   bin(2, 2, 3, top_magnets = "corners", debug_colors = true);
+back(COL * 2) right(COL * 9)
+  bin(3, 2, 3, top_magnets = "corners", label = "detachable")
+    position("label_1") label_plate(1, magnets = true, anchor = "seat");
