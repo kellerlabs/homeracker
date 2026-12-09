@@ -46,6 +46,10 @@ def test_scene_body_keeps_comments_after_code():
     assert ce.scene_body("include <a.scad>\n\ncube(1);\n// tail\n") == "cube(1);\n// tail"
 
 
+def test_scene_body_keeps_other_special_variables():
+    assert ce.scene_body("$fn = 100;\n$size = 10;\ncube($size);\n") == "$size = 10;\ncube($size);"
+
+
 def test_matching_model_passes(model: Path):
     assert not ce.check_model(model)
 

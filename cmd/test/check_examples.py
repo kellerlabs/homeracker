@@ -13,11 +13,11 @@ from pathlib import Path
 _MARKER_RE = re.compile(r"<!--\s*example:\s*(\S+\.scad)\s*-->\s*\n\s*```[a-z]*\n(.*?)\n\s*```", re.DOTALL)
 _FENCE_RE = re.compile(r"^\s*```.*?^\s*```", re.DOTALL | re.MULTILINE)
 _IMAGE_RE = re.compile(r"!\[[^\]]*\]\(\s*(?:\./)?([^)\s]+)")
-_HEADER_LINE_RE = re.compile(r"^\s*(//.*|(include|use)\s*<[^>]*>;?|\$\w+\s*=.*;)?\s*$")
+_HEADER_LINE_RE = re.compile(r"^\s*(//.*|(include|use)\s*<[^>]*>;?|\$f[nsa]\s*=.*;)?\s*$")
 
 
 def scene_body(source: str) -> str:
-    """Strip a scene file's header: leading comments, includes, special-variable settings and blank lines.
+    """Strip a scene file's header: leading comments, includes, ``$fn``/``$fs``/``$fa`` settings and blank lines.
 
     Args:
         source: Full text of the scene file.
