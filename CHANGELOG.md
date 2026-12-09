@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.24.0](https://github.com/kellerlabs/homeracker/compare/homeracker-v3.23.0...homeracker-v3.24.0) (2026-12-09)
+
+
+### ✨ Features
+
+* **gridfinity:** add front_back and sides top magnet options ([#644](https://github.com/kellerlabs/homeracker/issues/644)) ([8079fca](https://github.com/kellerlabs/homeracker/commit/8079fcab60dc58dbeafe52df7a4c6d1b2e2a6a8e))
+
+
+### 📚 Documentation
+
+* **gridfinity:** show README examples as checked scene files ([#640](https://github.com/kellerlabs/homeracker/issues/640)) ([ac3e135](https://github.com/kellerlabs/homeracker/commit/ac3e135096ca289d5ce517a32dcc7dc07a01d96e))
+* **skills:** add VNF cutters, empty-preview check and ADR references ([#642](https://github.com/kellerlabs/homeracker/issues/642)) ([0623f46](https://github.com/kellerlabs/homeracker/commit/0623f46e210348cc78ff08f517c78bc64067a4da))
+
 ## [3.23.0](https://github.com/kellerlabs/homeracker/compare/homeracker-v3.22.1...homeracker-v3.23.0) (2026-12-08)
 
 
