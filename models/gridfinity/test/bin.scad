@@ -123,3 +123,30 @@ back(COL)
 back(COL)
   bin(1, 1, 2)
     position(TOP) down(KL_GRIDFINITY_STACKING_LIP_HEIGHT) bin(1, 1, 2, anchor = BOTTOM);
+
+// Top magnet walls per option: [back, front, sides]
+assert(bin_top_magnet_walls("back") == [true, false, false]);
+assert(bin_top_magnet_walls("front_back") == [true, true, false]);
+assert(bin_top_magnet_walls("sides") == [false, false, true]);
+assert(bin_top_magnet_walls("perimeter") == [true, true, true]);
+
+// Side magnets without a back row take all four corners, front and back rows add no side islands
+assert(len(top_magnet_islands_layout(2, 1, back = false, sides = true)) == 4);
+assert(len(top_magnet_islands_layout(1, 3, back = false, sides = true)) == 8);
+assert(len(top_magnet_islands_layout(1, 3, back = true, front = true)) == 4);
+assert(len([for (island = top_magnet_islands_layout(1, 3, back = false, sides = true)) if (island[3]) island]) == 0);
+// Side corners follow the rows: without the front (scoop) or the back (label), only the other pair stays
+assert(len(top_magnet_islands_layout(2, 1, back = false, sides = true, side_corners = [-1])) == 2);
+assert(len(top_magnet_islands_layout(2, 1, back = false, sides = true, side_corners = [])) == 0);
+
+// Front and back top magnets on a long bin, side magnets on a wide one
+back(COL * 2)
+  bin(1, 3, 3, top_magnets = "front_back", debug_colors = true);
+back(COL * 2) right(COL)
+  bin(3, 1, 3, top_magnets = "sides", debug_colors = true);
+// Side magnets with a fixed label keep a plain shelf, the label pins need back islands
+back(COL * 2) right(COL * 3)
+  bin(2, 2, 3, top_magnets = "sides", label = "fixed");
+// Side magnets with a scoop and a detachable label: front corners drop for the scoop, back corners for the label
+back(COL * 2) right(COL * 5)
+  bin(2, 2, 3, top_magnets = "sides", scoop = true, label = "detachable");
