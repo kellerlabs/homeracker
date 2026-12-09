@@ -11,6 +11,8 @@ import sys
 from pathlib import Path
 
 _MARKER_RE = re.compile(r"<!--\s*example:\s*(\S+\.scad)\s*-->\s*\n\s*```[a-z]*\n(.*?)\n\s*```", re.DOTALL)
+_FENCE_RE = re.compile(r"^\s*```.*?^\s*```", re.DOTALL | re.MULTILINE)
+_IMAGE_RE = re.compile(r"!\[[^\]]*\]\(\s*(?:\./)?([^)\s]+)")
 _HEADER_LINE_RE = re.compile(r"^\s*(//.*|(include|use)\s*<[^>]*>;?|\$\w+\s*=.*;)?\s*$")
 
 
@@ -41,12 +43,11 @@ def check_model(model_dir: Path) -> list[str]:
     """
     scenes = sorted((model_dir / "examples").glob("*.scad"))
     readme_path = model_dir / "README.md"
-    if not scenes:
-        return []
     if not readme_path.is_file():
-        return [f"{model_dir}: has examples but no README.md"]
+        return [f"{model_dir}: has examples but no README.md"] if scenes else []
 
     readme = readme_path.read_text(encoding="utf-8")
+    shown = set(_IMAGE_RE.findall(_FENCE_RE.sub("", readme)))
     errors = []
     referenced = set()
     for match in _MARKER_RE.finditer(readme):
@@ -66,7 +67,7 @@ def check_model(model_dir: Path) -> list[str]:
             errors.append(f"{readme_path}: no example marker for {relative}")
         if not (model_dir / render).is_file():
             errors.append(f"{model_dir}: missing render {render}")
-        if render not in readme:
+        if render not in shown:
             errors.append(f"{readme_path}: does not show {render}")
     return errors
 

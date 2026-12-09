@@ -54,6 +54,11 @@ def test_model_without_examples_passes(tmp_path: Path):
     assert not ce.check_model(tmp_path)
 
 
+def test_marker_without_scenes(model: Path):
+    (model / "examples" / "bin.scad").unlink()
+    assert ce.check_model(model) == [f"{model / 'README.md'}: marker points at missing examples/bin.scad"]
+
+
 def test_missing_readme(model: Path):
     (model / "README.md").unlink()
     assert ce.check_model(model) == [f"{model}: has examples but no README.md"]
@@ -83,6 +88,22 @@ def test_missing_render(model: Path):
 def test_render_not_shown(model: Path):
     (model / "README.md").write_text(_readme(render="parts/renders/bin.png"), encoding="utf-8")
     assert ce.check_model(model) == [f"{model / 'README.md'}: does not show examples/renders/bin.png"]
+
+
+def test_render_linked_not_shown(model: Path):
+    (model / "README.md").write_text(_readme().replace("![Bin]", "[Bin]"), encoding="utf-8")
+    assert ce.check_model(model) == [f"{model / 'README.md'}: does not show examples/renders/bin.png"]
+
+
+def test_render_only_in_code_block(model: Path):
+    readme = _readme(render="parts/renders/bin.png") + "\n```markdown\n![Bin](examples/renders/bin.png)\n```\n"
+    (model / "README.md").write_text(readme, encoding="utf-8")
+    assert ce.check_model(model) == [f"{model / 'README.md'}: does not show examples/renders/bin.png"]
+
+
+def test_render_shown_with_dot_prefix(model: Path):
+    (model / "README.md").write_text(_readme(render="./examples/renders/bin.png"), encoding="utf-8")
+    assert not ce.check_model(model)
 
 
 def test_main_reports_errors(model: Path, capsys: pytest.CaptureFixture[str]):
