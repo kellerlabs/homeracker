@@ -61,14 +61,15 @@ How to use/customize the model:
 - Customizer parameters
 - OpenSCAD CLI examples
 - Print settings or tips (if applicable)
-- Examples: a sentence, the scene's snippet, its render
 
-  <!-- example: examples/<scene>.scad -->
-  ```scad
-  <scene body>
-  ```
+Each example is a sentence, the scene's snippet and its render, not indented:
 
-  ![Scene](examples/renders/<scene>.png)
+<!-- example: examples/<scene>.scad -->
+```scad
+<scene body>
+```
+
+![Scene](examples/renders/<scene>.png)
 
 ## 📸 Renders
 
