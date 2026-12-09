@@ -85,7 +85,8 @@ Sources for every outside fact in the record, web sources with the date they wer
 - **Decision** must state the choice explicitly and include alternatives considered with brief reasons for rejection.
 - **Consequences** must include both positive and negative effects, every decision has trade-offs.
 - Keep it concise. Prefer bullet points over prose. Link to code, PRs, or other docs rather than duplicating content.
-- Use the homeracker emoji conventions (📋 title, 📌 Status, 🤔 Context, 🔧 Decision, 📊 Consequences).
+- Every outside fact (specs, official data, third-party measurements) links its source, inline or in **References**; web sources carry the date they were checked.
+- Use the homeracker emoji conventions (📋 title, 📌 Status, 🤔 Context, 🔧 Decision, 📊 Consequences, 📚 References).
 
 ### 3.4 After Creating the Decision
 
