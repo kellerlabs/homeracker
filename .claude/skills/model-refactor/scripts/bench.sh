@@ -20,6 +20,11 @@ elapsed() {
   local start end
   start=$(date +%s%N)
   "$@" > "${out}/bench_last.log" 2>&1 || { cat "${out}/bench_last.log"; exit 1; }
+  # an aborted CSG normalization previews an empty scene, which would time as fast
+  if grep -q "normalization resulted in an empty tree" "${out}/bench_last.log"; then
+    cat "${out}/bench_last.log" >&2
+    exit 1
+  fi
   end=$(date +%s%N)
   awk "BEGIN { printf \"%.1f\", (${end} - ${start}) / 1e9 }"
 }
