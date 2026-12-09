@@ -124,11 +124,12 @@ back(COL)
   bin(1, 1, 2)
     position(TOP) down(KL_GRIDFINITY_STACKING_LIP_HEIGHT) bin(1, 1, 2, anchor = BOTTOM);
 
-// Top magnet walls per option: [back, front, sides]
-assert(bin_top_magnet_walls("back") == [true, false, false]);
-assert(bin_top_magnet_walls("front_back") == [true, true, false]);
-assert(bin_top_magnet_walls("sides") == [false, false, true]);
-assert(bin_top_magnet_walls("perimeter") == [true, true, true]);
+// Top magnet walls per option: [back, front, sides, between]
+assert(bin_top_magnet_walls("back") == [true, false, false, true]);
+assert(bin_top_magnet_walls("front_back") == [true, true, false, true]);
+assert(bin_top_magnet_walls("sides") == [false, false, true, true]);
+assert(bin_top_magnet_walls("corners") == [true, true, false, false]);
+assert(bin_top_magnet_walls("perimeter") == [true, true, true, true]);
 
 // Side magnets without a back row take all four corners, front and back rows add no side islands
 assert(len(top_magnet_islands_layout(2, 1, back = false, sides = true)) == 4);
@@ -138,6 +139,8 @@ assert(len([for (island = top_magnet_islands_layout(1, 3, back = false, sides = 
 // Side corners follow the rows: without the front (scoop) or the back (label), only the other pair stays
 assert(len(top_magnet_islands_layout(2, 1, back = false, sides = true, side_corners = [-1])) == 2);
 assert(len(top_magnet_islands_layout(2, 1, back = false, sides = true, side_corners = [])) == 0);
+// Corner magnets only: four islands on any bin size
+assert(len(top_magnet_islands_layout(3, 2, back = true, front = true, between = false)) == 4);
 
 // Front and back top magnets on a long bin, side magnets on a wide one
 back(COL * 2)
@@ -150,3 +153,6 @@ back(COL * 2) right(COL * 3)
 // Side magnets with a scoop and a detachable label: front corners drop for the scoop, back corners for the label
 back(COL * 2) right(COL * 5)
   bin(2, 2, 3, top_magnets = "sides", scoop = true, label = "detachable");
+// Corner magnets only, the walls between stay free
+back(COL * 2) right(COL * 7)
+  bin(2, 2, 3, top_magnets = "corners", debug_colors = true);

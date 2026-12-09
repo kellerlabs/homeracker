@@ -30,7 +30,7 @@ label_text = "";
 // 6x2mm magnet pockets in each cell's bottom corners
 magnet_holes = true;
 // magnet pockets just below the wall top, so bins and lids stacked on top hold magnetically
-top_magnets = "none";  // [none, back, front_back, sides, perimeter]
+top_magnets = "none";  // [none, back, front_back, sides, corners, perimeter]
 // keeps the front top magnets when the scoop is on
 enforce_on_scoop = false;
 
@@ -125,7 +125,7 @@ KL_GRIDFINITY_LABEL_SEAT_DEPTH = KL_GRIDFINITY_LABEL_THICKNESS + KL_TOLERANCE;
 KL_GRIDFINITY_LABEL_SHELF_DEPTH = KL_GRIDFINITY_STACKING_LIP_DEPTH + KL_GRIDFINITY_LABEL_DEPTH + KL_TOLERANCE;
 KL_GRIDFINITY_LABEL_SHELF_THICKNESS = 1.2;
 KL_GRIDFINITY_TOP_MIN_HEIGHT = KL_GRIDFINITY_STACKING_CLEARANCE + KL_GRIDFINITY_LABEL_SEAT_DEPTH + KL_GRIDFINITY_LABEL_PIN_HEIGHT;
-KL_GRIDFINITY_TOP_MAGNETS = ["none", "back", "front_back", "sides", "perimeter"];
+KL_GRIDFINITY_TOP_MAGNETS = ["none", "back", "front_back", "sides", "corners", "perimeter"];
 KL_GRIDFINITY_LABELS = ["none", "fixed", "detachable"];
 // --- from label.scad ---
 KL_GRIDFINITY_LABEL_PLATE_ROUNDING = 2;
@@ -343,9 +343,10 @@ function bin_top_fits(units_z, floor_thickness = KL_GRIDFINITY_BIN_FLOOR_THICKNE
 function bin_has_label_seats(units_z, label = "none", top_magnets = "none", floor_thickness = KL_GRIDFINITY_BIN_FLOOR_THICKNESS) =
   bin_top_fits(units_z, floor_thickness) && (label == "detachable" || (label == "fixed" && bin_top_magnet_walls(top_magnets)[0]));
 function bin_top_magnet_walls(top_magnets = "none") = [
-  in_list(top_magnets, ["back", "front_back", "perimeter"]),
-  in_list(top_magnets, ["front_back", "perimeter"]),
-  in_list(top_magnets, ["sides", "perimeter"])
+  in_list(top_magnets, ["back", "front_back", "corners", "perimeter"]),
+  in_list(top_magnets, ["front_back", "corners", "perimeter"]),
+  in_list(top_magnets, ["sides", "perimeter"]),
+  top_magnets != "corners"
 ];
 function label_plate_width(units = 1) = units * GRIDFINITY_BASE_UNIT - KL_GRIDFINITY_LABEL_END_GAP * 2;
 function stacking_lip_support_height(wall_thickness = KL_GRIDFINITY_BIN_WALL_THICKNESS) = KL_GRIDFINITY_STACKING_LIP_DEPTH - wall_thickness;
@@ -386,7 +387,7 @@ module stacking_lip(units_x = 1, units_y = 1, wall_thickness = KL_GRIDFINITY_BIN
     children();
   }
 }
-function top_magnet_islands_layout(units_x = 1, units_y = 1, back = true, front = false, sides = false, side_corners = [-1, 1]) =
+function top_magnet_islands_layout(units_x = 1, units_y = 1, back = true, front = false, sides = false, side_corners = [-1, 1], between = true) =
   let(
     _span = GRIDFINITY_BASE_UNIT - KL_GRIDFINITY_MAGNET_HOLE_SPACING,
     _corner = [for (u = [units_x, units_y]) u * GRIDFINITY_BASE_UNIT / 2 - GRIDFINITY_BASE_UNIT / 2 + KL_GRIDFINITY_MAGNET_HOLE_SPACING / 2],
@@ -396,8 +397,8 @@ function top_magnet_islands_layout(units_x = 1, units_y = 1, back = true, front 
     _corner_rows = sides && !back ? side_corners : _rows
   ) concat(
     [for (row = _corner_rows, side = [-1, 1])[[side * _corner.x, row * _corner.y], [side < 0, side > 0, row < 0, row > 0], [0, 0], row > 0 && back]],
-    [for (row = _rows, j = [1:1:units_x - 1])[[(j - units_x / 2) * GRIDFINITY_BASE_UNIT, row * _corner.y], [false, false, row < 0, row > 0], [_span, 0], row > 0]],
-    [for (column = _columns, j = [1:1:units_y - 1])[[column * _corner.x, (j - units_y / 2) * GRIDFINITY_BASE_UNIT], [column < 0, column > 0, false, false], [0, _span], false]]
+    [for (row = between ? _rows : [], j = [1:1:units_x - 1])[[(j - units_x / 2) * GRIDFINITY_BASE_UNIT, row * _corner.y], [false, false, row < 0, row > 0], [_span, 0], row > 0]],
+    [for (column = between ? _columns : [], j = [1:1:units_y - 1])[[column * _corner.x, (j - units_y / 2) * GRIDFINITY_BASE_UNIT], [column < 0, column > 0, false, false], [0, _span], false]]
   );
 function top_magnet_island_level(walls, extents, z, rounding) =
   kl_rounded_level(
@@ -479,10 +480,10 @@ module top_magnet_island_knob(walls, span, top) {
   }
 }
 module top_magnet_islands(units_x = 1, units_y = 1, height = KL_GRIDFINITY_HEIGHT_UNIT, wall_thickness = KL_GRIDFINITY_BIN_WALL_THICKNESS,
-  back = true, front = false, sides = false, label_holes = true, knobs = true, anchor = CENTER, spin = 0, orient = UP, side_corners = [-1, 1]) {
+  back = true, front = false, sides = false, label_holes = true, knobs = true, anchor = CENTER, spin = 0, orient = UP, side_corners = [-1, 1], between = true) {
   _outline = bin_outline(units_x, units_y);
   attachable(anchor, spin, orient, size = [_outline.x - wall_thickness * 2, _outline.y - wall_thickness * 2, height]) {
-    for (island = top_magnet_islands_layout(units_x, units_y, back, front, sides, side_corners))
+    for (island = top_magnet_islands_layout(units_x, units_y, back, front, sides, side_corners, between))
       move([island[0].x, island[0].y, height / 2 - KL_GRIDFINITY_STACKING_CLEARANCE])
         top_magnet_island(island[1], KL_GRIDFINITY_MAGNET_OUTLINE_OFFSET - wall_thickness, height - KL_GRIDFINITY_STACKING_CLEARANCE, island[2], island[3] && label_holes, knobs);
     children();
@@ -613,7 +614,7 @@ module bin(units_x = 1, units_y = 1, units_z = 3,
               position("inside_front_bottom") color_this(_scoop_color) fillet(l = _inside.x + HR_EPSILON * 2, r = _scoop_radius, orient = RIGHT, spin = 90);
             if (_islands)
               attach("inside_bottom", BOTTOM) color_this(_top_color)
-                top_magnet_islands(units_x, units_y, _wall_height, wall_thickness, back = _back_islands, front = _front_islands, sides = _side_islands, side_corners = _side_corners, label_holes = _label_seats, knobs = stacking_lip);
+                top_magnet_islands(units_x, units_y, _wall_height, wall_thickness, back = _back_islands, front = _front_islands, sides = _side_islands, side_corners = _side_corners, between = _walls[3], label_holes = _label_seats, knobs = stacking_lip);
             if (_label_seats)
               attach("inside_back", BACK, overlap = HR_EPSILON) color_this(_top_color) label_supports(units_x, _wall_height, wall_thickness, magnets = _back_islands);
             if (_plain_shelf)
