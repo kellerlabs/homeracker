@@ -35,7 +35,7 @@ label_text = "";
 // 6x2mm magnet pockets in each cell's bottom corners
 magnet_holes = true;
 // magnet pockets just below the wall top, so bins and lids stacked on top hold magnetically
-top_magnets = "none";  // [none, back, perimeter]
+top_magnets = "none";  // [none, back, front_back, sides, perimeter]
 // keeps the front top magnets when the scoop is on
 enforce_on_scoop = false;
 
@@ -59,7 +59,7 @@ fit_test_height = 4;  // in mm
 fit_test_depth = 30;  // in mm
 
 _label_seats = bin_has_label_seats(grid_z, label, top_magnets);
-_label_magnets = top_magnets != "none";
+_label_magnets = bin_top_magnet_walls(top_magnets)[0];
 _label_units = min(label_units, grid_x);
 assert(part != "label_fit_test" || _label_seats, "label_fit_test needs a detachable label and grid_z >= 2");
 
