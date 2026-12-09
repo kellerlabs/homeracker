@@ -73,6 +73,10 @@ What did we decide and why? Include alternatives considered and why they were re
 ## 📊 Consequences
 
 What follows from this decision? Include both positive and negative effects.
+
+## 📚 References
+
+Sources for every outside fact in the record, web sources with the date they were checked.
 ```
 
 ### 3.3 Writing Quality Criteria
