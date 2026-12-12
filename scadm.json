@@ -1,7 +1,7 @@
 {
   "openscad": {
     "type": "nightly",
-    "version": "2026.12.05"
+    "version": "2026.12.12"
   },
   "dependencies": [
     {
