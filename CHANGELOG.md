@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.25.1](https://github.com/kellerlabs/homeracker/compare/homeracker-v3.25.0...homeracker-v3.25.1) (2026-12-12)
+
+
+### 📦 Dependencies
+
+* update dependency belfryscad/bosl2 to v2.0.791 ([#650](https://github.com/kellerlabs/homeracker/issues/650)) ([50a26cd](https://github.com/kellerlabs/homeracker/commit/50a26cdf64fa58bc64e535764be8ed2fd94514a3))
+* update dependency kellerlab-pre-commit-hooks to v0.3.19 ([#652](https://github.com/kellerlabs/homeracker/issues/652)) ([ac76253](https://github.com/kellerlabs/homeracker/commit/ac762531f016a49cef8a2c6191dc72fd758e51c7))
+* update npm dependencies ([#654](https://github.com/kellerlabs/homeracker/issues/654)) ([1f6b945](https://github.com/kellerlabs/homeracker/commit/1f6b945610ff857d57aaaecfed2ec3004256f2ca))
+
+
+### 📚 Documentation
+
+* **rules:** test a rule across its whole parameter range ([#648](https://github.com/kellerlabs/homeracker/issues/648)) ([e1e5144](https://github.com/kellerlabs/homeracker/commit/e1e5144ef86e2eb94546ad756006ba21b3faedfc))
+
 ## [3.25.0](https://github.com/kellerlabs/homeracker/compare/homeracker-v3.24.0...homeracker-v3.25.0) (2026-12-09)
 
 
