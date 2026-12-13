@@ -1,8 +1,8 @@
 """Flatten OpenSCAD include trees into single files.
 
 Resolves and inlines all local include/use dependencies into a single .scad file.
-BOSL2 includes are preserved as-is. Useful for platforms that require single-file
-uploads (e.g. MakerWorld Customizer).
+BOSL2 includes are preserved as-is. JSON files read with import() are inlined as
+OpenSCAD values. Useful for platforms that require single-file uploads (e.g. MakerWorld Customizer).
 
 Only effectively used modules, functions, and variables from the dependency chain
 are included in the output — unused definitions are omitted.
@@ -27,6 +27,10 @@ _INCLUDE_RE = re.compile(r"^\s*(include|use)\s*<([^>]+)>\s*$", re.MULTILINE)
 _DEF_START_RE = re.compile(r"^(module|function)\s+(\w+)")
 # Pattern matching top-level variable assignments (including $-variables)
 _VAR_ASSIGN_RE = re.compile(r"^([\$\w]+)\s*=")
+# Pattern matching import() of a JSON file, e.g. import("../data/bases.json") or import(file = "a.json")
+_JSON_IMPORT_RE = re.compile(r'\bimport\s*\(\s*(?:file\s*=\s*)?"([^"]+\.json)"\s*\)')
+# OpenSCAD string escapes for characters a JSON string may hold
+_SCAD_STRING_ESCAPES = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\t": "\\t", "\r": "\\r"}
 
 
 # ---------------------------------------------------------------------------
@@ -99,6 +103,76 @@ def _resolve_include_path(
             return (libraries_dir / lib_name / lib_rel).resolve()
 
     return (current_file.parent / include_path).resolve()
+
+
+# ---------------------------------------------------------------------------
+# JSON inlining
+# ---------------------------------------------------------------------------
+
+
+def _scad_string(text: str) -> str:
+    """Quote *text* as an OpenSCAD string literal; other control characters become \\x escapes."""
+    escaped = "".join(
+        _SCAD_STRING_ESCAPES.get(char, f"\\x{ord(char):02x}" if ord(char) < 0x20 else char) for char in text
+    )
+    return f'"{escaped}"'
+
+
+def _json_to_scad(value) -> str:
+    """Convert a parsed JSON value to an OpenSCAD expression that import() would return.
+
+    Args:
+        value: Parsed JSON value.
+
+    Returns:
+        OpenSCAD expression: objects become object([[key, value], ...]), null becomes undef.
+    """
+    if value is None:
+        return "undef"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, str):
+        return _scad_string(value)
+    if isinstance(value, list):
+        return "[" + ", ".join(_json_to_scad(item) for item in value) + "]"
+    if isinstance(value, dict):
+        return (
+            "object([" + ", ".join(f"[{_scad_string(key)}, {_json_to_scad(item)}]" for key, item in value.items()) + "])"
+        )
+    return json.dumps(value)
+
+
+def _json_import_paths(content: str, base_dir: Path) -> list[Path]:
+    """Return the JSON files *content* reads with import(), resolved against *base_dir*."""
+    return [(base_dir / path).resolve() for path in _JSON_IMPORT_RE.findall(_strip_comments(content))]
+
+
+def _inline_json_imports(content: str, base_dir: Path) -> str:
+    """Replace every import() of a JSON file in *content* with the file's value.
+
+    Args:
+        content: SCAD source.
+        base_dir: Directory of the file holding *content*; import() paths resolve against it.
+
+    Returns:
+        *content* with each JSON import replaced by an OpenSCAD expression.
+
+    Raises:
+        FileNotFoundError: If an imported JSON file does not exist.
+        ValueError: If an imported JSON file is not valid JSON.
+    """
+
+    def _replace(match: re.Match) -> str:
+        path = (base_dir / match.group(1)).resolve()
+        if not path.exists():
+            raise FileNotFoundError(f"JSON import not found: {path}")
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Invalid JSON in {path}: {exc}") from exc
+        return _json_to_scad(value)
+
+    return _JSON_IMPORT_RE.sub(_replace, content)
 
 
 # ---------------------------------------------------------------------------
@@ -471,7 +545,7 @@ def _collect_all_definitions(file_path: Path, ctx: _CollectContext) -> None:
             if resolved is not None and resolved.exists():
                 _collect_all_definitions(resolved, ctx)
 
-    clean_content = _strip_comments(content)
+    clean_content = _inline_json_imports(_strip_comments(content), file_path.parent)
     origin = file_path.name
     defs = _parse_definitions(clean_content, origin=origin)
     ctx.all_defs.extend(defs)
@@ -489,14 +563,14 @@ def _collect_local_deps(
     libraries_dir: Path,
     scadm_dep_names: Set[str],
 ) -> Set[Path]:
-    """Recursively collect all local (non-BOSL2) include dependencies."""
+    """Recursively collect all local (non-BOSL2) include dependencies and the JSON files they import."""
     if file_path in visited or not file_path.exists():
         return set()
 
     visited.add(file_path)
-    deps = {file_path}
-
     content = file_path.read_text(encoding="utf-8")
+    deps = {file_path, *(path for path in _json_import_paths(content, file_path.parent) if path.exists())}
+
     for _, path in _get_includes(content):
         if not _is_bosl2(path):
             resolved = _resolve_include_path(
@@ -654,8 +728,8 @@ def flatten_file(input_file: Path, output_file: Path, workspace_root: Optional[P
 
     root_content = input_file.read_text(encoding="utf-8")
     params = _extract_parameters(root_content)
-    hidden = _extract_hidden_section(root_content)
-    main_code = _extract_main_code(root_content)
+    hidden = _inline_json_imports(_extract_hidden_section(root_content), input_file.parent)
+    main_code = _inline_json_imports(_extract_main_code(root_content), input_file.parent)
 
     # Collect all definitions from library dependency chain
     ctx = _CollectContext(

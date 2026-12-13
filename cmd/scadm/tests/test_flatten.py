@@ -9,6 +9,8 @@ from unittest.mock import patch
 import scadm.flatten as flatten_mod
 from scadm.flatten import (
     _Definition,
+    _inline_json_imports,
+    _json_to_scad,
     _extract_hidden_section,
     _strip_comments,
     _extract_main_code,
@@ -1172,6 +1174,94 @@ class FlattenOutputTests(unittest.TestCase):
             self.assertTrue(out.exists())
 
 
+class JsonToScadTests(unittest.TestCase):
+    """JSON values become the OpenSCAD values import() would return."""
+
+    def test_scalars(self):
+        self.assertEqual(_json_to_scad(None), "undef")
+        self.assertEqual(_json_to_scad(True), "true")
+        self.assertEqual(_json_to_scad(False), "false")
+        self.assertEqual(_json_to_scad(0), "0")
+        self.assertEqual(_json_to_scad(-2.5), "-2.5")
+        self.assertEqual(_json_to_scad(1e-07), "1e-07")
+
+    def test_string_escapes(self):
+        self.assertEqual(_json_to_scad('a"b\\c\nd\te\rf\x01g'), '"a\\"b\\\\c\\nd\\te\\rf\\x01g"')
+        self.assertEqual(_json_to_scad("60x35.5 ä"), '"60x35.5 ä"')
+
+    def test_lists_and_objects(self):
+        self.assertEqual(_json_to_scad([]), "[]")
+        self.assertEqual(_json_to_scad({}), "object([])")
+        self.assertEqual(
+            _json_to_scad({"a-b": [1, None, {"c": "d"}], "e": True}),
+            'object([["a-b", [1, undef, object([["c", "d"]])]], ["e", true]])',
+        )
+
+
+class InlineJsonImportsTests(unittest.TestCase):
+    """import() of a JSON file resolves against the importing file and is replaced by its value."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name).resolve()
+        (self.root / "data").mkdir()
+        (self.root / "data" / "d.json").write_text('{"n": [1, 2]}', encoding="utf-8")
+
+    def test_replaces_every_form(self):
+        lib = self.root / "lib"
+        self.assertEqual(
+            _inline_json_imports('A = import("../data/d.json");\nB = import ( file = "../data/d.json" );', lib),
+            'A = object([["n", [1, 2]]]);\nB = object([["n", [1, 2]]]);',
+        )
+
+    def test_leaves_other_imports(self):
+        text = 'import("part.stl");\nC = myimport("x.json");'
+        self.assertEqual(_inline_json_imports(text, self.root), text)
+
+    def test_missing_file(self):
+        with self.assertRaisesRegex(FileNotFoundError, "JSON import not found"):
+            _inline_json_imports('A = import("nope.json");', self.root)
+
+    def test_invalid_json(self):
+        (self.root / "bad.json").write_text("{", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Invalid JSON"):
+            _inline_json_imports('A = import("bad.json");', self.root)
+
+    def test_flatten_inlines_library_and_root_imports(self):
+        _make_workspace(self.root)
+        (self.root / "lib").mkdir()
+        (self.root / "lib" / "data.scad").write_text(
+            '// import("../data/missing.json") in a comment stays out\nDATA = import("../data/d.json");\n',
+            encoding="utf-8",
+        )
+        main = self.root / "main.scad"
+        main.write_text(
+            'include <lib/data.scad>\n/* [Hidden] */\nLOCAL = import("data/d.json");\necho(DATA.n, LOCAL.n);\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            _flatten(self.root, main),
+            "/* [Hidden] */\n"
+            "// --- from data.scad ---\n"
+            'DATA = object([["n", [1, 2]]]);\n'
+            'LOCAL = object([["n", [1, 2]]]);\n'
+            "\n"
+            "echo(DATA.n, LOCAL.n);\n",
+        )
+
+    def test_flatten_all_reports_missing_json(self):
+        _make_workspace(self.root)
+        (self.root / "scadm.json").write_text(
+            '{"dependencies": [], "flatten": [{"src": "parts", "dest": "flat"}]}', encoding="utf-8"
+        )
+        (self.root / "parts").mkdir()
+        (self.root / "parts" / "p.scad").write_text(
+            '/* [Hidden] */\nD = import("gone.json");\necho(D);\n', encoding="utf-8"
+        )
+        self.assertFalse(flatten_all(self.root))
+
+
 class ComputeChecksumDependencyTests(unittest.TestCase):
     """compute_checksum covers every transitive local include, and only those."""
 
@@ -1188,7 +1278,8 @@ class ComputeChecksumDependencyTests(unittest.TestCase):
         self.files = {
             "main.scad": "include <BOSL2/std.scad>\ninclude <lib/b.scad>\ncube(1);\n",
             "lib/b.scad": "use <c.scad>\ninclude <missing.scad>\n",
-            "lib/c.scad": "include <../main.scad>\ninclude <hrlib/core.scad>\n",
+            "lib/c.scad": 'include <../main.scad>\ninclude <hrlib/core.scad>\nD = import("../data.json");\n',
+            "data.json": "{}",
             "unrelated.scad": "sphere(1);\n",
         }
         for rel, text in self.files.items():
@@ -1205,6 +1296,9 @@ class ComputeChecksumDependencyTests(unittest.TestCase):
 
     def test_transitive_local_includes_count(self):
         self.assertTrue(self._changed_after("lib/c.scad"))
+
+    def test_imported_json_counts(self):
+        self.assertTrue(self._changed_after("data.json"))
 
     def test_scadm_library_reached_through_nested_include_counts(self):
         self.assertTrue(self._changed_after("bin/openscad/libraries/hrlib/core.scad"))

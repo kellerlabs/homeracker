@@ -146,6 +146,12 @@ Variable placement rules:
 - Only **effectively used** definitions (modules, functions, variables) from the dependency chain are included, unused code is omitted
 - Library variables appear in the Hidden section with an origin comment (e.g. `// --- from constants.scad ---`)
 
+**JSON data** (read with `import("<file>.json")`):
+
+- Each JSON import, in a root or library file, is replaced by the file's value, so the flattened file needs no data files: objects become `object([[key, value], ...])`, `null` becomes `undef`
+- Paths resolve against the file holding the `import()`, as in OpenSCAD. A missing or invalid JSON file fails the flatten
+- A change to an imported JSON file changes the checksum, so batch mode flattens again
+
 ### Render .scad files
 
 Validate .scad files by rendering them through the bundled OpenSCAD binary. "Rendering" means compiling the .scad source into a binary STL, which validates syntax, geometry, and that all includes resolve correctly. A non-zero exit code means something is broken.
