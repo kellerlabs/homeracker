@@ -27,12 +27,15 @@ _INCLUDE_RE = re.compile(r"^\s*(include|use)\s*<([^>]+)>\s*$", re.MULTILINE)
 _DEF_START_RE = re.compile(r"^(module|function)\s+(\w+)")
 # Pattern matching top-level variable assignments (including $-variables)
 _VAR_ASSIGN_RE = re.compile(r"^([\$\w]+)\s*=")
-# Pattern matching import() of a JSON file, e.g. import("../data/bases.json") or import(file = "a.json"),
-# or a string or comment, which is skipped so imports inside one stay untouched
-_JSON_IMPORT_RE = re.compile(
-    r'\bimport\s*\(\s*(?:file\s*=\s*)?"([^"]+\.json)"\s*\)|"(?:\\.|[^"\\])*"|/\*.*?\*/|//[^\n]*',
-    re.DOTALL,
+# Pattern matching a string literal or a comment
+_STRING_OR_COMMENT = r'"(?:\\.|[^"\\])*"|/\*.*?\*/|//[^\n]*'
+# Pattern matching an import() call with its arguments in group 1, e.g. import("a.json", type = "json"),
+# or a string or comment, which leaves group 1 empty so imports inside one stay untouched
+_IMPORT_CALL_RE = re.compile(
+    rf"\bimport\s*\(((?:{_STRING_OR_COMMENT}|[^()\"/]|/(?![*/]))*)\)|{_STRING_OR_COMMENT}", re.DOTALL
 )
+# Pattern matching one import() argument, e.g. "a.json" or type = "json", with its name and string value
+_IMPORT_ARG_RE = re.compile(r'^(?:(\w+)\s*=\s*)?"((?:\\.|[^"\\])*)"$')
 # OpenSCAD string escapes for characters a JSON string may hold
 _SCAD_STRING_ESCAPES = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\t": "\\t", "\r": "\\r"}
 
@@ -146,9 +149,37 @@ def _json_to_scad(value) -> str:
     return json.dumps(value)
 
 
+def _json_import_file(arguments: Optional[str]) -> Optional[str]:
+    """Return the file an import() call reads as JSON, or None for other imports.
+
+    Args:
+        arguments: Text between the call's parentheses; None for a string or comment match.
+
+    Returns:
+        The file path when it is a string literal and the call reads JSON: type = "json", or no type and a .json file.
+    """
+    if arguments is None:
+        return None
+    # Comments drop out; strings stay whole, so their commas don't split arguments
+    text = re.sub(
+        _STRING_OR_COMMENT, lambda m: m.group(0) if m.group(0).startswith('"') else " ", arguments, flags=re.DOTALL
+    )
+    parsed = [_IMPORT_ARG_RE.match(argument.strip()) for argument in re.findall(r'(?:"(?:\\.|[^"\\])*"|[^,"])+', text)]
+    if not parsed or None in parsed:
+        return None
+    named = {match.group(1) or ("file" if index == 0 else ""): match.group(2) for index, match in enumerate(parsed)}
+    file = named.get("file")
+    if file is None:
+        return None
+    file_type = named.get("type")
+    reads_json = file_type == "json" if file_type is not None else file.endswith(".json")
+    return file if reads_json else None
+
+
 def _json_import_paths(content: str, base_dir: Path) -> list[Path]:
     """Return the JSON files *content* reads with import(), resolved against *base_dir*."""
-    return [(base_dir / path).resolve() for path in _JSON_IMPORT_RE.findall(content) if path]
+    files = [_json_import_file(match.group(1)) for match in _IMPORT_CALL_RE.finditer(content)]
+    return [(base_dir / file).resolve() for file in files if file is not None]
 
 
 def _reject_constant(name: str):
@@ -172,9 +203,10 @@ def _inline_json_imports(content: str, base_dir: Path) -> str:
     """
 
     def _replace(match: re.Match) -> str:
-        if match.group(1) is None:
+        file = _json_import_file(match.group(1))
+        if file is None:
             return match.group(0)
-        path = (base_dir / match.group(1)).resolve()
+        path = (base_dir / file).resolve()
         if not path.exists():
             raise FileNotFoundError(f"JSON import not found: {path}")
         text = path.read_text(encoding="utf-8")  # pragma: no mutate  (case-insensitive)
@@ -184,7 +216,7 @@ def _inline_json_imports(content: str, base_dir: Path) -> str:
             raise ValueError(f"Invalid JSON in {path}: {exc}") from exc
         return _json_to_scad(value)
 
-    return _JSON_IMPORT_RE.sub(_replace, content)
+    return _IMPORT_CALL_RE.sub(_replace, content)
 
 
 # ---------------------------------------------------------------------------
@@ -557,9 +589,13 @@ def _collect_all_definitions(file_path: Path, ctx: _CollectContext) -> None:
             if resolved is not None and resolved.exists():
                 _collect_all_definitions(resolved, ctx)
 
-    clean_content = _inline_json_imports(_strip_comments(content), file_path.parent)
+    clean_content = _strip_comments(content)
     origin = file_path.name
-    defs = _parse_definitions(clean_content, origin=origin)
+    # Inline after parsing, so braces inside JSON strings never count as module braces
+    defs = [
+        d._replace(lines=_inline_json_imports("\n".join(d.lines), file_path.parent).split("\n"))
+        for d in _parse_definitions(clean_content, origin=origin)
+    ]
     ctx.all_defs.extend(defs)
 
 

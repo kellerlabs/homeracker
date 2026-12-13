@@ -1273,6 +1273,53 @@ class InlineJsonImportsTests(unittest.TestCase):
         self.assertEqual(_inline_json_imports(text, self.root), text)
         self.assertEqual(flatten_mod._json_import_paths(text, self.root), [])
 
+    def test_import_arguments(self):
+        cases = {
+            '"a.json"': "a.json",
+            'file = "a.json"': "a.json",
+            '"a.json", type = "json"': "a.json",
+            'type = "json", file = "a.txt"': "a.txt",
+            '/* data */ "a.json" // why\n': "a.json",
+            '"a,b.json"': "a,b.json",
+            '"a.json", type = "stl"': None,
+            '"a.txt"': None,
+            'type = "json"': None,
+            '"a.stl"': None,
+            "path": None,
+            '"a.json", convexity = 3': None,
+            "": None,
+            None: None,
+        }
+        for arguments, expected in cases.items():
+            with self.subTest(arguments=arguments):
+                self.assertEqual(flatten_mod._json_import_file(arguments), expected)
+
+    def test_inlines_typed_and_commented_imports(self):
+        (self.root / "d.txt").write_text("[3]", encoding="utf-8")
+        text = 'A = import(/* dims */ "data/d.json");\nB = import(type = "json", file = "d.txt");\nC = import("p.stl");'
+        self.assertEqual(
+            _inline_json_imports(text, self.root),
+            'A = object([["n", [1, 2]]]);\nB = [3];\nC = import("p.stl");',
+        )
+        self.assertEqual(
+            flatten_mod._json_import_paths(text, self.root), [self.root / "data" / "d.json", self.root / "d.txt"]
+        )
+
+    def test_braces_in_json_strings_keep_modules_whole(self):
+        _make_workspace(self.root)
+        (self.root / "data" / "b.json").write_text('{"open": "{", "close": "}}"}', encoding="utf-8")
+        (self.root / "lib").mkdir()
+        (self.root / "lib" / "m.scad").write_text(
+            'module a() {\n  echo(import("../data/b.json"));\n}\nmodule b() {\n  cube(1);\n}\n', encoding="utf-8"
+        )
+        main = self.root / "main.scad"
+        main.write_text("include <lib/m.scad>\na();\nb();\n", encoding="utf-8")
+        self.assertEqual(
+            _flatten(self.root, main),
+            '/* [Hidden] */\nmodule a() {\n  echo(object([["open", "{"], ["close", "}}"]]));\n}\n'
+            "module b() {\n  cube(1);\n}\n\na();\nb();\n",
+        )
+
     def test_rejects_nan_and_infinity(self):
         for constant in ("NaN", "Infinity", "-Infinity"):
             (self.root / "c.json").write_text(f'{{"x": {constant}}}', encoding="utf-8")
@@ -1367,6 +1414,14 @@ class ComputeChecksumDependencyTests(unittest.TestCase):
 
     def test_imported_json_counts(self):
         self.assertTrue(self._changed_after("data.json"))
+
+    def test_commented_and_typed_json_imports_count(self):
+        path = self.root / "lib" / "c.scad"
+        path.write_text(
+            path.read_text(encoding="utf-8") + 'E = import(/* d */ "../e.txt", type = "json");\n', encoding="utf-8"
+        )
+        (self.root / "e.txt").write_text("[]", encoding="utf-8")
+        self.assertTrue(self._changed_after("e.txt"))
 
     def test_scadm_library_reached_through_nested_include_counts(self):
         self.assertTrue(self._changed_after("bin/openscad/libraries/hrlib/core.scad"))
