@@ -168,7 +168,7 @@ def _json_import_file(arguments: Optional[str]) -> Optional[str]:
     if not parsed or None in parsed:
         return None
     positional = [match.group(2) for match in parsed if match.group(1) is None]
-    named = {match.group(1): match.group(2) for match in parsed if match.group(1) is not None}
+    named = {match.group(1): match.group(2) for match in parsed}
     file = named.get("file", positional[0] if positional else None)
     if file is None:
         return None
