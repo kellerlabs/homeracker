@@ -1280,6 +1280,8 @@ class InlineJsonImportsTests(unittest.TestCase):
             '"a.json", type = "json"': "a.json",
             'type = "json", file = "a.txt"': "a.txt",
             '/* data */ "a.json" // why\n': "a.json",
+            '/* multi\nline */ "a.json"': "a.json",
+            '"a.json", "layer"': "a.json",
             '"a,b.json"': "a,b.json",
             '"a.json", type = "stl"': None,
             '"a.txt"': None,

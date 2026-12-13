@@ -167,8 +167,9 @@ def _json_import_file(arguments: Optional[str]) -> Optional[str]:
     parsed = [_IMPORT_ARG_RE.match(argument.strip()) for argument in re.findall(r'(?:"(?:\\.|[^"\\])*"|[^,"])+', text)]
     if not parsed or None in parsed:
         return None
-    named = {match.group(1) or ("file" if index == 0 else ""): match.group(2) for index, match in enumerate(parsed)}
-    file = named.get("file")
+    positional = [match.group(2) for match in parsed if match.group(1) is None]
+    named = {match.group(1): match.group(2) for match in parsed if match.group(1) is not None}
+    file = named.get("file", positional[0] if positional else None)
     if file is None:
         return None
     file_type = named.get("type")
@@ -593,7 +594,7 @@ def _collect_all_definitions(file_path: Path, ctx: _CollectContext) -> None:
     origin = file_path.name
     # Inline after parsing, so braces inside JSON strings never count as module braces
     defs = [
-        d._replace(lines=_inline_json_imports("\n".join(d.lines), file_path.parent).split("\n"))
+        d._replace(lines=_inline_json_imports("\n".join(d.lines), file_path.parent).splitlines())
         for d in _parse_definitions(clean_content, origin=origin)
     ]
     ctx.all_defs.extend(defs)
