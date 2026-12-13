@@ -1268,6 +1268,28 @@ class InlineJsonImportsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid JSON"):
             _inline_json_imports('A = import("bad.json");', self.root)
 
+    def test_skips_imports_in_comments_and_strings(self):
+        text = '// A = import("gone.json");\n/* B = import("gone.json"); */\necho("import(\\"gone.json\\")");\n'
+        self.assertEqual(_inline_json_imports(text, self.root), text)
+        self.assertEqual(flatten_mod._json_import_paths(text, self.root), [])
+
+    def test_rejects_nan_and_infinity(self):
+        for constant in ("NaN", "Infinity", "-Infinity"):
+            (self.root / "c.json").write_text(f'{{"x": {constant}}}', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, f"Invalid JSON.*{constant.lstrip('-')} is not valid JSON"):
+                _inline_json_imports('A = import("c.json");', self.root)
+
+    def test_flatten_inlines_parameter_section_import(self):
+        _make_workspace(self.root)
+        main = self.root / "main.scad"
+        main.write_text(
+            '/* [General] */\nsize = import("data/d.json").n;\n\n/* [Hidden] */\necho(size);\n', encoding="utf-8"
+        )
+        self.assertEqual(
+            _flatten(self.root, main),
+            '/* [General] */\nsize = object([["n", [1, 2]]]).n;\n\n/* [Hidden] */\n\necho(size);\n',
+        )
+
     def test_flatten_inlines_library_and_root_imports(self):
         _make_workspace(self.root)
         (self.root / "lib").mkdir()

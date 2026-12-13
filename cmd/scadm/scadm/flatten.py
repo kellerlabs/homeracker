@@ -27,8 +27,12 @@ _INCLUDE_RE = re.compile(r"^\s*(include|use)\s*<([^>]+)>\s*$", re.MULTILINE)
 _DEF_START_RE = re.compile(r"^(module|function)\s+(\w+)")
 # Pattern matching top-level variable assignments (including $-variables)
 _VAR_ASSIGN_RE = re.compile(r"^([\$\w]+)\s*=")
-# Pattern matching import() of a JSON file, e.g. import("../data/bases.json") or import(file = "a.json")
-_JSON_IMPORT_RE = re.compile(r'\bimport\s*\(\s*(?:file\s*=\s*)?"([^"]+\.json)"\s*\)')
+# Pattern matching import() of a JSON file, e.g. import("../data/bases.json") or import(file = "a.json"),
+# or a string or comment, which is skipped so imports inside one stay untouched
+_JSON_IMPORT_RE = re.compile(
+    r'\bimport\s*\(\s*(?:file\s*=\s*)?"([^"]+\.json)"\s*\)|"(?:\\.|[^"\\])*"|/\*.*?\*/|//[^\n]*',
+    re.DOTALL,
+)
 # OpenSCAD string escapes for characters a JSON string may hold
 _SCAD_STRING_ESCAPES = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\t": "\\t", "\r": "\\r"}
 
@@ -144,11 +148,16 @@ def _json_to_scad(value) -> str:
 
 def _json_import_paths(content: str, base_dir: Path) -> list[Path]:
     """Return the JSON files *content* reads with import(), resolved against *base_dir*."""
-    return [(base_dir / path).resolve() for path in _JSON_IMPORT_RE.findall(_strip_comments(content))]
+    return [(base_dir / path).resolve() for path in _JSON_IMPORT_RE.findall(content) if path]
+
+
+def _reject_constant(name: str):
+    """Fail on NaN and Infinity, which json.loads accepts but JSON does not allow."""
+    raise ValueError(f"{name} is not valid JSON")
 
 
 def _inline_json_imports(content: str, base_dir: Path) -> str:
-    """Replace every import() of a JSON file in *content* with the file's value.
+    """Replace every import() of a JSON file in *content* with the file's value; strings and comments stay untouched.
 
     Args:
         content: SCAD source.
@@ -163,12 +172,15 @@ def _inline_json_imports(content: str, base_dir: Path) -> str:
     """
 
     def _replace(match: re.Match) -> str:
+        if match.group(1) is None:
+            return match.group(0)
         path = (base_dir / match.group(1)).resolve()
         if not path.exists():
             raise FileNotFoundError(f"JSON import not found: {path}")
+        text = path.read_text(encoding="utf-8")  # pragma: no mutate  (case-insensitive)
         try:
-            value = json.loads(path.read_text(encoding="utf-8"))  # pragma: no mutate  (case-insensitive)
-        except json.JSONDecodeError as exc:
+            value = json.loads(text, parse_constant=_reject_constant)
+        except ValueError as exc:
             raise ValueError(f"Invalid JSON in {path}: {exc}") from exc
         return _json_to_scad(value)
 
@@ -727,7 +739,7 @@ def flatten_file(input_file: Path, output_file: Path, workspace_root: Optional[P
         )
 
     root_content = input_file.read_text(encoding="utf-8")  # pragma: no mutate  (case-insensitive)
-    params = _extract_parameters(root_content)
+    params = _inline_json_imports(_extract_parameters(root_content), input_file.parent)
     hidden = _inline_json_imports(_extract_hidden_section(root_content), input_file.parent)
     main_code = _inline_json_imports(_extract_main_code(root_content), input_file.parent)
 
