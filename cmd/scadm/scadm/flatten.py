@@ -156,7 +156,8 @@ def _json_import_file(arguments: Optional[str]) -> Optional[str]:
         arguments: Text between the call's parentheses; None for a string or comment match.
 
     Returns:
-        The file path when it is a string literal and the call reads JSON: type = "json", or no type and a .json file.
+        The file path when it is a string literal and the call reads JSON: a "json" type, named or second
+        positional, or no type and a .json file.
     """
     if arguments is None:
         return None
@@ -172,7 +173,7 @@ def _json_import_file(arguments: Optional[str]) -> Optional[str]:
     file = named.get("file", positional[0] if positional else None)
     if file is None:
         return None
-    file_type = named.get("type")
+    file_type = named.get("type", positional[1] if len(positional) > 1 else None)
     reads_json = file_type == "json" if file_type is not None else file.endswith(".json")
     return file if reads_json else None
 
