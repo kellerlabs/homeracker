@@ -167,7 +167,7 @@ def _inline_json_imports(content: str, base_dir: Path) -> str:
         if not path.exists():
             raise FileNotFoundError(f"JSON import not found: {path}")
         try:
-            value = json.loads(path.read_text(encoding="utf-8"))
+            value = json.loads(path.read_text(encoding="utf-8"))  # pragma: no mutate  (case-insensitive)
         except json.JSONDecodeError as exc:
             raise ValueError(f"Invalid JSON in {path}: {exc}") from exc
         return _json_to_scad(value)
@@ -525,7 +525,7 @@ def _collect_all_definitions(file_path: Path, ctx: _CollectContext) -> None:
         return
 
     ctx.processed.add(file_path)
-    content = file_path.read_text(encoding="utf-8")
+    content = file_path.read_text(encoding="utf-8")  # pragma: no mutate  (case-insensitive)
 
     # Section markers in library files are silently ignored
     if _SECTION_MARKER_RE.search(content):
@@ -568,7 +568,7 @@ def _collect_local_deps(
         return set()
 
     visited.add(file_path)
-    content = file_path.read_text(encoding="utf-8")
+    content = file_path.read_text(encoding="utf-8")  # pragma: no mutate  (case-insensitive)
     deps = {file_path, *(path for path in _json_import_paths(content, file_path.parent) if path.exists())}
 
     for _, path in _get_includes(content):
@@ -726,7 +726,7 @@ def flatten_file(input_file: Path, output_file: Path, workspace_root: Optional[P
             f"scadm libraries directory not found. Run `scadm install` first. Expected: {libraries_dir}"
         )
 
-    root_content = input_file.read_text(encoding="utf-8")
+    root_content = input_file.read_text(encoding="utf-8")  # pragma: no mutate  (case-insensitive)
     params = _extract_parameters(root_content)
     hidden = _inline_json_imports(_extract_hidden_section(root_content), input_file.parent)
     main_code = _inline_json_imports(_extract_main_code(root_content), input_file.parent)
@@ -760,7 +760,7 @@ def flatten_file(input_file: Path, output_file: Path, workspace_root: Optional[P
     output_text = _assemble_output(ctx.bosl2_includes, params, hidden, used_defs, main_code)
 
     output_file.parent.mkdir(parents=True, exist_ok=True)
-    output_file.write_text(output_text, encoding="utf-8", newline="\n")
+    output_file.write_text(output_text, encoding="utf-8", newline="\n")  # pragma: no mutate  (same on Linux)
     logger.info("Flattened: %s -> %s", input_file, output_file)
 
 

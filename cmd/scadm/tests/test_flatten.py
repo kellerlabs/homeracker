@@ -1174,6 +1174,46 @@ class FlattenOutputTests(unittest.TestCase):
             self.assertTrue(out.exists())
 
 
+class IncludeGraphTests(unittest.TestCase):
+    """Library includes reached twice, through BOSL2 or not at all."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name).resolve()
+        _make_workspace(self.root)
+        (self.root / "lib").mkdir()
+
+    def _write(self, rel, text):
+        (self.root / rel).write_text(text, encoding="utf-8")
+
+    def test_library_reached_twice_appears_once(self):
+        self._write("lib/base.scad", "BASE = 1;\n")
+        self._write("lib/a.scad", "include <base.scad>\n")
+        self._write("lib/b.scad", "include <base.scad>\n")
+        self._write("main.scad", "include <lib/a.scad>\ninclude <lib/b.scad>\necho(BASE);\n")
+        self.assertEqual(
+            _flatten(self.root, self.root / "main.scad"),
+            "/* [Hidden] */\n// --- from base.scad ---\nBASE = 1;\n\necho(BASE);\n",
+        )
+
+    def test_bosl2_include_from_library_is_kept(self):
+        self._write("lib/a.scad", "include <BOSL2/std.scad>\nmodule a() { cuboid(1); }\n")
+        self._write("main.scad", "include <lib/a.scad>\na();\n")
+        self.assertEqual(
+            _flatten(self.root, self.root / "main.scad"),
+            "include <BOSL2/std.scad>\n\n/* [Hidden] */\nmodule a() { cuboid(1); }\n\na();\n",
+        )
+
+    def test_missing_includes_are_skipped(self):
+        self._write("lib/a.scad", "include <gone.scad>\nA = 1;\n")
+        self._write("main.scad", "include <missing.scad>\ninclude <lib/a.scad>\necho(A);\n")
+        self.assertEqual(
+            _flatten(self.root, self.root / "main.scad"),
+            "/* [Hidden] */\n// --- from a.scad ---\nA = 1;\n\necho(A);\n",
+        )
+
+
 class JsonToScadTests(unittest.TestCase):
     """JSON values become the OpenSCAD values import() would return."""
 
@@ -1249,6 +1289,12 @@ class InlineJsonImportsTests(unittest.TestCase):
             "\n"
             "echo(DATA.n, LOCAL.n);\n",
         )
+
+    def test_flatten_inlines_main_code_import(self):
+        _make_workspace(self.root)
+        main = self.root / "main.scad"
+        main.write_text('echo(import("data/d.json").n);\n', encoding="utf-8")
+        self.assertEqual(_flatten(self.root, main), '/* [Hidden] */\n\necho(object([["n", [1, 2]]]).n);\n')
 
     def test_flatten_all_reports_missing_json(self):
         _make_workspace(self.root)
