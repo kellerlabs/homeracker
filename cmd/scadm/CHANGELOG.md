@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/kellerlabs/homeracker/compare/scadm-v0.12.0...scadm-v0.13.0) (2026-12-13)
+
+
+### ✨ Features
+
+* **scadm:** inline JSON imports when flattening ([#658](https://github.com/kellerlabs/homeracker/issues/658)) ([8a5ba22](https://github.com/kellerlabs/homeracker/commit/8a5ba2293be06431edbc99ce15203e9654fbc17b))
+
 ## [0.12.0](https://github.com/kellerlabs/homeracker/compare/scadm-v0.11.0...scadm-v0.12.0) (2026-10-05)
 
 
