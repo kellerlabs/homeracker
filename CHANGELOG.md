@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.25.2](https://github.com/kellerlabs/homeracker/compare/homeracker-v3.25.1...homeracker-v3.25.2) (2026-12-19)
+
+
+### 📦 Dependencies
+
+* lock file maintenance ([#662](https://github.com/kellerlabs/homeracker/issues/662)) ([5575e4c](https://github.com/kellerlabs/homeracker/commit/5575e4ca8dddeab7a201ff736cb4773cea6076bc))
+* update dependency openscad to v2026.12.19 ([#660](https://github.com/kellerlabs/homeracker/issues/660)) ([69a6b4b](https://github.com/kellerlabs/homeracker/commit/69a6b4bdcdb4934c36520c8c0177b255df61b777))
+* update dependency vite to v8.4.3 ([#664](https://github.com/kellerlabs/homeracker/issues/664)) ([205a0c9](https://github.com/kellerlabs/homeracker/commit/205a0c938973eba6a9c008b0ff9577dc45ab2fb1))
+
 ## [3.25.1](https://github.com/kellerlabs/homeracker/compare/homeracker-v3.25.0...homeracker-v3.25.1) (2026-12-13)
 
 
