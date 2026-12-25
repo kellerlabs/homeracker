@@ -698,6 +698,21 @@ class FlattenTests(unittest.TestCase):
             self.assertIn("module body(size) {\n  cube(size);\n}", text)
             self.assertNotIn("wrapper", text)
 
+    def test_module_after_an_unused_one_with_a_url_is_kept(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_workspace(root)
+            (root / "lib.scad").write_text(
+                'module help() {\n  echo("https://example.com");\n}\n\nmodule body(size) {\n  cube(size);\n}\n',
+                encoding="utf-8",
+            )
+            input_file = root / "main.scad"
+            input_file.write_text("include <lib.scad>\n\nbody(1);\n", encoding="utf-8")
+
+            text = _flatten(root, input_file)
+            self.assertIn("module body(size) {\n  cube(size);\n}", text)
+            self.assertNotIn("help", text)
+
     def test_transitive_module_dependency(self):
         """Modules calling other modules must pull in the entire chain."""
         with tempfile.TemporaryDirectory() as tmp:
@@ -1156,6 +1171,10 @@ class StripCommentsTests(unittest.TestCase):
     def test_removes_comments_but_keeps_section_markers(self):
         src = "a = 1; // trailing\n/* [Size] */\n/* block\n   comment */b = 2;\n/* [Hidden] */ // note\nc = 3;"
         self.assertEqual(_strip_comments(src), "a = 1; \n/* [Size] */\nb = 2;\n/* [Hidden] */ \nc = 3;")
+
+    def test_keeps_comment_markers_inside_strings(self):
+        src = 'a = "https://example.com"; // "note"\nb = "/* \\" */"; /* "x */ c = 3;'
+        self.assertEqual(_strip_comments(src), 'a = "https://example.com"; \nb = "/* \\" */";  c = 3;')
 
 
 class ExtractHiddenSectionTests(unittest.TestCase):

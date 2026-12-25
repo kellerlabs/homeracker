@@ -32,6 +32,7 @@ _ELSE_RE = re.compile(r"\s*else\b")
 _VAR_ASSIGN_RE = re.compile(r"^([\$\w]+)\s*=")
 # Pattern matching a string literal or a comment
 _STRING_OR_COMMENT = r'"(?:\\.|[^"\\])*"|/\*.*?\*/|//[^\n]*'
+_STRING_OR_COMMENT_RE = re.compile(_STRING_OR_COMMENT, re.DOTALL)
 # Pattern matching an import() call with its arguments in group 1, e.g. import("a.json", type = "json"),
 # or a string or comment, which leaves group 1 empty so imports inside one stay untouched
 _IMPORT_CALL_RE = re.compile(
@@ -241,22 +242,9 @@ def _strip_comments(content: str) -> str:
     Preserves Customizer section markers /* [Name] */ so callers can
     detect and handle them.
     """
-    # Temporarily protect section markers
-    markers: list[str] = []
-
-    def _protect_marker(m: re.Match) -> str:
-        markers.append(m.group(0))
-        return f"__SECTION_MARKER_{len(markers) - 1}__"
-
-    content = _SECTION_MARKER_RE.sub(_protect_marker, content)
-    # e.g. /* multi\nline */
-    content = re.sub(r"/\*.*?\*/", "", content, flags=re.DOTALL)
-    # e.g. // this is a comment
-    content = re.sub(r"//.*?$", "", content, flags=re.MULTILINE)
-    # Restore markers
-    for i, marker in enumerate(markers):
-        content = content.replace(f"__SECTION_MARKER_{i}__", marker)
-    return content
+    return _STRING_OR_COMMENT_RE.sub(
+        lambda m: m[0] if m[0].startswith('"') or _SECTION_MARKER_RE.fullmatch(m[0]) else "", content
+    )
 
 
 def _extract_parameters(content: str) -> str:
@@ -402,13 +390,7 @@ def _strip_comments_and_strings(text: str) -> str:
     Prevents identifiers mentioned only in comments or strings from being
     treated as "used" during dependency resolution.
     """
-    pattern = re.compile(
-        r'"(?:\\.|[^"\\])*"'  # Double-quoted strings
-        r"|/\*.*?\*/"  # Block comments
-        r"|//[^\n]*",  # Line comments
-        re.DOTALL,
-    )
-    return pattern.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
+    return _STRING_OR_COMMENT_RE.sub(lambda m: re.sub(r"[^\n]", " ", m[0]), text)
 
 
 def _has_terminator(line: str) -> bool:
