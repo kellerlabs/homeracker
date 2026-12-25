@@ -13,6 +13,7 @@ from scadm.flatten import (
     _json_to_scad,
     _extract_hidden_section,
     _strip_comments,
+    _strip_comments_and_strings,
     _extract_main_code,
     _find_used_names,
     _parse_definitions,
@@ -149,6 +150,10 @@ class ParseDefinitionsTests(unittest.TestCase):
         self.assertEqual([(d.kind, d.name, d.lines) for d in defs], expected)
         self.assertEqual({d.origin for d in defs}, {"all.scad"})
 
+    def test_expression_continues_after_a_closing_bracket(self):
+        src = "V = [1]\n  [0];\nfunction f(x) =\n  let(a = [x])\n  [a]\n  [0];\nB = 1;"
+        self.assertEqual([(d.name, len(d.lines)) for d in _parse_definitions(src)], [("V", 2), ("f", 4), ("B", 1)])
+
     def test_unterminated_function_and_variable_at_eof(self):
         self.assertEqual(_parse_definitions("function f(x) =\n  x")[0].lines, ["function f(x) =", "  x"])
         self.assertEqual(_parse_definitions("V = [\n  1")[0].lines, ["V = [", "  1"])
@@ -175,6 +180,14 @@ class ParseDefinitionsTests(unittest.TestCase):
             "semicolon in a string": ["module m(a)", '  echo("a; b")', "  cube(a);"],
             "block child": ["module m(a)", "  translate([a, 0, 0]) {", "    cube(a);", "    sphere(a);", "  }"],
             "if and else": ["module m(a)", "  if (a) {", "    cube(a);", "  }", "  else {", "    sphere(a);", "  }"],
+            "else after a semicolon": ["module m(a)", "  if (a) cube(1);", "", "  else sphere(2);"],
+            "nested if and else": [
+                "module m(a)",
+                "  if (a)",
+                "    if (a > 1) cube(1); else cube(2);",
+                "  else { sphere(2); }",
+            ],
+            "string over several lines": ["module m(a)", '  echo("}) {;', '    ;([{")', "  cube(a);"],
             "else on the brace line": ["module m(a)", "  if (a) {", "    cube(a);", "  } else", "    sphere(a);"],
         }
         for case, lines in bodies.items():
@@ -191,6 +204,22 @@ class ParseDefinitionsTests(unittest.TestCase):
             [(d.name, len(d.lines)) for d in _parse_definitions(src)],
             [("m", 4), ("f", 1), ("B", 1)],
         )
+
+    def test_string_over_several_lines_in_a_braced_module(self):
+        src = 'module m() {\n  echo("a)\n  }{ b");\n  cube(1);\n}\nmodule next() {\n}'
+        self.assertEqual([(d.name, len(d.lines)) for d in _parse_definitions(src)], [("m", 5), ("next", 2)])
+
+    def test_definition_inside_a_string_is_ignored(self):
+        self.assertEqual([d.name for d in _parse_definitions('A = "\nB = 1;\nmodule c() {";\nD = 2;')], ["A", "D"])
+
+    def test_origin_defaults_to_empty(self):
+        self.assertEqual(_parse_definitions("A = 1;")[0].origin, "")
+
+    def test_masks_the_source_once(self):
+        with patch.object(flatten_mod, "_strip_comments_and_strings", wraps=_strip_comments_and_strings) as mask:
+            defs = _parse_definitions("module a() { cube(1); }\nmodule b() cube(2);\nfunction f() = 1;\nC = 2;")
+        self.assertEqual(len(defs), 4)
+        mask.assert_called_once()
 
     def test_name_starting_with_else_does_not_continue_a_module(self):
         src = "module m() {\n  cube(1);\n}\nelse_size = 1;"
@@ -1115,6 +1144,12 @@ class FlattenTests(unittest.TestCase):
             out = _flatten(root, input_file)
             self.assertIn("$my_resolution", out)
             self.assertNotIn("UNUSED", out)
+
+
+class StripCommentsAndStringsTests(unittest.TestCase):
+    def test_blanks_comments_and_strings_in_place(self):
+        src = 'a = "x\\"\ny"; // b\n/* c\nd */ e;'
+        self.assertEqual(_strip_comments_and_strings(src), "a =    " + " \n  ;     \n    \n     e;")
 
 
 class StripCommentsTests(unittest.TestCase):

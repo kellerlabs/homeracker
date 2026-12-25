@@ -23,8 +23,11 @@ logger = logging.getLogger(__name__)
 _SECTION_MARKER_RE = re.compile(r"/\*\s*\[(.+?)\]\s*\*/")
 # Pattern matching include/use statements
 _INCLUDE_RE = re.compile(r"^\s*(include|use)\s*<([^>]+)>\s*$", re.MULTILINE)
-# Pattern matching module/function definitions (top-level)
-_DEF_START_RE = re.compile(r"^(module|function)\s+(\w+)")
+# Pattern matching the start of a top-level definition: module or function with its name, or an assigned variable
+_DEFINITION_RE = re.compile(r"^[^\S\n]*(?:(module|function)\s+(\w+)|([\$\w]+)\s*=)", re.MULTILINE)
+# Pattern matching an opening (group 1) or closing (group 2) bracket or a statement end
+_DELIMITER_RE = re.compile(r"([(\[{])|([)\]}])|;")
+_ELSE_RE = re.compile(r"\s*else\b")
 # Pattern matching top-level variable assignments (including $-variables)
 _VAR_ASSIGN_RE = re.compile(r"^([\$\w]+)\s*=")
 # Pattern matching a string literal or a comment
@@ -344,33 +347,27 @@ class _Definition(NamedTuple):
     origin: str = ""
 
 
-def _module_end(lines: list[str], start: int) -> int:
-    """Find the line where the module definition starting at *start* ends.
+def _definition_end(masked: str, start: int) -> int:
+    """Find the end of the definition starting at *start*.
 
     Args:
-        lines: SCAD source lines with comments stripped.
-        start: Index of the line holding the ``module`` keyword.
+        masked: SCAD source with comments and strings blanked out, ending in a newline.
+        start: Offset of the definition.
 
     Returns:
-        Index of the module's last line: its closing brace, or for a body without
-        braces the end of its one statement. The last line if the module never ends.
+        Offset of a module's closing brace, or of the ``;`` or ``}`` ending any other
+        definition's one statement. The final newline if the definition never ends.
     """
-    masked = [_strip_comments_and_strings(line) for line in lines[start:]]
     depth = 0
-    for offset, line in enumerate(masked):
-        for column, char in enumerate(line):
-            if char in "([{":
-                depth += 1
-            elif char in ")]}":
-                depth -= 1
-            if depth > 0:
-                continue
-            # a block followed by else belongs to a longer statement
-            if char == "}" and not re.match(r"\s*else\b", "\n".join([line[column + 1 :], *masked[offset + 1 :]])):
-                return start + offset
-            if char == ";":
-                return start + offset
-    return len(lines) - 1
+    for delimiter in _DELIMITER_RE.finditer(masked, start):
+        if delimiter[1]:
+            depth += 1
+        elif delimiter[2]:
+            depth -= 1
+        # an else continues the statement
+        if depth == 0 and delimiter[0] not in (")", "]") and not _ELSE_RE.match(masked, delimiter.end()):
+            return delimiter.start()
+    return masked.rindex("\n")
 
 
 def _parse_definitions(content: str, origin: str = "") -> list[_Definition]:
@@ -385,47 +382,22 @@ def _parse_definitions(content: str, origin: str = "") -> list[_Definition]:
     """
     # Include lines never match a definition, so only section markers need stripping
     clean = _SECTION_MARKER_RE.sub("", content)
+    # Same offsets as clean; the appended terminator ends a definition cut off at the end of the file
+    masked = _strip_comments_and_strings(clean) + ";\n"  # pragma: no mutate  (offsets past clean are clamped)
 
-    lines = clean.split("\n")
     defs: list[_Definition] = []
-    i = 0
-    while i < len(lines):
-        stripped = lines[i].strip()
-
-        # Module or function definition
-        m = _DEF_START_RE.match(stripped)
-        if m:
-            kind = m.group(1)
-            name = m.group(2)
-            if kind == "function":
-                # Functions are single expressions that end with ;
-                end = next((k for k in range(i, len(lines)) if _has_terminator(lines[k])), len(lines) - 1)
-            else:
-                end = _module_end(lines, i)
-            defs.append(_Definition(kind, name, lines[i : end + 1], origin))
-            i = end + 1
-            continue
-
-        # Top-level variable assignment (not inside a module/function)
-        vm = _VAR_ASSIGN_RE.match(stripped)
-        if vm and stripped:
-            name = vm.group(1)
-            var_lines = [lines[i]]
-            if not _has_terminator(stripped):
-                while i + 1 < len(lines) and not _has_terminator(lines[i]):
-                    i += 1
-                    var_lines.append(lines[i])
-            defs.append(_Definition("variable", name, var_lines, origin))
-            i += 1
-            continue
-
-        i += 1
-
+    position = 0
+    while match := _DEFINITION_RE.search(masked, position):
+        kind = match.group(1) or "variable"
+        name = match.group(2) or match.group(3)
+        end = _definition_end(masked, match.start())
+        position = masked.index("\n", end)
+        defs.append(_Definition(kind, name, clean[match.start() : position].split("\n"), origin))
     return defs
 
 
 def _strip_comments_and_strings(text: str) -> str:
-    """Replace SCAD comments and string literals with spaces.
+    """Replace SCAD comments and string literals with spaces, keeping newlines and offsets.
 
     Prevents identifiers mentioned only in comments or strings from being
     treated as "used" during dependency resolution.
@@ -436,7 +408,7 @@ def _strip_comments_and_strings(text: str) -> str:
         r"|//[^\n]*",  # Line comments
         re.DOTALL,
     )
-    return pattern.sub(lambda m: " " * len(m.group(0)), text)
+    return pattern.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
 
 
 def _has_terminator(line: str) -> bool:
