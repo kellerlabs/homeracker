@@ -167,6 +167,35 @@ class ParseDefinitionsTests(unittest.TestCase):
         src = "module m(\n  a\n) {\n  cube(a);"
         self.assertEqual(_parse_definitions(src)[0].lines, ["module m(", "  a", ") {", "  cube(a);"])
 
+    def test_module_without_braces_ends_at_its_statement(self):
+        bodies = {
+            "same line": ["module m(a) cube(a);"],
+            "next line": ["module m(a)", "  cube(a);"],
+            "call over several lines": ["module m(a) call(", "  [a, 1],", "  b = [2]", ") children();"],
+            "semicolon in a string": ["module m(a)", '  echo("a; b")', "  cube(a);"],
+            "block child": ["module m(a)", "  translate([a, 0, 0]) {", "    cube(a);", "    sphere(a);", "  }"],
+            "if and else": ["module m(a)", "  if (a) {", "    cube(a);", "  }", "  else {", "    sphere(a);", "  }"],
+            "else on the brace line": ["module m(a)", "  if (a) {", "    cube(a);", "  } else", "    sphere(a);"],
+        }
+        for case, lines in bodies.items():
+            with self.subTest(case):
+                defs = _parse_definitions("\n".join([*lines, "module next() {", "  cube(1);", "}", "B = 1;"]))
+                self.assertEqual(
+                    [(d.name, d.lines) for d in defs],
+                    [("m", lines), ("next", ["module next() {", "  cube(1);", "}"]), ("B", ["B = 1;"])],
+                )
+
+    def test_braces_inside_strings_do_not_count(self):
+        src = 'module m() {\n  echo("}");\n  cube(1);\n}\nfunction f() = "{";\nB = 1;'
+        self.assertEqual(
+            [(d.name, len(d.lines)) for d in _parse_definitions(src)],
+            [("m", 4), ("f", 1), ("B", 1)],
+        )
+
+    def test_name_starting_with_else_does_not_continue_a_module(self):
+        src = "module m() {\n  cube(1);\n}\nelse_size = 1;"
+        self.assertEqual([d.name for d in _parse_definitions(src)], ["m", "else_size"])
+
 
 class ExtractMainCodeTests(unittest.TestCase):
     """Unit tests for the _extract_main_code leading-assignment skipper."""
@@ -624,6 +653,21 @@ class FlattenTests(unittest.TestCase):
             out = _flatten(root, input_file)
             self.assertIn("used_shape", out)
             self.assertNotIn("unused_shape", out)
+
+    def test_module_after_an_unused_braceless_one_is_kept(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_workspace(root)
+            (root / "lib.scad").write_text(
+                "module wrapper(size)\n  body(size) children();\n\nmodule body(size) {\n  cube(size);\n}\n",
+                encoding="utf-8",
+            )
+            input_file = root / "main.scad"
+            input_file.write_text("include <lib.scad>\n\nbody(1);\n", encoding="utf-8")
+
+            text = _flatten(root, input_file)
+            self.assertIn("module body(size) {\n  cube(size);\n}", text)
+            self.assertNotIn("wrapper", text)
 
     def test_transitive_module_dependency(self):
         """Modules calling other modules must pull in the entire chain."""

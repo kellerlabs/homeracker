@@ -344,7 +344,35 @@ class _Definition(NamedTuple):
     origin: str = ""
 
 
-# pylint: disable-next=too-many-branches  # Stateful line-by-line parser for 3 def types; splitting would scatter the state machine
+def _module_end(lines: list[str], start: int) -> int:
+    """Find the line where the module definition starting at *start* ends.
+
+    Args:
+        lines: SCAD source lines with comments stripped.
+        start: Index of the line holding the ``module`` keyword.
+
+    Returns:
+        Index of the module's last line: its closing brace, or for a body without
+        braces the end of its one statement. The last line if the module never ends.
+    """
+    masked = [_strip_comments_and_strings(line) for line in lines[start:]]
+    depth = 0
+    for offset, line in enumerate(masked):
+        for column, char in enumerate(line):
+            if char in "([{":
+                depth += 1
+            elif char in ")]}":
+                depth -= 1
+            if depth > 0:
+                continue
+            # a block followed by else belongs to a longer statement
+            if char == "}" and not re.match(r"\s*else\b", "\n".join([line[column + 1 :], *masked[offset + 1 :]])):
+                return start + offset
+            if char == ";":
+                return start + offset
+    return len(lines) - 1
+
+
 def _parse_definitions(content: str, origin: str = "") -> list[_Definition]:
     """Parse all top-level definitions (modules, functions, variables) from SCAD content.
 
@@ -369,41 +397,13 @@ def _parse_definitions(content: str, origin: str = "") -> list[_Definition]:
         if m:
             kind = m.group(1)
             name = m.group(2)
-            def_lines = [lines[i]]
-            brace_count = lines[i].count("{") - lines[i].count("}")
-            seen_brace = "{" in lines[i]
-
-            # Function definitions: single-expression functions end with ;
-            if kind == "function" and not seen_brace:
-                # Collect until the terminating ; (ignoring ; inside strings/comments).
-                while i + 1 < len(lines) and not _has_terminator(lines[i]):
-                    i += 1
-                    def_lines.append(lines[i])
-                defs.append(_Definition(kind, name, def_lines, origin))
-                i += 1
-                continue
-
-            # Module/function with braces
-            while seen_brace and brace_count > 0 and i + 1 < len(lines):
-                i += 1
-                def_lines.append(lines[i])
-                brace_count += lines[i].count("{") - lines[i].count("}")
-            if not seen_brace:
-                # Multi-line signature before opening brace
-                while i + 1 < len(lines):
-                    i += 1
-                    def_lines.append(lines[i])
-                    if "{" in lines[i]:
-                        seen_brace = True
-                        brace_count = lines[i].count("{") - lines[i].count("}")
-                        break
-                while seen_brace and brace_count > 0 and i + 1 < len(lines):
-                    i += 1
-                    def_lines.append(lines[i])
-                    brace_count += lines[i].count("{") - lines[i].count("}")
-
-            defs.append(_Definition(kind, name, def_lines, origin))
-            i += 1
+            if kind == "function":
+                # Functions are single expressions that end with ;
+                end = next((k for k in range(i, len(lines)) if _has_terminator(lines[k])), len(lines) - 1)
+            else:
+                end = _module_end(lines, i)
+            defs.append(_Definition(kind, name, lines[i : end + 1], origin))
+            i = end + 1
             continue
 
         # Top-level variable assignment (not inside a module/function)
