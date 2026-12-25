@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.1](https://github.com/kellerlabs/homeracker/compare/scadm-v0.13.0...scadm-v0.13.1) (2026-12-25)
+
+
+### 🐛 Bug Fixes
+
+* **scadm:** keep the module after a braceless one when flattening ([#666](https://github.com/kellerlabs/homeracker/issues/666)) ([4bbc4fa](https://github.com/kellerlabs/homeracker/commit/4bbc4fa53cd4fb8da15cc046aab2f3d635972603))
+
 ## [0.13.0](https://github.com/kellerlabs/homeracker/compare/scadm-v0.12.0...scadm-v0.13.0) (2026-12-13)
 
 
