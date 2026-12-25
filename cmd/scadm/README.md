@@ -141,7 +141,7 @@ Variable placement rules:
 
 **Library files** (resolved via `include <...>`):
 
-- May contain module/function definitions, constants, and variables in any order
+- May contain module/function definitions, constants, and variables in any order; module bodies work with or without braces
 - Section markers (`/* [SectionName] */`) in library files are silently ignored, only root file sections are preserved in the output
 - Only **effectively used** definitions (modules, functions, variables) from the dependency chain are included, unused code is omitted
 - Library variables appear in the Hidden section with an origin comment (e.g. `// --- from constants.scad ---`)
