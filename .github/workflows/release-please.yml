@@ -22,6 +22,6 @@ jobs:
           permission-pull-requests: write
 
       - name: Handle Release Creation
-        uses: camunda/infra-global-github-actions/teams/infra/pull-request/release@9547751e1748d096c559639f012fd6c20315e8ab # pull-request-1.1.5
+        uses: camunda/infra-global-github-actions/teams/infra/pull-request/release@00818ae9b5eac1a6937144ae568add6f59dd1c28 # pull-request-1.1.6
         with:
           github-token: ${{ steps.app-token.outputs.token }}
