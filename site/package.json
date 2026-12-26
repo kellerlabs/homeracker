@@ -32,7 +32,7 @@
     "@types/node": "26.6.12",
     "@types/three": "0.187.0",
     "hast-util-to-string": "3.0.1",
-    "typescript": "6.0.3",
+    "typescript": "7.1.2",
     "unist-util-visit": "5.2.0",
     "vitest": "5.1.2"
   }
