@@ -1,4 +1,4 @@
-kellerlab-pre-commit-hooks==0.3.19
+kellerlab-pre-commit-hooks==0.3.20
 markdown==3.11.4
 mutmut==3.10.0
 pytest==9.2.0
