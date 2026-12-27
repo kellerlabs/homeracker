@@ -1,5 +1,5 @@
 {
-  ".": "3.25.2",
+  ".": "3.25.3",
   "cmd/scadm": "0.13.1",
   "cmd/scadfmt": "0.3.1",
   ".github/actions/setup-openscad": "2.3.0"

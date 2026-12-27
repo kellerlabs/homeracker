@@ -1,5 +1,23 @@
 # Changelog
 
+## [3.25.3](https://github.com/kellerlabs/homeracker/compare/homeracker-v3.25.2...homeracker-v3.25.3) (2026-12-27)
+
+
+### 📦 Dependencies
+
+* lock file maintenance ([#674](https://github.com/kellerlabs/homeracker/issues/674)) ([4046f9b](https://github.com/kellerlabs/homeracker/commit/4046f9ba5c324b97fdb95e0cdd767212835059f7))
+* update dependency belfryscad/bosl2 to v2.0.794 ([#669](https://github.com/kellerlabs/homeracker/issues/669)) ([56a0229](https://github.com/kellerlabs/homeracker/commit/56a0229dcdbec916321f58ead33792f5385efd35))
+* update dependency kellerlab-pre-commit-hooks to v0.3.20 ([#678](https://github.com/kellerlabs/homeracker/issues/678)) ([63f13f1](https://github.com/kellerlabs/homeracker/commit/63f13f162d28ace6797dc4d7714b0e70292d574f))
+* update dependency openscad to v2026.12.26 ([#670](https://github.com/kellerlabs/homeracker/issues/670)) ([1a862c5](https://github.com/kellerlabs/homeracker/commit/1a862c57b70beb4f14262ae4b6c44a6cdb148c17))
+* update dependency vite to v8.4.5 ([#676](https://github.com/kellerlabs/homeracker/issues/676)) ([743cf2a](https://github.com/kellerlabs/homeracker/commit/743cf2aebd4eb3b024155603f04aa6ef5e738a36))
+* update npm dependencies ([#671](https://github.com/kellerlabs/homeracker/issues/671)) ([dc51c74](https://github.com/kellerlabs/homeracker/commit/dc51c744691e30b96f52b0365b10bb7bbb2018e2))
+* update npm dependencies ([#679](https://github.com/kellerlabs/homeracker/issues/679)) ([51eb81a](https://github.com/kellerlabs/homeracker/commit/51eb81a7d310b06ddf79083b3e871b43ae6c1b5d))
+
+
+### 🔧 Miscellaneous
+
+* release main ([#667](https://github.com/kellerlabs/homeracker/issues/667)) ([c16e089](https://github.com/kellerlabs/homeracker/commit/c16e0891e195c79496c8bd56bd8d073f3805ef15))
+
 ## [3.25.2](https://github.com/kellerlabs/homeracker/compare/homeracker-v3.25.1...homeracker-v3.25.2) (2026-12-19)
 
 
