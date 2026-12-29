@@ -97,9 +97,21 @@ At 5 units the lock pin hole at the top runs into the cradle at the bottom. See 
 - The underside of the Gridfinity lid is a bin base grid. It nests in the stacking lips of the topmost bins and keeps them in place, with `magnet_holes` also magnetically on bins with top magnets.
 - The top is flat, so a crate on top of a lid isn't held in place.
 
+## 🎨 Two-color prints
+
+Walls and bottom are charcoal, rims, ribs and closing stations yellow. To print them that way with Bambu Studio 2.5 or newer:
+
+1. Export the part as 3MF and save the file.
+2. Import the file in Bambu Studio and assign a filament to each color in the dialog.
+
+Sending the part to Bambu Studio straight from OpenSCAD can lose the colors.
+
 ## 🧪 Testing
 
-`python models/crates/test/check_fit.py` measures whether crates, latch, splice bar and lock pin overlap anywhere on their way in and out, and whether bins and magnets fit the Gridfinity crate. Run it after every change to a station or a connector.
+Run both after every change to a crate, station, lid or connector:
+
+- `python models/crates/test/check_fit.py` measures whether crates, lids, latch, splice bar and lock pin overlap anywhere on their way in and out, and whether bins and magnets fit the Gridfinity crate.
+- `python models/crates/test/check_mesh.py` exports all parts in several sizes and looks for non-manifold edges and loose bodies.
 
 ## 🗃️ History
 

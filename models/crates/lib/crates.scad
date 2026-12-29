@@ -29,7 +29,8 @@ include <station.scad>
 include <../../core/lib/constants.scad>
 include <../../essentials/lib/kl_rounded_stack.scad>
 
-KL_CRATE_PRIMARY_COLOR = HR_CHARCOAL;
+KL_CRATE_PRIMARY_COLOR = HR_CHARCOAL;  // walls and bottom
+KL_CRATE_SECONDARY_COLOR = HR_YELLOW;  // rims, ribs and closing stations
 
 KL_CRATE_BOTTOM_STRENGTH = 2;
 KL_CRATE_CORNER_RADIUS = 4.1;  // of the cavity, a Gridfinity baseplate fits with 0.1mm to spare
@@ -39,10 +40,11 @@ KL_CRATE_RIM_SEAT = 1.6;       // height above the seam where the seat for the c
 KL_CRATE_LID_HEIGHT = KL_CRATE_SINK + KL_CRATE_CRADLE_COLUMN_Z;
 KL_CRATE_STACK_HEIGHT_MIN = 42;  // seam to seam, below 41mm the lock pin hole runs into the cradle
 
+_KL_CRATE_INSIDE_WALL = KL_CRATE_WALL_STRENGTH / 2;  // rims overlap the wall up to here
 _KL_CRATE_RIM_SLOPE = KL_CRATE_RIB_DEPTH - KL_CRATE_WALL_STRENGTH;
+_KL_CRATE_RIM_REACH = KL_CRATE_RIB_DEPTH - _KL_CRATE_INSIDE_WALL;
 _KL_CRATE_BOTTOM_RIM_SEAT = KL_CRATE_RIM_SEAT + KL_TOLERANCE;                   // full depth, with play in the rim below and flush with the ribs above it
 _KL_CRATE_SEAT_DEPTH = KL_CRATE_RIB_DEPTH - KL_CRATE_RIM_SEAT - KL_CRATE_SINK;  // seat of the crate above, at its bottom face
-_KL_CRATE_BOTTOM_RIM_TOP = KL_CRATE_RIM_STRENGTH + _KL_CRATE_RIM_SLOPE;         // above the lower seam
 _KL_CRATE_MID_RIB_HEIGHT = 2 * _KL_CRATE_RIM_SLOPE + KL_CRATE_RIM_STRENGTH;
 _KL_CRATE_RIM_CENTER = KL_CRATE_LIP_HEIGHT / 2;  // middle of two stacked rims, above the seam
 
@@ -146,23 +148,27 @@ module crate(size_inner = [84, 84, 84], bottom_strength = KL_CRATE_BOTTOM_STRENG
   _seam_bottom = KL_CRATE_SINK;
   _seam_top = KL_CRATE_SINK + _stack_height;
 
-  _outside = [
-    [_KL_CRATE_SEAT_DEPTH - KL_TOLERANCE, 0],
-    [KL_CRATE_RIB_DEPTH, _seam_bottom + _KL_CRATE_BOTTOM_RIM_SEAT],
-    [KL_CRATE_RIB_DEPTH, _seam_bottom + KL_CRATE_RIM_STRENGTH],
-    [KL_CRATE_WALL_STRENGTH, _seam_bottom + _KL_CRATE_BOTTOM_RIM_TOP],
-    for (i = [0:1:_mid_ribs - 1])
-    let(_center = _seam_bottom + _KL_CRATE_RIM_CENTER + _stack_height * (i + 1) / (_mid_ribs + 1))
-    each [
-      [KL_CRATE_WALL_STRENGTH, _center - _KL_CRATE_MID_RIB_HEIGHT / 2],
-      [KL_CRATE_RIB_DEPTH, _center - KL_CRATE_RIM_STRENGTH / 2],
-      [KL_CRATE_RIB_DEPTH, _center + KL_CRATE_RIM_STRENGTH / 2],
-      [KL_CRATE_WALL_STRENGTH, _center + _KL_CRATE_MID_RIB_HEIGHT / 2]
+  _mid_rib_centers = [for (i = [0:1:_mid_ribs - 1]) _seam_bottom + _KL_CRATE_RIM_CENTER + _stack_height * (i + 1) / (_mid_ribs + 1)];
+  _rims = [
+    [
+      [_KL_CRATE_SEAT_DEPTH - KL_TOLERANCE, 0],
+      [KL_CRATE_RIB_DEPTH, _seam_bottom + _KL_CRATE_BOTTOM_RIM_SEAT],
+      [KL_CRATE_RIB_DEPTH, _seam_bottom + KL_CRATE_RIM_STRENGTH],
+      [_KL_CRATE_INSIDE_WALL, _seam_bottom + KL_CRATE_RIM_STRENGTH + _KL_CRATE_RIM_REACH]
     ],
-    [KL_CRATE_WALL_STRENGTH, _seam_top + KL_CRATE_LIP_HEIGHT - KL_CRATE_RIM_STRENGTH - _KL_CRATE_RIM_SLOPE],
-    [KL_CRATE_RIB_DEPTH, _seam_top + KL_CRATE_LIP_HEIGHT - KL_CRATE_RIM_STRENGTH],
-    [KL_CRATE_RIB_DEPTH, _seam_top + KL_CRATE_LIP_HEIGHT]
+    for (center = _mid_rib_centers)[
+      [_KL_CRATE_INSIDE_WALL, center - KL_CRATE_RIM_STRENGTH / 2 - _KL_CRATE_RIM_REACH],
+      [KL_CRATE_RIB_DEPTH, center - KL_CRATE_RIM_STRENGTH / 2],
+      [KL_CRATE_RIB_DEPTH, center + KL_CRATE_RIM_STRENGTH / 2],
+      [_KL_CRATE_INSIDE_WALL, center + KL_CRATE_RIM_STRENGTH / 2 + _KL_CRATE_RIM_REACH]
+    ],
+    [
+      [_KL_CRATE_INSIDE_WALL, _seam_top + KL_CRATE_LIP_HEIGHT - KL_CRATE_RIM_STRENGTH - _KL_CRATE_RIM_REACH],
+      [KL_CRATE_RIB_DEPTH, _seam_top + KL_CRATE_LIP_HEIGHT - KL_CRATE_RIM_STRENGTH],
+      [KL_CRATE_RIB_DEPTH, _seam_top + KL_CRATE_LIP_HEIGHT]
+    ]
   ];
+  _walls = [[KL_CRATE_WALL_STRENGTH, 0], [KL_CRATE_WALL_STRENGTH, _seam_top]];
   _cavity = [[0, bottom_strength > 0 ? bottom_strength : -HR_EPSILON], [0, _stack_height + HR_EPSILON]];
   _seat = [[_KL_CRATE_SEAT_DEPTH, _stack_height], [KL_CRATE_RIB_DEPTH, _seam_top + KL_CRATE_RIM_SEAT]];
 
@@ -173,12 +179,13 @@ module crate(size_inner = [84, 84, 84], bottom_strength = KL_CRATE_BOTTOM_STRENG
   ];
 
   attachable(anchor, spin, orient, size = _size, anchors = _anchors) {
-    tag_scope("crate") diff() _crate_stack(_size, _size_inner, _outside, debug_colors ? HR_BLUE : KL_CRATE_PRIMARY_COLOR) {
+    tag_scope("crate") diff() _crate_stack(_size, _size_inner, _walls, debug_colors ? HR_BLUE : KL_CRATE_PRIMARY_COLOR) {
+      for (rim = _rims) _crate_rim(_size, _size_inner, rim, debug_colors);
       tag("remove") _crate_stack(_size, _size_inner, _cavity, debug_colors ? HR_YELLOW : KL_CRATE_PRIMARY_COLOR);
-      tag("remove") _crate_stack(_size, _size_inner, _seat, debug_colors ? HR_YELLOW : KL_CRATE_PRIMARY_COLOR);
+      tag("remove") _crate_stack(_size, _size_inner, _seat, debug_colors ? HR_YELLOW : KL_CRATE_SECONDARY_COLOR);
       _crate_at_stations(_sides) {
-        tag("") color(debug_colors ? HR_GREEN : KL_CRATE_PRIMARY_COLOR) crate_station_ribs(_stack_height, _KL_CRATE_BOTTOM_RIM_SEAT);
-        tag("remove") color(debug_colors ? HR_RED : KL_CRATE_PRIMARY_COLOR) crate_station_cutout(_stack_height);
+        tag("") color(debug_colors ? HR_GREEN : KL_CRATE_SECONDARY_COLOR) crate_station_ribs(_stack_height, _KL_CRATE_BOTTOM_RIM_SEAT);
+        tag("remove") color(debug_colors ? HR_RED : KL_CRATE_SECONDARY_COLOR) crate_station_cutout(_stack_height);
       }
     }
     children();
@@ -208,18 +215,21 @@ module crate_lid(size_inner = [84, 84], stations_x = 0, stations_y = 0,
   _sides = _crate_sides(_size_inner, stations_x, stations_y);
   _size = [_size_inner.x + 2 * KL_CRATE_RIB_DEPTH, _size_inner.y + 2 * KL_CRATE_RIB_DEPTH, KL_CRATE_LID_HEIGHT];
   _above_seam = KL_CRATE_LID_HEIGHT - KL_CRATE_SINK;
-  _outside = [
+  _rim = [
     [_KL_CRATE_SEAT_DEPTH - KL_TOLERANCE, 0],
     [KL_CRATE_RIB_DEPTH, KL_CRATE_SINK + _KL_CRATE_BOTTOM_RIM_SEAT],
     [KL_CRATE_RIB_DEPTH, KL_CRATE_SINK + KL_CRATE_RIM_STRENGTH],
-    [KL_CRATE_WALL_STRENGTH + _KL_CRATE_BOTTOM_RIM_TOP - _above_seam, KL_CRATE_LID_HEIGHT]
+    [KL_CRATE_RIB_DEPTH + KL_CRATE_RIM_STRENGTH - _above_seam, KL_CRATE_LID_HEIGHT]
   ];
+  _plate = [[KL_CRATE_WALL_STRENGTH, 0], [KL_CRATE_WALL_STRENGTH, KL_CRATE_LID_HEIGHT]];
   attachable(anchor, spin, orient, size = _size, anchors = _crate_station_anchors(_sides, _size_inner, KL_CRATE_SINK - _size.z / 2)) {
-    tag_scope("crate_lid") diff() _crate_stack(_size, _size_inner, _outside, debug_colors ? HR_BLUE : KL_CRATE_PRIMARY_COLOR)
+    tag_scope("crate_lid") diff() _crate_stack(_size, _size_inner, _plate, debug_colors ? HR_BLUE : KL_CRATE_PRIMARY_COLOR) {
+      _crate_rim(_size, _size_inner, _rim, debug_colors);
       _crate_at_stations(_sides) {
-        tag("") color(debug_colors ? HR_GREEN : KL_CRATE_PRIMARY_COLOR) crate_station_ribs(_above_seam, _KL_CRATE_BOTTOM_RIM_SEAT);
-        tag("remove") color(debug_colors ? HR_RED : KL_CRATE_PRIMARY_COLOR) crate_station_cutout(_above_seam, pocket = false);
+        tag("") color(debug_colors ? HR_GREEN : KL_CRATE_SECONDARY_COLOR) crate_station_ribs(_above_seam, _KL_CRATE_BOTTOM_RIM_SEAT);
+        tag("remove") color(debug_colors ? HR_RED : KL_CRATE_SECONDARY_COLOR) crate_station_cutout(_above_seam, pocket = false);
       }
+    }
     children();
   }
 }
@@ -228,6 +238,18 @@ module crate_lid(size_inner = [84, 84], stations_x = 0, stations_y = 0,
 module _crate_stack(size, size_inner, profile, stack_color, anchor = CENTER, spin = 0, orient = UP) {
   attachable(anchor, spin, orient, size = size) {
     color(stack_color) down(size.z / 2) kl_rounded_stack(_crate_levels(size_inner, profile));
+    children();
+  }
+}
+
+// Ring around the walls with the given outside profile
+module _crate_rim(size, size_inner, profile, debug_colors, anchor = CENTER, spin = 0, orient = UP) {
+  _inside = [[_KL_CRATE_INSIDE_WALL, profile[0][1] - 1], [_KL_CRATE_INSIDE_WALL, last(profile)[1] + 1]];
+  attachable(anchor, spin, orient, size = size) {
+    color(debug_colors ? HR_WHITE : KL_CRATE_SECONDARY_COLOR) down(size.z / 2) difference() {
+      kl_rounded_stack(_crate_levels(size_inner, profile));
+      kl_rounded_stack(_crate_levels(size_inner, _inside));
+    }
     children();
   }
 }

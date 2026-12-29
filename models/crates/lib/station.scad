@@ -92,7 +92,7 @@ module _crate_extrude_outwards(from, to) {
  */
 module crate_station_ribs(stack_height, rim_height, anchor = CENTER, spin = 0, orient = UP) {
   _inside_wall = KL_CRATE_WALL_STRENGTH / 2;
-  _depth = KL_CRATE_RIB_DEPTH - _inside_wall;
+  _depth = KL_CRATE_RIB_DEPTH - HR_EPSILON - _inside_wall;  // coplanar rib and rim fronts give non-manifold edges
   _crate_station_box(stack_height, anchor, spin, orient) {
     fwd(_inside_wall)
       cuboid([KL_CRATE_STATION_WIDTH, _depth, stack_height - rim_height], rounding = KL_CRATE_STATION_ROUNDING,
