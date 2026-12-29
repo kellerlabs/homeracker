@@ -63,15 +63,16 @@ function get_gridfinity_crate_units_z_min(bottom_strength = KL_GRIDFINITY_CRATE_
  *   units_z (int): Inner height in units of 7mm. Too low values grow with a warning.
  *   magnet_holes (bool, default=true): Pockets for 6x2mm magnets in each cell's corners.
  *   mid_ribs (int, default=0): Horizontal ribs, spread evenly between the two rims. 0 for one per 84mm of outer height.
+ *   label_slits (bool, default=true): Slits for label plates, on sides of 2 units and more.
  *
  * Usage:
  *   gridfinity_crate(3, 2, 6);
  *   gridfinity_crate(2, 2, 6) attach("floor", BOTTOM) bin(2, 2, 3);
  */
-module gridfinity_crate(units_x = 2, units_y = 2, units_z = 6, magnet_holes = true, mid_ribs = 0,
+module gridfinity_crate(units_x = 2, units_y = 2, units_z = 6, magnet_holes = true, mid_ribs = 0, label_slits = true,
   debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
 
-  diff("crate_magnets") _gridfinity_crate_walls(units_x, units_y, units_z, KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH, mid_ribs, debug_colors, anchor, spin, orient) {
+  diff("crate_magnets") _gridfinity_crate_walls(units_x, units_y, units_z, KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH, mid_ribs, label_slits, debug_colors, anchor, spin, orient) {
     attach("floor", BOTTOM) color(debug_colors ? HR_WHITE : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_grid(units_x, units_y, _gridfinity_crate_cavity(units_x, units_y));
     if (magnet_holes)
       attach("floor", TOP, inside = true, overlap = HR_EPSILON) tag("crate_magnets")
@@ -89,24 +90,25 @@ module gridfinity_crate(units_x = 2, units_y = 2, units_z = 6, magnet_holes = tr
  *   units_x, units_y (int): Grid units of the crate, 1 to 7.
  *   units_z (int, default=6): Height to add in units of 7mm. Too low values grow with a warning.
  *   mid_ribs (int, default=0): Horizontal ribs, spread evenly between the two rims. 0 for one per 84mm of outer height.
+ *   label_slits (bool, default=true): Slits for label plates, on sides of 2 units and more.
  *
  * Usage:
  *   gridfinity_crate(3, 2, 6) attach("stack", BOTTOM) gridfinity_crate_extension(3, 2, 6);
  */
-module gridfinity_crate_extension(units_x = 2, units_y = 2, units_z = 6, mid_ribs = 0,
+module gridfinity_crate_extension(units_x = 2, units_y = 2, units_z = 6, mid_ribs = 0, label_slits = true,
   debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
-  _gridfinity_crate_walls(units_x, units_y, units_z, 0, mid_ribs, debug_colors, anchor, spin, orient) children();
+  _gridfinity_crate_walls(units_x, units_y, units_z, 0, mid_ribs, label_slits, debug_colors, anchor, spin, orient) children();
 }
 
 // Crate in Gridfinity units, without the grid
-module _gridfinity_crate_walls(units_x, units_y, units_z, bottom_strength, mid_ribs, debug_colors, anchor, spin, orient) {
+module _gridfinity_crate_walls(units_x, units_y, units_z, bottom_strength, mid_ribs, label_slits, debug_colors, anchor, spin, orient) {
   assert(is_int(units_z), "units_z must be an integer");
   _cavity = _gridfinity_crate_cavity(units_x, units_y);
   _height = KL_GRIDFINITY_HEIGHT_UNIT * _crate_limited("units_z", units_z, get_gridfinity_crate_units_z_min(bottom_strength), INF);
   crate([_cavity.x, _cavity.y, _height], bottom_strength = bottom_strength,
     stations_x = _gridfinity_crate_stations(units_x), stations_y = _gridfinity_crate_stations(units_y),
     mid_ribs = mid_ribs == 0 ? floor((_height + bottom_strength) / KL_GRIDFINITY_CRATE_MID_RIB_SPACING) : mid_ribs,
-    debug_colors = debug_colors, anchor = anchor, spin = spin, orient = orient) children();
+    label_slits = label_slits, debug_colors = debug_colors, anchor = anchor, spin = spin, orient = orient) children();
 }
 
 /**
@@ -135,6 +137,40 @@ module gridfinity_crate_lid(units_x = 2, units_y = 2, magnet_holes = false,
       binbase(units_x, units_y, magnet_holes = magnet_holes);
     children();
   }
+}
+
+/**
+ * get_gridfinity_crate_labels
+ *
+ * Returns:
+ *   One label for each kind of field on a crate, widest first: [widest plate, anchor of the first such field].
+ */
+function get_gridfinity_crate_labels(units_x, units_y) =
+  let(
+    _cavity = _gridfinity_crate_cavity(units_x, units_y),
+    _labels = [
+      for (side = [["front", units_x, _cavity.x], ["right", units_y, _cavity.y]])
+      let(_fields = get_crate_label_fields(_gridfinity_crate_stations(side[1]), side[2] - 2 * KL_CRATE_CORNER_RADIUS))
+      for (i = idx(_fields))[quant(_fields[i][1], 0.1), str("label_", side[0], "_", i, "_0")]
+    ],
+    _widths = [for (label = _labels) label[0]]
+  )
+  len(_labels) == 0 ? [] : [for (width = reverse(unique(_widths)))[for (label = _labels) if (label[0] == width) label][0]];
+
+/**
+ * 🏷️ gridfinity_crate_labels
+ *
+ * One label plate for each kind of field, laid out for printing beside the longer side of a crate at the origin.
+ */
+module gridfinity_crate_labels(units_x = 2, units_y = 2, debug_colors = false) {
+  _gap = 5;
+  _widths = [for (label = get_gridfinity_crate_labels(units_x, units_y)) label[0]];
+  _starts = [0, each cumsum(add_scalar(_widths, _gap))];
+  _turned = units_y > units_x;
+  _crate_depth = min(_gridfinity_crate_cavity(units_x, units_y)) + 2 * KL_CRATE_RIB_DEPTH;
+  zrot(_turned ? 90 : 0) for (i = idx(_widths))
+    move([_starts[i] - (last(_starts) - _gap) / 2, -_crate_depth / 2 - _gap - KL_CRATE_LABEL_HEIGHT / 2])
+      crate_label_plate(_widths[i], debug_colors = debug_colors, anchor = FRONT + LEFT, orient = FRONT);
 }
 
 // Inner width and depth in mm

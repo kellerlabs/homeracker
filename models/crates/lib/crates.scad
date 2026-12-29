@@ -26,6 +26,7 @@
 
 include <BOSL2/std.scad>
 include <station.scad>
+include <label.scad>
 include <../../core/lib/constants.scad>
 include <../../essentials/lib/kl_rounded_stack.scad>
 
@@ -70,7 +71,8 @@ function get_crate_mid_ribs_max(stack_height) =
 function _crate_station_positions(stations, length_inner) =
   is_list(stations) ? stations : [for (i = [0:1:stations - 1]) length_inner * ((i + 0.5) / stations - 0.5)];
 
-// Per side: its direction, name, station centers and the anchor spin that keeps connectors upright
+// Per side: its outside direction, name, station centers, the anchor spin that keeps connectors upright, its direction to
+// the right as seen from outside and the label positions along that
 function _crate_sides(size_inner, stations_x, stations_y) =
   let(
     _positions = [
@@ -81,13 +83,28 @@ function _crate_sides(size_inner, stations_x, stations_y) =
   )
   [
     for (side = [[FRONT, "front", RIGHT, 0], [RIGHT, "right", BACK, 90], [BACK, "back", LEFT, 180], [LEFT, "left", FRONT, 270]])
-    [side[0], side[1], [for (position = side[2].x != 0 ? _positions.x : _positions.y) side[2] * position], side[3]]
+    let(
+      _along_x = side[2].x != 0,
+      _stations = _along_x ? _positions.x : _positions.y,
+      _labels = [for (field = get_crate_label_fields(_stations, (_along_x ? size_inner.x : size_inner.y) - 2 * KL_CRATE_CORNER_RADIUS)) field[0]]
+    )
+    [side[0], side[1], [for (position = _stations) side[2] * position], side[3], side[2], _labels]
   ];
 
 // Named anchors "station_<side>_<i>" at the given height
 function _crate_station_anchors(sides, size_inner, z) = [
   for (side = sides, i = idx(side[2]))
   named_anchor(str("station_", side[1], "_", i), v_mul(side[0], [size_inner.x, size_inner.y, 0]) / 2 + side[2][i] + UP * z, side[0], side[3])
+];
+
+// Named anchors "label_<side>_<i>_<row>" for the plates, at the given slope heights above the bottom face
+function _crate_label_anchors(sides, size, heights) = [
+  for (side = sides, i = idx(side[5]), row = idx(heights))
+  named_anchor(
+    str("label_", side[1], "_", i, "_", row),
+    v_mul(side[0], [size.x, size.y, 0]) / 2 - side[0] * (KL_CRATE_RIB_DEPTH - KL_CRATE_WALL_STRENGTH) + side[4] * side[5][i] + UP * (heights[row] + KL_CRATE_LABEL_Z - size.z / 2),
+    side[0], side[3]
+  )
 ];
 
 // Attaches the children to every station of the parent
@@ -118,11 +135,14 @@ function _crate_levels(size_inner, profile) =
  *     them evenly, a list gives positions in mm from the middle, symmetric so that crates also stack turned around. [] for none.
  *   stations_y (int|list, default=0): Closing stations on the left and on the right.
  *   mid_ribs (int, default=0): Horizontal ribs, spread evenly between the two rims.
+ *   label_slits (bool, default=true): Slits for crate_label_plate() in the middle of each field beside and between the
+ *     stations, where at least 19.6mm of width and 39.1mm of height are free.
  *
  * Anchors:
  *   "floor": the bottom's upper face inside the cavity.
  *   "stack": where the BOTTOM of the next crate goes.
  *   "station_front_0", "station_right_0", ...: lower seam of each station, for the connectors' "station" anchor.
+ *   "label_front_0_0", "label_front_0_1", ...: label slits by side, position and row, for the plates' "seat" anchor.
  *
  * Usage:
  *   crate([84, 84, 82]);
@@ -130,7 +150,7 @@ function _crate_levels(size_inner, profile) =
  *   crate([84, 84, 82]) attach("stack", BOTTOM) crate([84, 84, 40]) attach("station_front_0", "station") crate_latch();
  */
 module crate(size_inner = [84, 84, 84], bottom_strength = KL_CRATE_BOTTOM_STRENGTH,
-  stations_x = 0, stations_y = 0, mid_ribs = 0,
+  stations_x = 0, stations_y = 0, mid_ribs = 0, label_slits = true,
   debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
   assert(bottom_strength >= 0, "crate: bottom_strength must not be negative");
   _length_min = 2 * KL_CRATE_CORNER_RADIUS + 1;
@@ -149,6 +169,15 @@ module crate(size_inner = [84, 84, 84], bottom_strength = KL_CRATE_BOTTOM_STRENG
   _seam_top = KL_CRATE_SINK + _stack_height;
 
   _mid_rib_centers = [for (i = [0:1:_mid_ribs - 1]) _seam_bottom + _KL_CRATE_RIM_CENTER + _stack_height * (i + 1) / (_mid_ribs + 1)];
+  // between two ribs, [where the slope of the lower one starts, where the slope of the upper one ends]
+  _fields = [
+    for (i = [0:1:_mid_ribs])
+    [
+      i == 0 ? _seam_bottom + KL_CRATE_RIM_STRENGTH : _mid_rib_centers[i - 1] + KL_CRATE_RIM_STRENGTH / 2,
+      i == _mid_ribs ? _seam_top + KL_CRATE_LIP_HEIGHT - KL_CRATE_RIM_STRENGTH : _mid_rib_centers[i] - KL_CRATE_RIM_STRENGTH / 2
+    ]
+  ];
+  _label_heights = label_slits ? [for (field = _fields) if (field[1] - field[0] >= KL_CRATE_LABEL_FIELD_HEIGHT_MIN) field[0]] : [];
   // rims stay HR_EPSILON behind the walls' ends, a color border in one plane exports jagged
   _rims = [
     [
@@ -176,7 +205,8 @@ module crate(size_inner = [84, 84, 84], bottom_strength = KL_CRATE_BOTTOM_STRENG
   _anchors = [
     named_anchor("floor", [0, 0, bottom_strength - _size.z / 2], UP),
     named_anchor("stack", [0, 0, _stack_height - _size.z / 2], UP),
-    each _crate_station_anchors(_sides, _size_inner, _seam_bottom - _size.z / 2)
+    each _crate_station_anchors(_sides, _size_inner, _seam_bottom - _size.z / 2),
+    each _crate_label_anchors(_sides, _size, _label_heights)
   ];
 
   attachable(anchor, spin, orient, size = _size, anchors = _anchors) {
@@ -188,6 +218,10 @@ module crate(size_inner = [84, 84, 84], bottom_strength = KL_CRATE_BOTTOM_STRENG
         tag("") color(debug_colors ? HR_GREEN : KL_CRATE_SECONDARY_COLOR) crate_station_ribs(_stack_height, _KL_CRATE_BOTTOM_RIM_SEAT);
         tag("remove") color(debug_colors ? HR_RED : KL_CRATE_SECONDARY_COLOR) crate_station_cutout(_stack_height);
       }
+      if (len(_label_heights) > 0)
+        for (side = _sides)
+          attach(side[0], FRONT, align = BOTTOM, inside = true) tag("remove")
+            color(debug_colors ? HR_RED : KL_CRATE_SECONDARY_COLOR) crate_label_slits(side[5], _label_heights);
     }
     children();
   }

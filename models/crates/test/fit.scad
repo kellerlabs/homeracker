@@ -7,13 +7,15 @@ include <../lib/connectors.scad>
 include <../lib/gridfinity_crate.scad>
 include <../../gridfinity/lib/bin.scad>
 
-$fn = 100;
-
 // which parts to intersect
-clash = "none";  // [none, crates, latch, latch_lower, splice, pin, pin_splice, bin, bin_stacked, bin_lip, magnets, lid_crate, lid_bin, lid_bin_no_lip, extension, extension_bin]
+clash = "none";  // [none, crates, latch, latch_lower, splice, pin, pin_splice, bin, bin_stacked, bin_lip, magnets, lid_crate, lid_bin, lid_bin_no_lip, extension, extension_bin, label, label_pin]
+// the label is flat where it meets the crate, so coarse curves are enough
+$fn = clash == "label" || clash == "label_pin" ? 32 : 100;
 // connector position in mm, away from the crate and up
 out = 0;
 lift = 0;
+// label position in mm along the wall
+side = 0;
 // connector rotation around its bar in degrees
 turn = 0;
 
@@ -22,6 +24,14 @@ height_inner = 60;
 mid_ribs = 0;
 // the upper crate is a lid
 lid = false;
+
+// widest label plate on a wall extension: units of width and height, field from the left and row
+label_units = [2, 6];
+label_field = 0;
+label_row = 0;
+label_pin_grip = LP_GRIP_NO_GRIP;
+// how far the lock pin is pulled out over the label
+pin_out = 0;
 
 size_inner = [42, 42, height_inner];
 stack_height = size_inner.z + KL_CRATE_BOTTOM_STRENGTH;
@@ -51,7 +61,21 @@ module gridfinity_crate_below() gridfinity_crate(units.x, units.y, units.z, anch
 
 module full_bin(stacking_lip) up(KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH) bin(units.x, units.y, units.z, stacking_lip = stacking_lip, anchor = BOTTOM);
 
-if (clash == "bin") intersection() {
+// a wall extension's label plate in its holder, moved by out and lift
+module extension_label() {
+  _fields = get_crate_label_fields(_gridfinity_crate_stations(label_units.x), label_units.x * GRIDFINITY_BASE_UNIT + KL_GRIDFINITY_CRATE_CLEARANCE - 2 * KL_CRATE_CORNER_RADIUS);
+  _slope_z = KL_CRATE_SINK + (label_row == 0 ? KL_CRATE_RIM_STRENGTH : _KL_CRATE_RIM_CENTER + label_units.y * KL_GRIDFINITY_HEIGHT_UNIT / 2 + KL_CRATE_RIM_STRENGTH / 2);
+  move([_fields[label_field][0] + side, -(GRIDFINITY_BASE_UNIT + KL_GRIDFINITY_CRATE_CLEARANCE) / 2 - KL_CRATE_WALL_STRENGTH - out, _slope_z + KL_CRATE_LABEL_Z + lift])
+    crate_label_plate(_fields[label_field][1], anchor = BACK + BOTTOM);
+}
+
+if (clash == "label") intersection() {
+  gridfinity_crate_extension(label_units.x, 1, label_units.y, anchor = BOTTOM);
+  extension_label();
+} else if (clash == "label_pin") intersection() {
+  move([-pin_out, -(GRIDFINITY_BASE_UNIT + KL_GRIDFINITY_CRATE_CLEARANCE) / 2, KL_CRATE_SINK + label_units.y * KL_GRIDFINITY_HEIGHT_UNIT]) lock_pin(label_pin_grip);
+  extension_label();
+} else if (clash == "bin") intersection() {
   gridfinity_crate_below();
   full_bin(true);
 } else if (clash == "bin_stacked" || clash == "bin_lip") intersection() {

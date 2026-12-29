@@ -18,6 +18,10 @@ bottom_strength = 2;  // [0:0.2:6]
 // horizontal ribs, spread evenly between the two rims
 mid_ribs = 0;  // [0:1:10]
 
+/* [Labels] */
+// slits for detachable label plates beside the closing stations
+label_slits = true;
+
 /* [Closing Stations] */
 // on the front and on the back (0 = as many as fit)
 stations_x = 0;  // [0:1:8]
@@ -32,5 +36,5 @@ debug_colors = false;   // [false,true]
 $fn = 100;
 
 crate([width_inner, depth_inner, height_inner], bottom_strength = bottom_strength,
-  stations_x = stations_x, stations_y = stations_y, mid_ribs = mid_ribs, debug_colors = debug_colors, anchor = BOTTOM)
+  stations_x = stations_x, stations_y = stations_y, mid_ribs = mid_ribs, label_slits = label_slits, debug_colors = debug_colors, anchor = BOTTOM)
   if (debug_anchors) show_anchors();

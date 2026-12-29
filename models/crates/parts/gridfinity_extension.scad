@@ -14,6 +14,8 @@ units_z = 6;  // [6, 12, 24]
 /* [Options] */
 // horizontal ribs, spread evenly between the two rims (0 = one per 84mm of outer height)
 mid_ribs = 0;  // [0:1:10]
+// slits for detachable label plates beside the closing stations
+label_slits = true;
 
 /* [Debug Parameters] */
 debug_anchors = false;  // [false,true]
@@ -23,5 +25,5 @@ debug_colors = false;   // [false,true]
 $fs = $preview ? 0.8 : 0.4;
 $fa = $preview ? 6 : 2;
 
-gridfinity_crate_extension(units_x, units_y, units_z, mid_ribs = mid_ribs, debug_colors = debug_colors, anchor = BOTTOM)
+gridfinity_crate_extension(units_x, units_y, units_z, mid_ribs = mid_ribs, label_slits = label_slits, debug_colors = debug_colors, anchor = BOTTOM)
   if (debug_anchors) show_anchors();

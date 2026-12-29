@@ -1,6 +1,6 @@
 // HomeRacker - Crates Test
 //
-// Asserts the station and rib limits, then renders the smallest crate, a crate without stations, one with mid ribs and
+// Asserts the station, rib and label limits, then renders the smallest crate, a crate without stations, one with mid ribs and
 // a large one.
 
 include <../lib/connectors.scad>
@@ -33,6 +33,32 @@ for (units = [1:KL_GRIDFINITY_CRATE_UNITS_MAX])
       && (len(_positions) == 1 || min(deltas(_positions)) >= KL_CRATE_STATION_SPACING_MIN)
       && max(_positions) + KL_CRATE_STATION_WIDTH / 2 <= units * GRIDFINITY_BASE_UNIT / 2 - KL_CRATE_CORNER_RADIUS,
       str("stations of ", units, " units"));
+
+// labels sit in the middle of each field, sides of one unit have no space
+function label_fields(units) = get_crate_label_fields(GRIDFINITY_BASE_UNIT * KL_GRIDFINITY_CRATE_STATIONS[units - 1], units * GRIDFINITY_BASE_UNIT - 8);
+
+assert(label_fields(1) == [], "no label on one unit");
+assert([for (units = [2:7]) len(label_fields(units))] == [2, 2, 3, 3, 3, 4], "labels per side");
+assert(approx(label_fields(6)[1], [0, 106.6]), "label between two stations");
+assert(approx(get_crate_label_fields([-30], 100), [[14.8, 70.2]]), "label beside a station off the middle");
+assert(approx(get_crate_label_fields([], 60), [[0, 59.8]]), "label on a side without stations");
+
+// one label for each kind of field
+function label_widths(units_x, units_y) = [for (label = get_gridfinity_crate_labels(units_x, units_y)) label[0]];
+
+assert(get_gridfinity_crate_labels(1, 1) == [], "no label on the smallest crate");
+assert(approx(label_widths(2, 6), [106.6, 49.2, 28.2]), "three kinds of fields");
+assert([for (label = get_gridfinity_crate_labels(2, 6)) label[1]] == ["label_right_1_0", "label_right_0_0", "label_front_0_0"], "one field of each kind");
+for (units_x = [1:7], units_y = [1:7]) {
+  _widths = label_widths(units_x, units_y);
+  assert(sum(concat(_widths, [0])) + 5 * len(_widths) <= max(units_x, units_y) * GRIDFINITY_BASE_UNIT + 20, "labels fit beside the longer side");
+}
+
+// plates sit upright in their slits, on every side and in every row
+left(200) gridfinity_crate(2, 2, 12)
+  for (side = ["front", "right", "back", "left"], i = [0, 1], row = [0, 1])
+    attach(str("label_", side, "_", i, "_", row), "seat") crate_label_plate()
+      assert(apply($transform, UP).z - apply($transform, CENTER).z > 0.99, str("label is upright: ", side));
 
 // a stacked crate adds its cavity and its bottom
 crate([42, 42, 60], bottom_strength = 3) {

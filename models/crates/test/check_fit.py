@@ -1,4 +1,4 @@
-"""Check that crates, latch, splice bar, lock pin and bins fit together: python models/crates/test/check_fit.py
+"""Check that crates, latch, splice bar, lock pin, labels and bins fit together: python models/crates/test/check_fit.py
 
 Intersects the parts from fit.scad in every position a connector passes through and measures the overlap.
 Exits with 1 when a result is not the expected one.
@@ -18,6 +18,12 @@ TOUCH_VOLUME = 0.01  # mm3, faces that touch leave slivers
 
 # Splice bar insertion, [away from the crate, up] in mm
 SPLICE_PATH = [(0, 0), (0, 1.5), (0, 3), (0.8, 3.8), (1.6, 4.6), (2.5, 4.6), (3.5, 4.6), (5, 4.6), (7, 4.6), (9, 4.6)]
+
+# Label plate removal, [away from the crate, up] in mm
+LABEL_PATH = [(0, 0), (0, 2), (0, 4), (1, 4), (2.5, 4), (4, 4), (6, 4), (10, 4)]
+
+# Every kind of field on a side: grid units, field from the left
+LABEL_FIELDS = [(2, 0), (2, 1), (3, 0), (4, 0), (4, 1), (5, 0), (5, 1), (6, 0), (6, 1), (7, 0), (7, 1)]
 
 # name, parameters, whether the parts may overlap
 CHECKS = [
@@ -41,6 +47,27 @@ CHECKS = [
     ("6 unit bin without lip under the lid", {"clash": "lid_bin_no_lip"}, False),
     ("wall extension on a Gridfinity crate", {"clash": "extension"}, False),
     ("12 unit bin in a crate with extension and lid", {"clash": "extension_bin"}, False),
+    *(
+        (f"label out {out} up {up}, row {row}", {"clash": "label", "out": out, "lift": up, **rows}, False)
+        for row, rows in ((0, {}), (1, {"label_units": [2, 12], "label_row": 1}))
+        for out, up in LABEL_PATH
+    ),
+    ("label pulled straight out", {"clash": "label", "out": 0.3}, True),
+    ("label pushed down", {"clash": "label", "lift": -0.1}, True),
+    ("label moved to a side", {"clash": "label", "side": 0.09}, False),
+    ("label moved too far to a side", {"clash": "label", "side": 0.2}, True),
+    *(
+        (
+            f"label {units} units, field {field}, up {up}",
+            {"clash": "label", "label_units": [units, 6], "label_field": field, "lift": up},
+            False,
+        )
+        for units, field in LABEL_FIELDS
+        for up in (0, 4)
+    ),
+    ("lock pin without grip beside a label", {"clash": "label_pin"}, False),
+    *((f"lock pin pulled out {out} over a label", {"clash": "label_pin", "pin_out": out}, False) for out in (5, 10, 20)),
+    ("lock pin with grip beside a label", {"clash": "label_pin", "label_pin_grip": 0}, False),
     # lowest crate, and one with a mid rib right below the pockets
     *(
         (f"{name}, {label}", {**params, **variant}, False)
@@ -92,7 +119,7 @@ def main():
     """Run all checks in parallel and print one line per check."""
     if OPENSCAD is None:
         sys.exit(f"OpenSCAD not found in {OPENSCAD_DIR}, run scadm install")
-    with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(min(8, os.cpu_count() or 1)) as pool:
+    with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(max(1, (os.cpu_count() or 1) // 2)) as pool:
         jobs = [pool.submit(overlap, Path(folder) / f"{i}.stl", params) for i, (_, params, _) in enumerate(CHECKS)]
         failed = 0
         for (name, _, may_overlap), job in zip(CHECKS, jobs):

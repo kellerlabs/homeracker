@@ -3,13 +3,14 @@
 Thin-walled crates that stack and lock together, with no moving parts on the crate itself.
 
 > [!NOTE]
-> Work in progress. The closing stations are test-printed, a complete crate is not.
+> Work in progress. Gridfinity crate, latch and splice bar are test-printed. Lids, wall extensions and label plates are not.
 
 ## 📌 What
 
 - **Stacking**: a crate centers itself in the rim of the one below and also stands there without any connector.
 - **Closing stations**: rib pairs on all four sides take either a latch or a splice bar. Everything stays inside the crate's outline.
 - **Any size**: cavity, bottom and number of stations are parameters.
+- **Labels**: detachable plates that stand in slits beside the closing stations.
 - **Gridfinity crate**: a crate with a baseplate and magnet pockets built into its bottom, sized in grid units.
 
 ![Open closing station](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/closing_station_open.jpg)
@@ -34,12 +35,19 @@ See [join-crates-with-tpu-latches-and-splice-bars](../../docs/decisions/join-cra
 | Part | Render | Printed |
 |---|---|---|
 | [Crate](parts/crates.scad) | ![Crate](parts/renders/crates.png) | |
-| [Gridfinity crate](parts/gridfinity_crate.scad) | ![Gridfinity crate](parts/renders/gridfinity_crate.png) | |
+| [Gridfinity crate](parts/gridfinity_crate.scad) | ![Gridfinity crate](parts/renders/gridfinity_crate.png) | ![Two printed Gridfinity crates from above](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_1x1x6_top.jpg) |
 | [Gridfinity wall extension](parts/gridfinity_extension.scad) | ![Gridfinity wall extension](parts/renders/gridfinity_extension.png) | |
 | [Lid](parts/lid.scad), shown upside down | ![Lid](parts/renders/lid.png) | |
 | [Gridfinity lid](parts/gridfinity_lid.scad), shown upside down | ![Gridfinity lid](parts/renders/gridfinity_lid.png) | |
+| [Label plate](parts/label_plate.scad), shown face down | ![Label plate](parts/renders/label_plate.png) | |
 | [Latch](parts/latch.scad) | ![Latch](parts/renders/latch.png) | ![Latch in a closing station](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/closing_station_latch.jpg) |
 | [Splice bar](parts/splice_bar.scad) | ![Splice bar](parts/renders/splice_bar.png) | ![Splice bar in a closing station](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/closing_station_splice_bar.jpg) |
+
+Two printed Gridfinity crates of 1 x 1 x 6 units, stacked:
+
+| Without connectors | With latches | With a splice bar and lock pin |
+|---|---|---|
+| ![Stacked crates](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_1x1x6_stacked.jpg) | ![Stacked crates with latches](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_1x1x6_stacked_latches.jpg) | ![Stacked crates with a splice bar](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_1x1x6_stacked_splice_bar.jpg) |
 
 ## 🔧 Configuration
 
@@ -50,6 +58,7 @@ See [join-crates-with-tpu-latches-and-splice-bars](../../docs/decisions/join-cra
 | `bottom_strength` | 2 | Thickness of the bottom in mm. Wide or heavily loaded crates need more. 0 makes a wall extension. |
 | `mid_ribs` | 0 | Horizontal ribs, spread evenly between the rims. One needs at least 75mm of cavity plus bottom, each further one 37.5mm more, so that lock pins remain reachable. |
 | `stations_x`, `stations_y` | 0 | Closing stations per side, at most one per 39mm. 0 places as many as fit. |
+| `label_slits` | true | Slits for [label plates](#️-labels) on all four sides. |
 
 Values that don't fit are reduced with a warning in the console.
 
@@ -65,10 +74,13 @@ crate([84, 84, 82])
 
 | Parameter | Default | Meaning |
 |---|---|---|
+| `part` | assembly | `assembly` shows the labels on the crate, `print` lays crate and labels out side by side. ⚠️ Switch to `print` before you export. |
 | `units_x`, `units_y` | 2 | Inner size in units of 42mm, 1 to 7. |
 | `units_z` | 6 | Inner height in units of 7mm, 6 to 44. The largest crate, 7 x 7 x 44, is 314 x 314 x 313mm outside. |
 | `magnet_holes` | true | Pockets for 6x2mm magnets in each cell's corners. |
 | `mid_ribs` | 0 | Horizontal ribs, spread evenly between the rims. 0 places one per 84mm of outer height. |
+| `label_slits` | true | Slits for [label plates](#️-labels) on all four sides. |
+| `labels` | true | One blank label plate of each size that fits. Split the object in the slicer to move them separately. |
 
 - All sizes are inner measurements. Bins stand on the bottom, so the grid and the magnets take none of the height.
 - The bottom is 2.8mm thick: 2.2mm for magnets and glue, 0.6mm below them. The grid stiffens it.
@@ -97,6 +109,26 @@ At 5 units the lock pin hole at the top runs into the cradle at the bottom. See 
 - The underside of the Gridfinity lid is a bin base grid. It nests in the stacking lips of the topmost bins and keeps them in place, with `magnet_holes` also magnetically on bins with top magnets.
 - The top is flat, so a crate on top of a lid isn't held in place.
 
+### 🏷️ Labels
+
+Every field beside or between closing stations has a slit in the rib below it. Fields need 19.6mm of width and 39.1mm of height, so sides of 1 Gridfinity unit have none.
+
+- **Put on**: push the foot of the [label plate](parts/label_plate.scad) into the slit along the wall. The last millimeter is tighter and grips it.
+- **Take off**: lift it by 4mm and pull it out.
+
+The foot is the same on all plates, so any plate fits any slit that has room for its width. The wide part rests on the rib's slope, which keeps wide plates level. These are the widest plates for Gridfinity crates:
+
+| Size | Width | Fits beside a station | Fits between two stations |
+|---|---|---|---|
+| S | 28.2mm | 2 and 4 units | |
+| M | 49.2mm | 3, 5, 6 and 7 units | |
+| L | 64.6mm | | 4, 5 and 7 units |
+| XL | 106.6mm | | 6 units |
+
+[gridfinity_crate.scad](parts/gridfinity_crate.scad) adds one blank plate of each size that fits the crate. For text, print [label_plate.scad](parts/label_plate.scad). On other crates, the widest plate is 0.2mm narrower than the field.
+
+See [hold-crate-labels-in-slits](../../docs/decisions/hold-crate-labels-in-slits.md).
+
 ## 🎨 Two-color prints
 
 Walls and bottom are charcoal, rims, ribs and closing stations yellow. To print them that way with Bambu Studio 2.5 or newer:
@@ -108,9 +140,9 @@ Sending the part to Bambu Studio straight from OpenSCAD can lose the colors.
 
 ## 🧪 Testing
 
-Run both after every change to a crate, station, lid or connector:
+Run both after every change to a crate, station, lid, label or connector:
 
-- `python models/crates/test/check_fit.py` measures whether crates, lids, latch, splice bar and lock pin overlap anywhere on their way in and out, and whether bins and magnets fit the Gridfinity crate.
+- `python models/crates/test/check_fit.py` measures whether crates, lids, latch, splice bar, lock pin and labels overlap anywhere on their way in and out, and whether bins and magnets fit the Gridfinity crate.
 - `python models/crates/test/check_mesh.py` exports all parts in several sizes and looks for non-manifold edges and loose bodies.
 
 ## 🗃️ History
@@ -119,7 +151,7 @@ The [drafts](https://github.com/kellerlabs/assets/tree/main/homeracker/models/cr
 
 ## 🗺️ Planned
 
-- Low bottoms and detachable label plates
+- Low bottoms
 - L-shaped rails that carry the lowest crate by its bottom rim in a HomeRacker frame
 
 ### 💡 Ideas
