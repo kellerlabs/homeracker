@@ -36,6 +36,16 @@
       "fileFormat": "json",
       "managerFilePatterns": ["/^scadm\\.json$/"],
       "matchStrings": [
+        "fonts[$contains(version, /^[a-f0-9]{40}$/)].{\"depName\": repository, \"currentDigest\": version, \"currentValue\": branch ? branch : \"master\", \"packageName\": \"https://github.com/\" & repository & \".git\"}"
+      ],
+      "datasourceTemplate": "git-refs",
+      "versioningTemplate": "git"
+    },
+    {
+      "customType": "jsonata",
+      "fileFormat": "json",
+      "managerFilePatterns": ["/^scadm\\.json$/"],
+      "matchStrings": [
         "openscad[version != 'latest'].{\"depName\": \"OpenSCAD\", \"currentValue\": version}"
       ],
       "datasourceTemplate": "custom.openscad-snapshots",

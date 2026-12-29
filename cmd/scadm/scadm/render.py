@@ -14,7 +14,13 @@ from pathlib import Path
 from typing import Optional
 
 from scadm.flatten import discover_scad_files, load_flatten_config
-from scadm.installer import find_openscad_exe, get_install_paths, get_system_platform, get_workspace_root
+from scadm.installer import (
+    find_openscad_exe,
+    get_install_paths,
+    get_openscad_env,
+    get_system_platform,
+    get_workspace_root,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -49,11 +55,8 @@ def render_file(scad_file: Path, workspace_root: Optional[Path] = None) -> bool:
 
     logger.info("Rendering: %s", scad_file)
 
-    with tempfile.NamedTemporaryFile(suffix=".stl", delete=False) as tmp:
+    with tempfile.NamedTemporaryFile(suffix=".stl", delete=False) as tmp:  # pragma: no mutate  (None is falsy too)
         output_file = Path(tmp.name)
-
-    env = os.environ.copy()
-    env["OPENSCADPATH"] = str(libraries_dir)
 
     cmd = [str(openscad_exe), "-o", str(output_file), str(scad_file), "--export-format=binstl"]
 
@@ -62,7 +65,7 @@ def render_file(scad_file: Path, workspace_root: Optional[Path] = None) -> bool:
         cmd = ["xvfb-run", "-a"] + cmd
 
     try:
-        result = subprocess.run(cmd, env=env, capture_output=True, text=True, check=False)
+        result = subprocess.run(cmd, env=get_openscad_env(install_dir), capture_output=True, text=True, check=False)
 
         if result.returncode == 0 and output_file.exists() and output_file.stat().st_size > 0:
             size = output_file.stat().st_size

@@ -10,6 +10,7 @@
 
 - 🚀 **Install OpenSCAD**: Automatically downloads and installs OpenSCAD (nightly or stable builds)
 - 📦 **Manage Libraries**: Install OpenSCAD libraries (BOSL2, MCAD, custom libraries) from GitHub
+- 🔤 **Manage Fonts**: Install fonts for `text()` from GitHub, no system-wide installation needed
 - 🔄 **Version Tracking**: Keeps dependencies in sync with your project
 - 📋 **Simple Config**: Define dependencies in a single `scadm.json` file
 
@@ -47,6 +48,7 @@ scadm install
 This will:
 - Download and install OpenSCAD to `bin/openscad/`
 - Install all libraries defined in `scadm.json` to `bin/openscad/libraries/`
+- Install all fonts defined in `scadm.json` to `bin/openscad/fonts/`
 
 ## Usage
 
@@ -225,6 +227,16 @@ scadm vscode --python     # Install and configure Python extension
       "version": "homeracker-v1.7.3",
       "source": "github"
     }
+  ],
+  "fonts": [
+    {
+      "name": "Orbitron Black",
+      "repository": "theleagueof/orbitron",
+      "version": "13e6a5222aa6818d81c9acd27edd701a2d744152",
+      "path": "Orbitron Black.ttf",
+      "license": "Open Font License.markdown",
+      "source": "github"
+    }
   ]
 }
 ```
@@ -242,6 +254,20 @@ scadm vscode --python     # Install and configure Python extension
 - `version`: Git tag, commit SHA, or branch name
 - `source`: Currently only `"github"` is supported
 
+**Font fields** (`fonts` is optional):
+- `name`: Folder name (creates `bin/openscad/fonts/{name}/`)
+- `repository`, `version`, `source`: Same as for dependencies
+- `path`: Font file (`.ttf` or `.otf`) in the repository
+- `license`: License file in the repository, stored next to the font (optional)
+- `branch`: Branch Renovate takes updates from when `version` is a commit SHA (optional, default `master`)
+
+Use a font by its family and style, e.g. `text("BOLTER", font = "Orbitron:style=Black")`. On Linux, `scadm render` and `scadm export-png` point OpenSCAD to the fonts. When you start OpenSCAD yourself, set `OPENSCAD_FONT_PATH` to `bin/openscad/fonts`.
+
+> [!WARNING]
+> OpenSCAD replaces a font it can't find without a warning. `assert(fontmetrics(font = "Orbitron:style=Black").font.family == "Orbitron")` catches that.
+
+Fonts of a dependency are not installed with it. List them in your own `scadm.json`.
+
 ## Directory Structure
 
 After running `scadm`, your project will have:
@@ -253,6 +279,8 @@ your-project/
 │   └── your_model.scad
 └── bin/openscad/
     ├── openscad.exe (or openscad appimage)
+    ├── fonts/
+    │   └── Orbitron Black/
     └── libraries/
         ├── BOSL2/
         └── homeracker/

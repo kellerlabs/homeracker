@@ -17,12 +17,16 @@ from scadm.installer import (
     download_file,
     find_openscad_exe,
     get_install_paths,
+    get_installed_font_version,
     get_installed_lib_version,
     get_openscad_config,
+    get_openscad_env,
     get_openscad_version,
     get_installed_openscad_version,
     get_system_platform,
     get_workspace_root,
+    install_font,
+    install_fonts,
     install_libraries,
     install_library,
     install_openscad,
@@ -720,6 +724,162 @@ class InstallLibrariesTests(unittest.TestCase):
             root = self._workspace(tmpdir, {"dependencies": []})
             with patch("scadm.installer.get_workspace_root", return_value=root):
                 self.assertTrue(install_libraries())
+
+    @patch("scadm.installer.install_library", return_value=True)
+    def test_repeated_install_is_not_forced(self, mock_install):
+        dep = {"name": "a", "repository": "o/a", "version": "1"}
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = self._workspace(tmpdir, {"dependencies": [dep]})
+            libraries_dir = root / "bin" / "openscad" / "libraries"
+            self.assertTrue(install_libraries(workspace_root=root))
+            self.assertTrue(install_libraries(workspace_root=root))
+        self.assertEqual(mock_install.call_args_list, [call(dep, libraries_dir, force=False)] * 2)
+
+    def test_check_names_the_outdated_library(self):
+        dep = {"name": "BOSL2", "repository": "o/a", "version": "1"}
+        with tempfile.TemporaryDirectory() as tmpdir, self.assertLogs("scadm.installer", "WARNING") as logs:
+            install_libraries(check_only=True, workspace_root=self._workspace(tmpdir, {"dependencies": [dep]}))
+        self.assertIn("BOSL2", logs.output[0])
+
+
+class GetOpenscadEnvTests(unittest.TestCase):
+    """Tests for get_openscad_env."""
+
+    def test_sets_paths_and_keeps_environment(self):
+        with patch.dict(os.environ, {"KEEP": "me", "OPENSCADPATH": "old", "OPENSCAD_FONT_PATH": "old"}):
+            env = get_openscad_env(Path("bin"))
+        self.assertEqual(env["KEEP"], "me")
+        self.assertEqual(env["OPENSCADPATH"], str(Path("bin") / "libraries"))
+        self.assertEqual(env["OPENSCAD_FONT_PATH"], str(Path("bin") / "fonts"))
+
+
+class InstallFontTests(unittest.TestCase):
+    """Tests for get_installed_font_version and install_font."""
+
+    FONT = {
+        "name": "Orbitron Black",
+        "repository": "theleagueof/orbitron",
+        "version": "abc",
+        "path": "ttf/Orbitron Black.ttf",
+        "license": "Open Font License.markdown",
+    }
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with  # closed by addCleanup
+        self.addCleanup(tmp.cleanup)
+        self.fonts = Path(tmp.name) / "openscad" / "fonts"
+        self.dir = self.fonts / "Orbitron Black"
+
+    def _install(self, font=None, force=False):
+        with patch("scadm.installer.urllib.request.urlretrieve", side_effect=_fake_download(b"font")) as retrieve:
+            result = install_font(font or self.FONT, self.fonts, force=force)
+        return result, [args[0][0] for args in retrieve.call_args_list]
+
+    def test_downloads_font_and_license(self):
+        base = "https://raw.githubusercontent.com/theleagueof/orbitron/abc/"
+        self.assertEqual(
+            self._install(), (True, [base + "ttf/Orbitron%20Black.ttf", base + "Open%20Font%20License.markdown"])
+        )
+        self.assertEqual(
+            sorted(path.name for path in self.dir.iterdir()),
+            [".version", "Open Font License.markdown", "Orbitron Black.ttf"],
+        )
+        self.assertEqual(get_installed_font_version(self.FONT, self.fonts), "abc")
+
+    def test_license_and_source_are_optional(self):
+        font = {key: value for key, value in self.FONT.items() if key != "license"}
+        self.assertTrue(self._install(font)[0])
+        self.assertTrue(self._install({**font, "name": "other", "source": "github"})[0])
+        self.assertEqual(sorted(path.name for path in self.dir.iterdir()), [".version", "Orbitron Black.ttf"])
+
+    def test_up_to_date_skips_download(self):
+        self._install()
+        self.assertEqual(self._install(), (True, []))
+        with patch("scadm.installer.urllib.request.urlretrieve") as retrieve:
+            self.assertTrue(install_font(self.FONT, self.fonts))
+        retrieve.assert_not_called()
+        self.assertEqual(len(self._install(force=True)[1]), 2)
+
+    def test_missing_license_reinstalls(self):
+        self._install()
+        (self.dir / "Open Font License.markdown").unlink()
+        self.assertIsNone(get_installed_font_version(self.FONT, self.fonts))
+
+    def test_changed_path_or_version_replaces_old_files(self):
+        self._install()
+        self.assertTrue(self._install({**self.FONT, "path": "Orbitron Bold.ttf"})[0])
+        self.assertFalse((self.dir / "Orbitron Black.ttf").exists())
+        self.assertTrue((self.dir / "Orbitron Bold.ttf").exists())
+        self.assertEqual(len(self._install({**self.FONT, "path": "Orbitron Bold.ttf", "version": "def"})[1]), 2)
+
+    def test_unknown_source_keeps_installed_font(self):
+        self._install()
+        self.assertEqual(self._install({**self.FONT, "source": "gitlab", "version": "def"}), (False, []))
+        self.assertTrue((self.dir / "Orbitron Black.ttf").exists())
+
+    def test_failed_download_is_not_installed(self):
+        with patch("scadm.installer.urllib.request.urlretrieve", side_effect=urllib.error.URLError("offline")):
+            self.assertFalse(install_font(self.FONT, self.fonts))
+        self.assertIsNone(get_installed_font_version(self.FONT, self.fonts))
+
+
+class InstallFontsTests(unittest.TestCase):
+    """Tests for install_fonts."""
+
+    FONTS = [{"name": name, "repository": "o/r", "version": "1", "path": f"{name}.ttf"} for name in ("a", "b")]
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with  # closed by addCleanup
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.fonts_dir = self.root / "bin" / "openscad" / "fonts"
+        patcher = patch("scadm.installer.install_font", return_value=True)
+        self.mock_install = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _write(self, config):
+        (self.root / "scadm.json").write_text(json.dumps(config), encoding="utf-8")
+
+    def test_missing_file(self):
+        self.assertFalse(install_fonts(workspace_root=self.root))
+
+    def test_no_fonts(self):
+        self._write({"dependencies": []})
+        self.assertTrue(install_fonts(workspace_root=self.root))
+        self.mock_install.assert_not_called()
+
+    def test_missing_required_fields(self):
+        for field in ("name", "repository", "version", "path"):
+            self._write({"fonts": [{key: value for key, value in self.FONTS[0].items() if key != field}]})
+            self.assertFalse(install_fonts(workspace_root=self.root), field)
+        self.mock_install.assert_not_called()
+
+    def test_installs_each_and_reports_failure(self):
+        self.mock_install.side_effect = [False, True]
+        self._write({"fonts": self.FONTS})
+        self.assertFalse(install_fonts(force=True, workspace_root=self.root))
+        self.assertEqual(
+            self.mock_install.call_args_list, [call(font, self.fonts_dir, force=True) for font in self.FONTS]
+        )
+
+    def test_check_only(self):
+        self._write({"fonts": self.FONTS})
+        for font in self.FONTS:
+            with self.assertLogs("scadm.installer", "WARNING") as logs:
+                self.assertFalse(install_fonts(check_only=True, workspace_root=self.root))
+            self.assertIn(f"{font['name']}: ", logs.output[0])
+            directory = self.fonts_dir / font["name"]
+            directory.mkdir(parents=True)
+            (directory / ".version").write_text("1", encoding="utf-8")
+            (directory / font["path"]).touch()
+        self.assertTrue(install_fonts(check_only=True, workspace_root=self.root))
+        self.mock_install.assert_not_called()
+
+    def test_auto_detects_workspace(self):
+        self._write({"fonts": self.FONTS})
+        with patch("scadm.installer.get_workspace_root", return_value=self.root):
+            self.assertTrue(install_fonts())
+        self.mock_install.assert_called_with(self.FONTS[1], self.fonts_dir, force=False)
 
 
 if __name__ == "__main__":

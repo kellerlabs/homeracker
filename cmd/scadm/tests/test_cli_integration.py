@@ -33,12 +33,13 @@ def _run_scadm(*args, cwd, env=None):
     )
 
 
-def _write_config(workspace, openscad=None, dependencies=None):
+def _write_config(workspace, openscad=None, dependencies=None, fonts=None):
     """Write a scadm.json to the workspace."""
     config = {}
     if openscad:
         config["openscad"] = openscad
     config["dependencies"] = dependencies or []
+    config["fonts"] = fonts or []
     (workspace / "scadm.json").write_text(json.dumps(config), encoding="utf-8")
 
 
@@ -272,3 +273,35 @@ def test_export_png_renders_cube(tmp_path):
     png = tmp_path / "renders" / "test.png"
     assert png.exists(), "PNG output not created in renders/ subfolder"
     assert png.stat().st_size > 0, "PNG output is empty"
+
+
+# --- fonts ---
+
+
+@pytest.mark.integration
+@pytest.mark.slow
+def test_installed_font_is_found_by_openscad(tmp_path):
+    font = {
+        "name": "Source Code Pro Black",
+        "repository": "adobe-fonts/source-code-pro",
+        "version": "803b7e23ec97ae58b6232ea76519a76d428ba268",
+        "path": "TTF/SourceCodePro-Black.ttf",
+        "license": "LICENSE.md",
+    }
+    _write_config(tmp_path, openscad={"type": "nightly", "version": "2026.12.26"}, fonts=[font])
+    scad = tmp_path / "font.scad"
+    scad.write_text(
+        'font = fontmetrics(font = "Source Code Pro:style=Black").font;\n'
+        'assert(font.family == "Source Code Pro" && font.style == "Black", font);\ncube(1);\n',
+        encoding="utf-8",
+    )
+
+    result = _run_scadm("install", cwd=tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert _run_scadm("install", "--check", cwd=tmp_path).returncode == 0
+
+    result = _run_scadm("render", str(scad), cwd=tmp_path)
+    assert result.returncode == 0, result.stderr
+
+    shutil.rmtree(tmp_path / "bin" / "openscad" / "fonts" / font["name"])
+    assert _run_scadm("render", str(scad), cwd=tmp_path).returncode != 0

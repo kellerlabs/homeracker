@@ -8,7 +8,7 @@ from pathlib import Path
 
 from scadm.export_png import DEFAULT_CAMERA, DEFAULT_COLORSCHEME, DEFAULT_IMGSIZE, export_png
 from scadm.flatten import compute_checksum, flatten_all, flatten_file
-from scadm.installer import install_libraries, install_openscad
+from scadm.installer import install_fonts, install_libraries, install_openscad
 from scadm.render import discover_flatten_files, render_files
 from scadm.vscode import setup_openscad_extension, setup_python_extension
 
@@ -42,14 +42,16 @@ def _handle_install(args):
     try:
         if not args.libs_only:
             if not install_openscad(force=args.force, check_only=args.check, info=args.info):
-                success = False
+                success = False  # pragma: no mutate  (None is falsy too)
                 if not args.check and not args.info:
                     logger.error("OpenSCAD installation failed. Aborting.")
                     sys.exit(1)
 
         if not args.openscad_only and not args.info:
             if not install_libraries(force=args.force, check_only=args.check):
-                success = False
+                success = False  # pragma: no mutate  (None is falsy too)
+            if not install_fonts(force=args.force, check_only=args.check):
+                success = False  # pragma: no mutate  (None is falsy too)
     except FileNotFoundError as e:
         logger.error("%s", e)
         logger.error("Create a scadm.json file in your project root to get started.")
@@ -166,7 +168,7 @@ def main():
     # Install command
     install_parser = subparsers.add_parser(
         "install",
-        help="Install OpenSCAD and libraries",
+        help="Install OpenSCAD, libraries and fonts",
     )
     install_parser.add_argument(
         "--check",
@@ -191,7 +193,7 @@ def main():
     install_parser.add_argument(
         "--libs-only",
         action="store_true",
-        help="Install only libraries",
+        help="Install only libraries and fonts",
     )
 
     # VSCode command

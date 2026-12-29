@@ -246,7 +246,9 @@ class RenderFileTests(unittest.TestCase):
 
     def _render(self, returncode=0, stl=b"solid", stdout="", stderr="", platform="linux", xvfb=None):
         def _run(cmd, **kwargs):
-            Path(cmd[cmd.index("-o") + 1]).write_bytes(stl)
+            output = Path(cmd[cmd.index("-o") + 1])
+            self.assertTrue(output.exists(), "temporary STL must be reserved")
+            output.write_bytes(stl)
             self.assertEqual(kwargs["env"]["OPENSCADPATH"], str(self.install_dir / "libraries"))
             return MagicMock(returncode=returncode, stdout=stdout, stderr=stderr)
 
@@ -259,7 +261,9 @@ class RenderFileTests(unittest.TestCase):
         return result, mock_run.call_args.args[0]
 
     def test_success(self):
-        result, cmd = self._render()
+        with self.assertLogs("scadm.render", level="INFO") as logs:
+            result, cmd = self._render()
+        self.assertIn("5 bytes", logs.output[-1])
         self.assertTrue(result)
         self.assertEqual(cmd[0], str(self.install_dir / "openscad"))
         self.assertEqual(cmd[1], "-o")
