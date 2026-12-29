@@ -13,8 +13,8 @@ depth_inner = 84;  // [42:1:330]
 height_inner = 82;  // [40:1:330]
 
 /* [Strength] */
-// thickness of the bottom, wide crates need more
-bottom_strength = 2;  // [1.2:0.2:6]
+// thickness of the bottom, wide crates need more (0 = wall extension without a bottom)
+bottom_strength = 2;  // [0:0.2:6]
 // horizontal ribs, spread evenly between the two rims
 mid_ribs = 0;  // [0:1:10]
 

@@ -35,6 +35,9 @@ See [join-crates-with-tpu-latches-and-splice-bars](../../docs/decisions/join-cra
 |---|---|---|
 | [Crate](parts/crates.scad) | ![Crate](parts/renders/crates.png) | |
 | [Gridfinity crate](parts/gridfinity_crate.scad) | ![Gridfinity crate](parts/renders/gridfinity_crate.png) | |
+| [Gridfinity wall extension](parts/gridfinity_extension.scad) | ![Gridfinity wall extension](parts/renders/gridfinity_extension.png) | |
+| [Lid](parts/lid.scad), shown upside down | ![Lid](parts/renders/lid.png) | |
+| [Gridfinity lid](parts/gridfinity_lid.scad), shown upside down | ![Gridfinity lid](parts/renders/gridfinity_lid.png) | |
 | [Latch](parts/latch.scad) | ![Latch](parts/renders/latch.png) | ![Latch in a closing station](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/closing_station_latch.jpg) |
 | [Splice bar](parts/splice_bar.scad) | ![Splice bar](parts/renders/splice_bar.png) | ![Splice bar in a closing station](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/closing_station_splice_bar.jpg) |
 
@@ -44,7 +47,7 @@ See [join-crates-with-tpu-latches-and-splice-bars](../../docs/decisions/join-cra
 |---|---|---|
 | `width_inner`, `depth_inner` | 84 | Cavity in mm. The footprint is 20mm larger. |
 | `height_inner` | 82 | Cavity height in mm. A stacked crate adds this plus the bottom, at least 42mm together. |
-| `bottom_strength` | 2 | Thickness of the bottom in mm. Wide or heavily loaded crates need more. |
+| `bottom_strength` | 2 | Thickness of the bottom in mm. Wide or heavily loaded crates need more. 0 makes a wall extension. |
 | `mid_ribs` | 0 | Horizontal ribs, spread evenly between the rims. One needs at least 75mm of cavity plus bottom, each further one 37.5mm more, so that lock pins remain reachable. |
 | `stations_x`, `stations_y` | 0 | Closing stations per side, at most one per 39mm. 0 places as many as fit. |
 
@@ -69,17 +72,30 @@ crate([84, 84, 82])
 
 - All sizes are inner measurements. Bins stand on the bottom, so the grid and the magnets take none of the height.
 - The bottom is 2.8mm thick: 2.2mm for magnets and glue, 0.6mm below them. The grid stiffens it.
-- ⚠️ A stacking lip needs 3.8mm on top of a bin's own units. Below another crate, a 6 unit crate holds 6 units of bins without a lip on the topmost one.
+- ⚠️ A stacking lip needs 3.8mm on top of a bin's own units. Under the lid there is space for it. Under another crate, the topmost bin has to be one without a lip, or one unit lower.
 
 Lowest inner heights with closing stations at top and bottom:
 
 | Part | Units | Height from seam to seam |
 |---|---|---|
 | Crate with bottom | 6 (42mm) | 44.8mm |
-| Wall extension (planned) | 6 (42mm) | 42mm |
-| Lid (planned) | 0 | |
+| Wall extension | 6 (42mm) | 42mm |
+| Lid | 0 | 8.2mm |
 
 At 5 units the lock pin hole at the top runs into the cradle at the bottom. See [build-gridfinity-grid-into-crate-bottom](../../docs/decisions/build-gridfinity-grid-into-crate-bottom.md).
+
+### 🧱 Wall extensions
+
+- An extension is a crate without a bottom. It goes between a crate and its lid, or on another extension.
+- [gridfinity_extension.scad](parts/gridfinity_extension.scad) adds 6, 12 or 24 units. Combine them for other heights, for example 24 + 6 for 30.
+- Join extensions with splice bars when they stay on, with latches when they come off often.
+
+### 🎩 Lids
+
+- A lid takes the same latches and splice bars as a crate on top would. Size and stations have to match the crate.
+- Print it upside down, as the parts files place it. It needs no supports.
+- The underside of the Gridfinity lid is a bin base grid. It nests in the stacking lips of the topmost bins and keeps them in place, with `magnet_holes` also magnetically on bins with top magnets.
+- The top is flat, so a crate on top of a lid isn't held in place.
 
 ## 🧪 Testing
 
@@ -91,8 +107,6 @@ The [drafts](https://github.com/kellerlabs/assets/tree/main/homeracker/models/cr
 
 ## 🗺️ Planned
 
-- Lid, hollow inside so that the stacking lip of the topmost bin fits
-- Wall extensions in multiples of 6 units (6, 12, 24, 48), with presets
 - Low bottoms and detachable label plates
 - L-shaped rails that carry the lowest crate by its bottom rim in a HomeRacker frame
 
@@ -101,4 +115,5 @@ The [drafts](https://github.com/kellerlabs/assets/tree/main/homeracker/models/cr
 Not planned for now:
 
 - A checkbox that adds height for the stacking lip of the topmost bin. Heights then stop being multiples of 7mm.
+- Wall extensions in every height from 6 units up. The three sizes are easier to reuse when a crate gets rebuilt for new contents.
 - A bumper bottom in TPU for AMS. It connects to nothing below, so it can have a smaller footprint.

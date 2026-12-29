@@ -17,6 +17,8 @@
 - Magnet pockets are cut into that bottom: 2.2mm for a 2mm magnet and glue, 0.6mm below it.
 - All sizes are inner measurements in Gridfinity units, 42mm wide and 7mm high.
 - The inner height is at least 6 units, for crates and wall extensions alike. Below 41mm from seam to seam, the lock pin hole runs into the cradle.
+- Crate heights stay multiples of 7mm, without extra height for the stacking lip of the topmost bin.
+- The lid's underside is a bin base grid, so the topmost bins nest in it like in another bin.
 - Horizontal ribs are spread evenly between the rims, by default one per 84mm of outer height.
 - Closing stations per side, by grid units:
 
@@ -35,6 +37,8 @@
 
 ## 📊 Consequences
 
+- ✅ Crates and wall extensions can be combined freely, their heights add up in whole units.
+- ⚠️ Under another crate, the topmost bin has to be one without a stacking lip, or one unit lower.
 - ✅ The grid acts as stiffening ribs.
 - ✅ Bins stand on the bottom and get the full inner height.
 - ⚠️ A Gridfinity crate can't be turned into a plain one. `crate()` covers that case.

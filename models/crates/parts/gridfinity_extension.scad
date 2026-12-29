@@ -1,0 +1,27 @@
+// HomeRacker - Gridfinity Crate Wall Extension
+// Walls that go on top of a Gridfinity crate and add whole height units.
+
+include <../lib/gridfinity_crate.scad>
+
+/* [Cavity] */
+// inner width of the crate in units of 42mm
+units_x = 2;  // [1:1:7]
+// inner depth of the crate in units of 42mm
+units_y = 2;  // [1:1:7]
+// height to add in units of 7mm, combine extensions for other heights
+units_z = 6;  // [6, 12, 24]
+
+/* [Options] */
+// horizontal ribs, spread evenly between the two rims (0 = one per 84mm of outer height)
+mid_ribs = 0;  // [0:1:10]
+
+/* [Debug Parameters] */
+debug_anchors = false;  // [false,true]
+debug_colors = false;   // [false,true]
+
+/* [Hidden] */
+$fs = $preview ? 0.8 : 0.4;
+$fa = $preview ? 6 : 2;
+
+gridfinity_crate_extension(units_x, units_y, units_z, mid_ribs = mid_ribs, debug_colors = debug_colors, anchor = BOTTOM)
+  if (debug_anchors) show_anchors();

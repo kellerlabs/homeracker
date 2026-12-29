@@ -36,10 +36,19 @@ CHECKS = [
     ("6 unit bin in a 6 unit crate", {"clash": "bin"}, False),
     ("6 unit bin without lip under a stacked crate", {"clash": "bin_stacked"}, False),
     ("6 unit bin with lip under a stacked crate", {"clash": "bin_lip"}, True),
+    ("Gridfinity lid on its crate", {"clash": "lid_crate"}, False),
+    ("6 unit bin with lip under the lid", {"clash": "lid_bin"}, False),
+    ("6 unit bin without lip under the lid", {"clash": "lid_bin_no_lip"}, False),
+    ("wall extension on a Gridfinity crate", {"clash": "extension"}, False),
+    ("12 unit bin in a crate with extension and lid", {"clash": "extension_bin"}, False),
     # lowest crate, and one with a mid rib right below the pockets
     *(
         (f"{name}, {label}", {**params, **variant}, False)
-        for label, variant in (("lowest crate", {"height_inner": 40}), ("mid rib", {"height_inner": 73, "mid_ribs": 1}))
+        for label, variant in (
+            ("lowest crate", {"height_inner": 40}),
+            ("mid rib", {"height_inner": 73, "mid_ribs": 1}),
+            ("lid", {"lid": 1}),
+        )
         for name, params in (
             ("crates stacked", {"clash": "crates"}),
             ("lock pin in ribs", {"clash": "pin"}),

@@ -10,7 +10,7 @@ include <../../gridfinity/lib/bin.scad>
 $fn = 100;
 
 // which parts to intersect
-clash = "none";  // [none, crates, latch, latch_lower, splice, pin, pin_splice, bin, bin_stacked, bin_lip, magnets]
+clash = "none";  // [none, crates, latch, latch_lower, splice, pin, pin_splice, bin, bin_stacked, bin_lip, magnets, lid_crate, lid_bin, lid_bin_no_lip, extension, extension_bin]
 // connector position in mm, away from the crate and up
 out = 0;
 lift = 0;
@@ -20,13 +20,18 @@ turn = 0;
 // inner height and horizontal ribs of both crates
 height_inner = 60;
 mid_ribs = 0;
+// the upper crate is a lid
+lid = false;
 
 size_inner = [42, 42, height_inner];
 stack_height = size_inner.z + KL_CRATE_BOTTOM_STRENGTH;
 
 module lower_crate() crate(size_inner, mid_ribs = mid_ribs) children();
 
-module upper_crate() up(stack_height) crate(size_inner, mid_ribs = mid_ribs);
+module upper_crate() up(stack_height) {
+  if (lid) down((stack_height + KL_CRATE_SINK + KL_CRATE_LIP_HEIGHT) / 2) crate_lid(size_inner, anchor = BOTTOM);
+  else crate(size_inner, mid_ribs = mid_ribs);
+}
 
 // moves a connector that sits at the upper crate's front station
 module at_station() {
@@ -52,6 +57,15 @@ if (clash == "bin") intersection() {
 } else if (clash == "bin_stacked" || clash == "bin_lip") intersection() {
   up(units.z * KL_GRIDFINITY_HEIGHT_UNIT + KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH) gridfinity_crate_below();
   full_bin(clash == "bin_lip");
+} else if (clash == "lid_crate" || clash == "lid_bin" || clash == "lid_bin_no_lip") intersection() {
+  up(units.z * KL_GRIDFINITY_HEIGHT_UNIT + KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH) gridfinity_crate_lid(units.x, units.y, anchor = BOTTOM);
+  if (clash == "lid_crate") gridfinity_crate_below();
+  else full_bin(clash == "lid_bin");
+} else if (clash == "extension" || clash == "extension_bin") intersection() {
+  up(units.z * KL_GRIDFINITY_HEIGHT_UNIT + KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH) gridfinity_crate_extension(units.x, units.y, 6, anchor = BOTTOM)
+    attach("stack", BOTTOM) gridfinity_crate_lid(units.x, units.y);
+  if (clash == "extension") gridfinity_crate_below();
+  else up(KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH) bin(units.x, units.y, units.z + 6, anchor = BOTTOM);
 } else if (clash == "magnets") intersection() {
   gridfinity_crate_below();
   up(KL_GRIDFINITY_CRATE_MAGNET_FLOOR) grid_copies(n = [units.x, units.y], spacing = GRIDFINITY_BASE_UNIT)

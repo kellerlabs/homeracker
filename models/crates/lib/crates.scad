@@ -32,16 +32,17 @@ include <../../essentials/lib/kl_rounded_stack.scad>
 KL_CRATE_PRIMARY_COLOR = HR_CHARCOAL;
 
 KL_CRATE_BOTTOM_STRENGTH = 2;
-KL_CRATE_CORNER_RADIUS = 4.1;    // of the cavity, a Gridfinity baseplate fits with 0.1mm to spare
-KL_CRATE_LIP_HEIGHT = 1.4;       // the top rim ends this far above the seam
-KL_CRATE_RIM_STRENGTH = 2;       // flat part between the rims' 45 degree slopes
-KL_CRATE_RIM_SEAT = 1.6;         // height above the seam where the bottom rim's chamfer reaches full depth
+KL_CRATE_CORNER_RADIUS = 4.1;  // of the cavity, a Gridfinity baseplate fits with 0.1mm to spare
+KL_CRATE_LIP_HEIGHT = 1.4;     // the top rim ends this far above the seam
+KL_CRATE_RIM_STRENGTH = 2;     // flat part between the rims' 45 degree slopes
+KL_CRATE_RIM_SEAT = 1.6;       // height above the seam where the seat for the crate above would reach full depth
+KL_CRATE_LID_HEIGHT = KL_CRATE_SINK + KL_CRATE_CRADLE_COLUMN_Z;
 KL_CRATE_STACK_HEIGHT_MIN = 42;  // seam to seam, below 41mm the lock pin hole runs into the cradle
 
 _KL_CRATE_RIM_SLOPE = KL_CRATE_RIB_DEPTH - KL_CRATE_WALL_STRENGTH;
-_KL_CRATE_BOTTOM_RIM_DEPTH = KL_CRATE_RIB_DEPTH - KL_TOLERANCE;
-_KL_CRATE_SEAT_DEPTH = KL_CRATE_RIB_DEPTH - KL_CRATE_RIM_SEAT - KL_CRATE_SINK;                           // seat of the crate above, at its bottom face
-_KL_CRATE_BOTTOM_RIM_TOP = KL_CRATE_RIM_STRENGTH + _KL_CRATE_BOTTOM_RIM_DEPTH - KL_CRATE_WALL_STRENGTH;  // above the lower seam
+_KL_CRATE_BOTTOM_RIM_SEAT = KL_CRATE_RIM_SEAT + KL_TOLERANCE;                   // full depth, with play in the rim below and flush with the ribs above it
+_KL_CRATE_SEAT_DEPTH = KL_CRATE_RIB_DEPTH - KL_CRATE_RIM_SEAT - KL_CRATE_SINK;  // seat of the crate above, at its bottom face
+_KL_CRATE_BOTTOM_RIM_TOP = KL_CRATE_RIM_STRENGTH + _KL_CRATE_RIM_SLOPE;         // above the lower seam
 _KL_CRATE_MID_RIB_HEIGHT = 2 * _KL_CRATE_RIM_SLOPE + KL_CRATE_RIM_STRENGTH;
 _KL_CRATE_RIM_CENTER = KL_CRATE_LIP_HEIGHT / 2;  // middle of two stacked rims, above the seam
 
@@ -67,6 +68,32 @@ function get_crate_mid_ribs_max(stack_height) =
 function _crate_station_positions(stations, length_inner) =
   is_list(stations) ? stations : [for (i = [0:1:stations - 1]) length_inner * ((i + 0.5) / stations - 0.5)];
 
+// Per side: its direction, name, station centers and the anchor spin that keeps connectors upright
+function _crate_sides(size_inner, stations_x, stations_y) =
+  let(
+    _positions = [
+      for (axis = [["stations_x", stations_x, size_inner.x], ["stations_y", stations_y, size_inner.y]])
+      let(_max = get_crate_stations_max(axis[2]))
+      _crate_station_positions(axis[1] == 0 ? _max : is_list(axis[1]) ? axis[1] : _crate_limited(axis[0], axis[1], 0, _max), axis[2])
+    ]
+  )
+  [
+    for (side = [[FRONT, "front", RIGHT, 0], [RIGHT, "right", BACK, 90], [BACK, "back", LEFT, 180], [LEFT, "left", FRONT, 270]])
+    [side[0], side[1], [for (position = side[2].x != 0 ? _positions.x : _positions.y) side[2] * position], side[3]]
+  ];
+
+// Named anchors "station_<side>_<i>" at the given height
+function _crate_station_anchors(sides, size_inner, z) = [
+  for (side = sides, i = idx(side[2]))
+  named_anchor(str("station_", side[1], "_", i), v_mul(side[0], [size_inner.x, size_inner.y, 0]) / 2 + side[2][i] + UP * z, side[0], side[3])
+];
+
+// Attaches the children to every station of the parent
+module _crate_at_stations(sides) {
+  for (side = sides, position = side[2])
+    move(position) attach(side[0], FRONT, align = BOTTOM, inside = true) children();
+}
+
 // The value, or the closest one in range with a warning
 function _crate_limited(name, value, low, high) =
   let(_limited = max(low, min(high, value)))
@@ -84,7 +111,7 @@ function _crate_levels(size_inner, profile) =
  *
  * Parameters:
  *   size_inner (vector): [x, y, z] of the cavity. The footprint is 20mm larger, a stacked crate adds z + bottom_strength.
- *   bottom_strength (number, default=2): Thickness of the bottom.
+ *   bottom_strength (number, default=2): Thickness of the bottom, 0 for a wall extension that is open at the bottom.
  *   stations_x (int|list, default=0): Closing stations on the front and on the back, 0 for as many as fit. A number spreads
  *     them evenly, a list gives positions in mm from the middle, symmetric so that crates also stack turned around. [] for none.
  *   stations_y (int|list, default=0): Closing stations on the left and on the right.
@@ -97,23 +124,20 @@ function _crate_levels(size_inner, profile) =
  *
  * Usage:
  *   crate([84, 84, 82]);
+ *   crate([84, 84, 82]) attach("stack", BOTTOM) crate([84, 84, 42], bottom_strength = 0);  // with a wall extension
  *   crate([84, 84, 82]) attach("stack", BOTTOM) crate([84, 84, 40]) attach("station_front_0", "station") crate_latch();
  */
 module crate(size_inner = [84, 84, 84], bottom_strength = KL_CRATE_BOTTOM_STRENGTH,
   stations_x = 0, stations_y = 0, mid_ribs = 0,
   debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
-  assert(bottom_strength > 0, "crate: bottom_strength must be positive");
+  assert(bottom_strength >= 0, "crate: bottom_strength must not be negative");
   _length_min = 2 * KL_CRATE_CORNER_RADIUS + 1;
   _size_inner = [
     _crate_limited("size_inner.x", size_inner.x, _length_min, INF),
     _crate_limited("size_inner.y", size_inner.y, _length_min, INF),
     _crate_limited("size_inner.z", size_inner.z, KL_CRATE_STACK_HEIGHT_MIN - bottom_strength, INF)
   ];
-  _stations_max = [get_crate_stations_max(_size_inner.x), get_crate_stations_max(_size_inner.y)];
-  _stations = [
-    is_list(stations_x) ? stations_x : stations_x == 0 ? _stations_max.x : _crate_limited("stations_x", stations_x, 0, _stations_max.x),
-    is_list(stations_y) ? stations_y : stations_y == 0 ? _stations_max.y : _crate_limited("stations_y", stations_y, 0, _stations_max.y)
-  ];
+  _sides = _crate_sides(_size_inner, stations_x, stations_y);
   _stack_height = _size_inner.z + bottom_strength;
   _mid_ribs = _crate_limited("mid_ribs", mid_ribs, 0, get_crate_mid_ribs_max(_stack_height));
 
@@ -124,8 +148,8 @@ module crate(size_inner = [84, 84, 84], bottom_strength = KL_CRATE_BOTTOM_STRENG
 
   _outside = [
     [_KL_CRATE_SEAT_DEPTH - KL_TOLERANCE, 0],
-    [_KL_CRATE_BOTTOM_RIM_DEPTH, _seam_bottom + KL_CRATE_RIM_SEAT],
-    [_KL_CRATE_BOTTOM_RIM_DEPTH, _seam_bottom + KL_CRATE_RIM_STRENGTH],
+    [KL_CRATE_RIB_DEPTH, _seam_bottom + _KL_CRATE_BOTTOM_RIM_SEAT],
+    [KL_CRATE_RIB_DEPTH, _seam_bottom + KL_CRATE_RIM_STRENGTH],
     [KL_CRATE_WALL_STRENGTH, _seam_bottom + _KL_CRATE_BOTTOM_RIM_TOP],
     for (i = [0:1:_mid_ribs - 1])
     let(_center = _seam_bottom + _KL_CRATE_RIM_CENTER + _stack_height * (i + 1) / (_mid_ribs + 1))
@@ -139,37 +163,63 @@ module crate(size_inner = [84, 84, 84], bottom_strength = KL_CRATE_BOTTOM_STRENG
     [KL_CRATE_RIB_DEPTH, _seam_top + KL_CRATE_LIP_HEIGHT - KL_CRATE_RIM_STRENGTH],
     [KL_CRATE_RIB_DEPTH, _seam_top + KL_CRATE_LIP_HEIGHT]
   ];
-  _cavity = [[0, bottom_strength], [0, _stack_height + HR_EPSILON]];
+  _cavity = [[0, bottom_strength > 0 ? bottom_strength : -HR_EPSILON], [0, _stack_height + HR_EPSILON]];
   _seat = [[_KL_CRATE_SEAT_DEPTH, _stack_height], [KL_CRATE_RIB_DEPTH, _seam_top + KL_CRATE_RIM_SEAT]];
-
-  // side, its name, its stations, the direction they are spread in and the anchor spin that keeps connectors upright
-  _sides = [[FRONT, "front", _stations.x, RIGHT, 0], [RIGHT, "right", _stations.y, BACK, 90], [BACK, "back", _stations.x, LEFT, 180], [LEFT, "left", _stations.y, FRONT, 270]];
-
-  function _spread(side) =
-    [for (position = _crate_station_positions(side[2], abs(side[3] * _size_inner))) side[3] * position];
 
   _anchors = [
     named_anchor("floor", [0, 0, bottom_strength - _size.z / 2], UP),
     named_anchor("stack", [0, 0, _stack_height - _size.z / 2], UP),
-    for (side = _sides) let(_positions = _spread(side))
-    for (i = idx(_positions))
-    named_anchor(str("station_", side[1], "_", i), v_mul(side[0], _size_inner) / 2 + _positions[i] + UP * (_seam_bottom - _size.z / 2), side[0], side[4])
+    each _crate_station_anchors(_sides, _size_inner, _seam_bottom - _size.z / 2)
   ];
-
-  module _at_stations() {
-    for (side = _sides, position = _spread(side))
-      move(position) attach(side[0], FRONT, align = BOTTOM, inside = true) children();
-  }
 
   attachable(anchor, spin, orient, size = _size, anchors = _anchors) {
     tag_scope("crate") diff() _crate_stack(_size, _size_inner, _outside, debug_colors ? HR_BLUE : KL_CRATE_PRIMARY_COLOR) {
       tag("remove") _crate_stack(_size, _size_inner, _cavity, debug_colors ? HR_YELLOW : KL_CRATE_PRIMARY_COLOR);
       tag("remove") _crate_stack(_size, _size_inner, _seat, debug_colors ? HR_YELLOW : KL_CRATE_PRIMARY_COLOR);
-      _at_stations() {
-        tag("") color(debug_colors ? HR_GREEN : KL_CRATE_PRIMARY_COLOR) crate_station_ribs(_stack_height, KL_CRATE_RIM_SEAT);
+      _crate_at_stations(_sides) {
+        tag("") color(debug_colors ? HR_GREEN : KL_CRATE_PRIMARY_COLOR) crate_station_ribs(_stack_height, _KL_CRATE_BOTTOM_RIM_SEAT);
         tag("remove") color(debug_colors ? HR_RED : KL_CRATE_PRIMARY_COLOR) crate_station_cutout(_stack_height);
       }
     }
+    children();
+  }
+}
+
+/**
+ * 🎩 crate_lid
+ *
+ * BOSL2 attachable. Closes a crate of the same footprint and takes latches and splice bars like a crate on top would.
+ * The top ends flush with the cradles, so the lid prints upside down without supports.
+ *
+ * Parameters:
+ *   size_inner (vector): [x, y] of the crate's cavity.
+ *   stations_x, stations_y (int|list, default=0): Closing stations, the same as on the crate.
+ *
+ * Anchors:
+ *   "station_front_0", "station_right_0", ...: like on a crate.
+ *
+ * Usage:
+ *   crate([84, 84, 82]) attach("stack", BOTTOM) crate_lid([84, 84]);
+ */
+module crate_lid(size_inner = [84, 84], stations_x = 0, stations_y = 0,
+  debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
+  _length_min = 2 * KL_CRATE_CORNER_RADIUS + 1;
+  _size_inner = [for (i = [0, 1]) _crate_limited(str("size_inner.", ["x", "y"][i]), size_inner[i], _length_min, INF)];
+  _sides = _crate_sides(_size_inner, stations_x, stations_y);
+  _size = [_size_inner.x + 2 * KL_CRATE_RIB_DEPTH, _size_inner.y + 2 * KL_CRATE_RIB_DEPTH, KL_CRATE_LID_HEIGHT];
+  _above_seam = KL_CRATE_LID_HEIGHT - KL_CRATE_SINK;
+  _outside = [
+    [_KL_CRATE_SEAT_DEPTH - KL_TOLERANCE, 0],
+    [KL_CRATE_RIB_DEPTH, KL_CRATE_SINK + _KL_CRATE_BOTTOM_RIM_SEAT],
+    [KL_CRATE_RIB_DEPTH, KL_CRATE_SINK + KL_CRATE_RIM_STRENGTH],
+    [KL_CRATE_WALL_STRENGTH + _KL_CRATE_BOTTOM_RIM_TOP - _above_seam, KL_CRATE_LID_HEIGHT]
+  ];
+  attachable(anchor, spin, orient, size = _size, anchors = _crate_station_anchors(_sides, _size_inner, KL_CRATE_SINK - _size.z / 2)) {
+    tag_scope("crate_lid") diff() _crate_stack(_size, _size_inner, _outside, debug_colors ? HR_BLUE : KL_CRATE_PRIMARY_COLOR)
+      _crate_at_stations(_sides) {
+        tag("") color(debug_colors ? HR_GREEN : KL_CRATE_PRIMARY_COLOR) crate_station_ribs(_above_seam, _KL_CRATE_BOTTOM_RIM_SEAT);
+        tag("remove") color(debug_colors ? HR_RED : KL_CRATE_PRIMARY_COLOR) crate_station_cutout(_above_seam, pocket = false);
+      }
     children();
   }
 }

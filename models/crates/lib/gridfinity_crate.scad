@@ -1,7 +1,7 @@
 // HomeRacker - Gridfinity Crate
 //
 // This file is part of HomeRacker implementation by KellerLab.
-// It contains the Gridfinity crate: a crate with a baseplate and magnet pockets built into its bottom.
+// It contains the Gridfinity crate, a crate with a baseplate and magnet pockets built into its bottom, with wall extensions and lid.
 //
 // MIT License
 // Copyright (c) 2026 Patrick Pötz
@@ -27,11 +27,13 @@
 include <BOSL2/std.scad>
 include <crates.scad>
 include <../../gridfinity/lib/baseplate.scad>
+include <../../gridfinity/lib/binbase.scad>
 
 KL_GRIDFINITY_CRATE_MAGNET_DEPTH = 2.2;  // 6x2mm magnets and glue
 KL_GRIDFINITY_CRATE_MAGNET_FLOOR = 0.6;  // three layers below the magnets
 KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH = KL_GRIDFINITY_CRATE_MAGNET_DEPTH + KL_GRIDFINITY_CRATE_MAGNET_FLOOR;
-KL_GRIDFINITY_CRATE_CLEARANCE = 0.2;  // between the bins and the cavity, on the full width
+KL_GRIDFINITY_CRATE_LID_CLEARANCE = 0.2;  // between lid and bins, so bins never keep the latches from closing
+KL_GRIDFINITY_CRATE_CLEARANCE = 0.2;      // between the bins and the cavity, on the full width
 
 // Station centers in grid units from the middle, for 1 to 7 units
 KL_GRIDFINITY_CRATE_STATIONS = [[0], [0], [0], [-1, 1], [-1, 1], [-1.5, 1.5], [-2, 0, 2]];
@@ -68,26 +70,81 @@ function get_gridfinity_crate_units_z_min(bottom_strength = KL_GRIDFINITY_CRATE_
  */
 module gridfinity_crate(units_x = 2, units_y = 2, units_z = 6, magnet_holes = true, mid_ribs = 0,
   debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
-  for (units = [units_x, units_y])
-    assert(is_int(units) && units >= 1 && units <= KL_GRIDFINITY_CRATE_UNITS_MAX,
-      str("gridfinity_crate: units_x and units_y must be integers from 1 to ", KL_GRIDFINITY_CRATE_UNITS_MAX));
-  assert(is_int(units_z), "gridfinity_crate: units_z must be an integer");
-  _units_z = _crate_limited("units_z", units_z, get_gridfinity_crate_units_z_min(), INF);
-  _stack_height = _units_z * KL_GRIDFINITY_HEIGHT_UNIT + KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH;
-  _mid_ribs = mid_ribs == 0 ? floor(_stack_height / KL_GRIDFINITY_CRATE_MID_RIB_SPACING) : mid_ribs;
-  _cavity = add_scalar(GRIDFINITY_BASE_UNIT * [units_x, units_y], KL_GRIDFINITY_CRATE_CLEARANCE);
 
-  diff("crate_magnets") crate([_cavity.x, _cavity.y, _units_z * KL_GRIDFINITY_HEIGHT_UNIT], bottom_strength = KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH,
-    stations_x = GRIDFINITY_BASE_UNIT * KL_GRIDFINITY_CRATE_STATIONS[units_x - 1],
-    stations_y = GRIDFINITY_BASE_UNIT * KL_GRIDFINITY_CRATE_STATIONS[units_y - 1],
-    mid_ribs = _mid_ribs, debug_colors = debug_colors, anchor = anchor, spin = spin, orient = orient) {
-    attach("floor", BOTTOM) color(debug_colors ? HR_WHITE : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_grid(units_x, units_y, _cavity);
+  diff("crate_magnets") _gridfinity_crate_walls(units_x, units_y, units_z, KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH, mid_ribs, debug_colors, anchor, spin, orient) {
+    attach("floor", BOTTOM) color(debug_colors ? HR_WHITE : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_grid(units_x, units_y, _gridfinity_crate_cavity(units_x, units_y));
     if (magnet_holes)
       attach("floor", TOP, inside = true, overlap = HR_EPSILON) tag("crate_magnets")
         color(debug_colors ? HR_RED : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_magnets(units_x, units_y);
     children();
   }
 }
+
+/**
+ * 🧱 gridfinity_crate_extension
+ *
+ * BOSL2 attachable with the anchors of crate(). Walls that go on top of a Gridfinity crate and add whole height units.
+ *
+ * Parameters:
+ *   units_x, units_y (int): Grid units of the crate, 1 to 7.
+ *   units_z (int, default=6): Height to add in units of 7mm. Too low values grow with a warning.
+ *   mid_ribs (int, default=0): Horizontal ribs, spread evenly between the two rims. 0 for one per 84mm of outer height.
+ *
+ * Usage:
+ *   gridfinity_crate(3, 2, 6) attach("stack", BOTTOM) gridfinity_crate_extension(3, 2, 6);
+ */
+module gridfinity_crate_extension(units_x = 2, units_y = 2, units_z = 6, mid_ribs = 0,
+  debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
+  _gridfinity_crate_walls(units_x, units_y, units_z, 0, mid_ribs, debug_colors, anchor, spin, orient) children();
+}
+
+// Crate in Gridfinity units, without the grid
+module _gridfinity_crate_walls(units_x, units_y, units_z, bottom_strength, mid_ribs, debug_colors, anchor, spin, orient) {
+  assert(is_int(units_z), "units_z must be an integer");
+  _cavity = _gridfinity_crate_cavity(units_x, units_y);
+  _height = KL_GRIDFINITY_HEIGHT_UNIT * _crate_limited("units_z", units_z, get_gridfinity_crate_units_z_min(bottom_strength), INF);
+  crate([_cavity.x, _cavity.y, _height], bottom_strength = bottom_strength,
+    stations_x = _gridfinity_crate_stations(units_x), stations_y = _gridfinity_crate_stations(units_y),
+    mid_ribs = mid_ribs == 0 ? floor((_height + bottom_strength) / KL_GRIDFINITY_CRATE_MID_RIB_SPACING) : mid_ribs,
+    debug_colors = debug_colors, anchor = anchor, spin = spin, orient = orient) children();
+}
+
+/**
+ * 🎩 gridfinity_crate_lid
+ *
+ * BOSL2 attachable with the anchors of crate_lid(). The underside is a bin base grid that nests in the stacking lips of
+ * the topmost bins and rests on bins without a lip. Print it upside down.
+ *
+ * Parameters:
+ *   units_x, units_y (int): Grid units of the crate, 1 to 7.
+ *   magnet_holes (bool, default=false): Magnet pockets in the bin bases, for bins with top magnets.
+ *
+ * Usage:
+ *   gridfinity_crate(3, 2, 6) attach("stack", BOTTOM) gridfinity_crate_lid(3, 2);
+ */
+module gridfinity_crate_lid(units_x = 2, units_y = 2, magnet_holes = false,
+  debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
+  _cavity = _gridfinity_crate_cavity(units_x, units_y);
+  _recess = [_cavity.x, _cavity.y, KL_GRIDFINITY_CRATE_LID_CLEARANCE + BB_HEIGHT];
+  diff("lid_recess", "lid_base") crate_lid(_cavity, stations_x = _gridfinity_crate_stations(units_x), stations_y = _gridfinity_crate_stations(units_y),
+    debug_colors = debug_colors, anchor = anchor, spin = spin, orient = orient) {
+    tag("lid_recess") color(debug_colors ? HR_YELLOW : KL_CRATE_PRIMARY_COLOR) align(BOTTOM, inside = true, shiftout = HR_EPSILON)
+      cuboid(_recess, rounding = KL_CRATE_CORNER_RADIUS, edges = "Z");
+    // reaches into the plate by HR_EPSILON
+    tag("lid_base") color(debug_colors ? HR_WHITE : KL_CRATE_PRIMARY_COLOR) up(KL_GRIDFINITY_CRATE_LID_CLEARANCE + HR_EPSILON) align(BOTTOM, inside = true)
+      binbase(units_x, units_y, magnet_holes = magnet_holes);
+    children();
+  }
+}
+
+// Inner width and depth in mm
+function _gridfinity_crate_cavity(units_x, units_y) =
+  assert(is_int(units_x) && is_int(units_y) && min(units_x, units_y) >= 1 && max(units_x, units_y) <= KL_GRIDFINITY_CRATE_UNITS_MAX,
+    str("units_x and units_y must be integers from 1 to ", KL_GRIDFINITY_CRATE_UNITS_MAX))
+  add_scalar(GRIDFINITY_BASE_UNIT * [units_x, units_y], KL_GRIDFINITY_CRATE_CLEARANCE);
+
+// Station centers in mm for a side
+function _gridfinity_crate_stations(units) = GRIDFINITY_BASE_UNIT * KL_GRIDFINITY_CRATE_STATIONS[units - 1];
 
 // The baseplate's grid, reaching into the crate's walls
 module _gridfinity_crate_grid(units_x, units_y, cavity, anchor = CENTER, spin = 0, orient = UP) {

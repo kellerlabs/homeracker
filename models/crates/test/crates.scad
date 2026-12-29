@@ -57,5 +57,13 @@ right(130) back(100) crate_splice_bar();
 back(700) {
   gridfinity_crate(1, 1, 6);
   right(200) gridfinity_crate(3, 2, 6, magnet_holes = false);
-  right(450) gridfinity_crate(3, 1, 24);
+  right(450) gridfinity_crate(3, 1, 24)
+    attach("stack", BOTTOM) gridfinity_crate_lid(3, 1, magnet_holes = true)
+      attach("station_front_0", "station") crate_latch();
+  right(650) crate_lid([84, 42]);
+  right(800) gridfinity_crate(1, 1, 6) {
+    $crate = parent();
+    attach("stack", BOTTOM) gridfinity_crate_extension(1, 1, 12)
+      assert(abs(desc_dist($crate, "floor", parent(), "stack") - 18 * KL_GRIDFINITY_HEIGHT_UNIT) < 1e-6, "extension adds whole units");
+  }
 }

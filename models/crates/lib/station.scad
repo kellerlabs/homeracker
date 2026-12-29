@@ -109,13 +109,16 @@ module crate_station_ribs(stack_height, rim_height, anchor = CENTER, spin = 0, o
  *
  * Parameters:
  *   stack_height (number): Height from seam to seam.
+ *   pocket (bool, default=true): Connector pocket and lock pin hole at the top, a lid has none.
  */
-module crate_station_cutout(stack_height, anchor = CENTER, spin = 0, orient = UP) {
+module crate_station_cutout(stack_height, pocket = true, anchor = CENTER, spin = 0, orient = UP) {
   _crate_station_box(stack_height, anchor, spin, orient) {
     union() {
       _crate_station_notch(stack_height);
-      _crate_station_pocket();
-      move([0, -KL_CRATE_STATION_PIN_DISTANCE, KL_CRATE_STATION_PIN_Z]) yrot(90) lockpin_hole(depth = KL_CRATE_STATION_WIDTH);
+      if (pocket) {
+        _crate_station_pocket();
+        move([0, -KL_CRATE_STATION_PIN_DISTANCE, KL_CRATE_STATION_PIN_Z]) yrot(90) lockpin_hole(depth = KL_CRATE_STATION_WIDTH);
+      }
       down(stack_height) _crate_station_cradle();
     }
     children();
