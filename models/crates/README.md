@@ -1,32 +1,104 @@
-# Crates
+# 📦 Crates
 
-A parametric module for rugged, stackable crates designed for the HomeRacker ecosystem.
-These crates can function as standalone rugged storage or integrate seamlessly with both Gridfinity and HomeRacker frameworks.
+Thin-walled crates that stack and lock together, with no moving parts on the crate itself.
 
-## Features Checklist
+> [!NOTE]
+> Work in progress. The closing stations are test-printed, a complete crate is not.
 
-- [ ] **Rugged & Stable:** High durability design with robust walls and structure.
-- [ ] **Stackable:** Crate edges and bases lock securely into each other when stacked.
-- [ ] **Gridfinity Compatibility (Opt-in):**
-  - Inner dimensions can be customized to accept standard Gridfinity inserts.
-  - Optional Gridfinity base profile for the bottom of the crate.
-- [ ] **HomeRacker Compatibility (Opt-in):**
-  - Functions as a simple drawer system.
-  - Two contact points protrude from the bottom of the crate, allowing it to slide into a HomeRacker frame and hook in place once settled.
-- [ ] **Combinable Options:** Features can be mixed and matched as needed via parameters.
+## 📌 What
 
-### Planned for Later
-- [ ] **Lids:** Snap-on or hinged lids to enclose the crates.
+- **Stacking**: a crate centers itself in the rim of the one below and also stands there without any connector.
+- **Closing stations**: rib pairs on all four sides take either a latch or a splice bar. Everything stays inside the crate's outline.
+- **Any size**: cavity, bottom and number of stations are parameters.
+- **Gridfinity crate**: a crate with a baseplate and magnet pockets built into its bottom, sized in grid units.
 
-## Design Inspiration & Alternatives
+![Open closing station](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/closing_station_open.jpg)
 
-Before building this from scratch, we reviewed existing online solutions to see how they approach rugged, stackable storage:
+## 🔗 Joining Crates
 
-1. **Gridfinity Rugged Box (Parametric) / Rugged Cases:**
-   - *What they do well:* Highly popular parametric designs on Printables and MakerWorld. They usually incorporate hinges, latches (often requiring M3 screws), and gaskets for a fully enclosed, heavy-duty feel.
-   - *Why we might build our own:* The existing ones are primarily designed as portable latched cases rather than open drawer/crate systems. They lack the specific bottom-hook geometry needed for a clean sliding fit into a HomeRacker scaffold.
-2. **Rugged Stackable Gridfinity Bins:**
-   - *What they do well:* Taller, reinforced bins designed to stack independently while still slotting into a Gridfinity baseplate.
-   - *Why we might build our own:* While good for stacking, we need a bespoke integration method (protruding hooks) to mount directly onto HomeRacker rails securely.
+| Connector | Material | Use |
+|---|---|---|
+| 🔴 [Latch](parts/latch.scad) | TPU 95A | Transport and everything you open often |
+| 🟣 [Splice bar](parts/splice_bar.scad) + [lock pin](../core/README.md) | Rigid filament | Joints that stay closed, such as wall extensions |
 
-By building our own `crates` module, we can achieve native integration with the HomeRacker scaffolding (the sliding drawer mechanic) while borrowing the rugged aesthetic and stackability that makes the Gridfinity rugged boxes so popular.
+Tips for latches:
+
+- 🔁 Latches are consumables, so keep spares and replace one when the crates start to wobble. There is no data yet on how fast they wear, a [creep test](latch-creep-test.md) is running.
+- 🖨️ Test latches are printed in TPU 95A with 3 walls and 100% infill in a rectilinear pattern.
+- 🌡️ Don't leave closed latches in the heat, for example in a parked car. They deform permanently and lose tension.
+
+See [join-crates-with-tpu-latches-and-splice-bars](../../docs/decisions/join-crates-with-tpu-latches-and-splice-bars.md) for the reasons and the creep data.
+
+## 📸 Catalog
+
+| Part | Render | Printed |
+|---|---|---|
+| [Crate](parts/crates.scad) | ![Crate](parts/renders/crates.png) | |
+| [Gridfinity crate](parts/gridfinity_crate.scad) | ![Gridfinity crate](parts/renders/gridfinity_crate.png) | |
+| [Latch](parts/latch.scad) | ![Latch](parts/renders/latch.png) | ![Latch in a closing station](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/closing_station_latch.jpg) |
+| [Splice bar](parts/splice_bar.scad) | ![Splice bar](parts/renders/splice_bar.png) | ![Splice bar in a closing station](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/closing_station_splice_bar.jpg) |
+
+## 🔧 Configuration
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `width_inner`, `depth_inner` | 84 | Cavity in mm. The footprint is 20mm larger. |
+| `height_inner` | 82 | Cavity height in mm. A stacked crate adds this plus the bottom, at least 42mm together. |
+| `bottom_strength` | 2 | Thickness of the bottom in mm. Wide or heavily loaded crates need more. |
+| `mid_ribs` | 0 | Horizontal ribs, spread evenly between the rims. One needs at least 75mm of cavity plus bottom, each further one 37.5mm more, so that lock pins remain reachable. |
+| `stations_x`, `stations_y` | 0 | Closing stations per side, at most one per 39mm. 0 places as many as fit. |
+
+Values that don't fit are reduced with a warning in the console.
+
+In code, `crate()` has the anchors `"stack"` for the next crate and `"station_<side>_<i>"` for connectors:
+
+```openscad
+crate([84, 84, 82])
+  attach("stack", BOTTOM) crate([84, 84, 40])
+    attach("station_front_0", "station") crate_latch();
+```
+
+### 📐 Gridfinity crate
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `units_x`, `units_y` | 2 | Inner size in units of 42mm, 1 to 7. |
+| `units_z` | 6 | Inner height in units of 7mm, 6 to 44. The largest crate, 7 x 7 x 44, is 314 x 314 x 313mm outside. |
+| `magnet_holes` | true | Pockets for 6x2mm magnets in each cell's corners. |
+| `mid_ribs` | 0 | Horizontal ribs, spread evenly between the rims. 0 places one per 84mm of outer height. |
+
+- All sizes are inner measurements. Bins stand on the bottom, so the grid and the magnets take none of the height.
+- The bottom is 2.8mm thick: 2.2mm for magnets and glue, 0.6mm below them. The grid stiffens it.
+- ⚠️ A stacking lip needs 3.8mm on top of a bin's own units. Below another crate, a 6 unit crate holds 6 units of bins without a lip on the topmost one.
+
+Lowest inner heights with closing stations at top and bottom:
+
+| Part | Units | Height from seam to seam |
+|---|---|---|
+| Crate with bottom | 6 (42mm) | 44.8mm |
+| Wall extension (planned) | 6 (42mm) | 42mm |
+| Lid (planned) | 0 | |
+
+At 5 units the lock pin hole at the top runs into the cradle at the bottom. See [build-gridfinity-grid-into-crate-bottom](../../docs/decisions/build-gridfinity-grid-into-crate-bottom.md).
+
+## 🧪 Testing
+
+`python models/crates/test/check_fit.py` measures whether crates, latch, splice bar and lock pin overlap anywhere on their way in and out, and whether bins and magnets fit the Gridfinity crate. Run it after every change to a station or a connector.
+
+## 🗃️ History
+
+The [drafts](https://github.com/kellerlabs/assets/tree/main/homeracker/models/crates/drafts) show how the closing stations evolved, with sources and STLs.
+
+## 🗺️ Planned
+
+- Lid, hollow inside so that the stacking lip of the topmost bin fits
+- Wall extensions in multiples of 6 units (6, 12, 24, 48), with presets
+- Low bottoms and detachable label plates
+- L-shaped rails that carry the lowest crate by its bottom rim in a HomeRacker frame
+
+### 💡 Ideas
+
+Not planned for now:
+
+- A checkbox that adds height for the stacking lip of the topmost bin. Heights then stop being multiples of 7mm.
+- A bumper bottom in TPU for AMS. It connects to nothing below, so it can have a smaller footprint.

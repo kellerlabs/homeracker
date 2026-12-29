@@ -40,6 +40,14 @@ Gridfinity-compatible components for modular storage integration:
 
 See [gridfinity/README.md](gridfinity/README.md) for details.
 
+### 📦 Crates
+
+Stackable crates that lock together with TPU latches for transport or splice bars for joints that stay closed. Work in progress.
+
+![Crate](./crates/parts/renders/crates.png)
+
+See [crates/README.md](crates/README.md) for details.
+
 ### 🔩 Rackmount Ears
 
 Fully customizable rackmount ears for standard 10" and 19" rack mounting.

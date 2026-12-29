@@ -1,25 +1,36 @@
+// HomeRacker - Crate
+// Open crate that stacks on others of the same footprint and takes latches or splice bars on all four sides.
+
+include <../lib/connectors.scad>
 include <../lib/crates.scad>
 
-/* [General] */
-width_inner = 84;
-depth_inner = 84;
-height_inner = 84;
+/* [Cavity] */
+// inner width in mm, the footprint is 20mm larger
+width_inner = 84;  // [42:1:330]
+// inner depth in mm, the footprint is 20mm larger
+depth_inner = 84;  // [42:1:330]
+// inner height in mm
+height_inner = 82;  // [40:1:330]
 
-/* [Advanced] */
-bottom_strength = 2;
-horizontal_rib_divider = 42;
+/* [Strength] */
+// thickness of the bottom, wide crates need more
+bottom_strength = 2;  // [1.2:0.2:6]
+// horizontal ribs, spread evenly between the two rims
+mid_ribs = 0;  // [0:1:10]
 
-/* [Debugging] */
-debug_colors = false;
-chamfer_enabled = true;
+/* [Closing Stations] */
+// on the front and on the back (0 = as many as fit)
+stations_x = 0;  // [0:1:8]
+// on the left and on the right (0 = as many as fit)
+stations_y = 0;  // [0:1:8]
 
+/* [Debug Parameters] */
+debug_anchors = false;  // [false,true]
+debug_colors = false;   // [false,true]
 
 /* [Hidden] */
-
 $fn = 100;
 
-// Simple example instantiation of a crate
-crate(width_inner = width_inner, depth_inner = depth_inner, height_inner = height_inner, bottom_strength = bottom_strength,
-  horizontal_rib_divider = horizontal_rib_divider,
-  debug_colors = debug_colors, chamfer_enabled = chamfer_enabled
-);
+crate([width_inner, depth_inner, height_inner], bottom_strength = bottom_strength,
+  stations_x = stations_x, stations_y = stations_y, mid_ribs = mid_ribs, debug_colors = debug_colors, anchor = BOTTOM)
+  if (debug_anchors) show_anchors();

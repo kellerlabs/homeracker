@@ -1,8 +1,7 @@
 // HomeRacker - Crates Library
 //
 // This file is part of HomeRacker implementation by KellerLab.
-// It contains the crates module — rugged, stackable crates with optional
-// Gridfinity and HomeRacker compatibility.
+// It contains the crate: a thin-walled box with rims that stack and closing stations for latches and splice bars.
 //
 // MIT License
 // Copyright (c) 2026 Patrick Pötz
@@ -16,241 +15,169 @@
 //
 // The above copyright notice and this permission notice shall be included in all
 // copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
 
 include <BOSL2/std.scad>
-include <../../gridfinity/lib/baseplate.scad>
+include <station.scad>
 include <../../core/lib/constants.scad>
-
-KL_CRATE_BOTTOM_STRENGTH_DEFAULT = 1;
-KL_CRATE_WALL_STRENGTH = 1.2;
-KL_CRATE_RIB_DEPTH = 4;
-KL_CRATE_RIB_STRENGTH = 2;  // the actual strength is calculated by depth + strength*2 as we need 45° chamfers
-
-KL_CRATE_GF_TOLERANCE = 0.2;
-
-// The standard Gridfinity baseplate corner radius is BP_TOP_PART_ROUNDING (4mm).
-// We add tolerance so a baseplate or bin can fit inside effortlessly.
-KL_CRATE_CORNER_INNER_RADIUS = BP_TOP_PART_ROUNDING + KL_CRATE_GF_TOLERANCE / 2;
-
-KL_CRATE_RIB_TYPE_BOTTOM = 0;
-KL_CRATE_RIB_TYPE_MID = 1;
-KL_CRATE_RIB_TYPE_TOP = 2;
+include <../../essentials/lib/kl_rounded_stack.scad>
 
 KL_CRATE_PRIMARY_COLOR = HR_CHARCOAL;
-KL_CRATE_SECONDARY_COLOR = HR_YELLOW;
 
-function get_horizontal_rib_height() =
-  KL_CRATE_RIB_DEPTH * 2 + KL_CRATE_RIB_STRENGTH;
+KL_CRATE_BOTTOM_STRENGTH = 2;
+KL_CRATE_CORNER_RADIUS = 4.1;    // of the cavity, a Gridfinity baseplate fits with 0.1mm to spare
+KL_CRATE_LIP_HEIGHT = 1.4;       // the top rim ends this far above the seam
+KL_CRATE_RIM_STRENGTH = 2;       // flat part between the rims' 45 degree slopes
+KL_CRATE_RIM_SEAT = 1.6;         // height above the seam where the bottom rim's chamfer reaches full depth
+KL_CRATE_STACK_HEIGHT_MIN = 42;  // seam to seam, below 41mm the lock pin hole runs into the cradle
 
-module horizontal_rib_profile(
-  width_inner = GRIDFINITY_BASE_UNIT,
-  depth_inner = GRIDFINITY_BASE_UNIT,
-  rib_type = KL_CRATE_RIB_TYPE_MID,
-  anchor = CENTER,
-  spin = 0,
-  orient = UP,
-  debug_colors = false,
-  chamfer_enabled = true
-) {
+_KL_CRATE_RIM_SLOPE = KL_CRATE_RIB_DEPTH - KL_CRATE_WALL_STRENGTH;
+_KL_CRATE_BOTTOM_RIM_DEPTH = KL_CRATE_RIB_DEPTH - KL_TOLERANCE;
+_KL_CRATE_SEAT_DEPTH = KL_CRATE_RIB_DEPTH - KL_CRATE_RIM_SEAT - KL_CRATE_SINK;                           // seat of the crate above, at its bottom face
+_KL_CRATE_BOTTOM_RIM_TOP = KL_CRATE_RIM_STRENGTH + _KL_CRATE_BOTTOM_RIM_DEPTH - KL_CRATE_WALL_STRENGTH;  // above the lower seam
+_KL_CRATE_MID_RIB_HEIGHT = 2 * _KL_CRATE_RIM_SLOPE + KL_CRATE_RIM_STRENGTH;
+_KL_CRATE_RIM_CENTER = KL_CRATE_LIP_HEIGHT / 2;  // middle of two stacked rims, above the seam
 
-  chamfer_edges = rib_type == 0 ? [TOP] : rib_type == 1 ? [TOP, BOTTOM] : [BOTTOM];
+/**
+ * get_crate_stations_max
+ *
+ * Returns:
+ *   The number of closing stations that fit a side with the given cavity length.
+ */
+function get_crate_stations_max(length_inner) =
+  length_inner < KL_CRATE_STATION_WIDTH + 2 * KL_CRATE_CORNER_RADIUS ? 0 : max(1, floor(length_inner / KL_CRATE_STATION_SPACING_MIN));
 
-  width = width_inner + (KL_CRATE_RIB_DEPTH) * 2;
-  depth = depth_inner + (KL_CRATE_RIB_DEPTH) * 2;
-  height = get_horizontal_rib_height();
+/**
+ * get_crate_mid_ribs_max
+ *
+ * Returns:
+ *   The number of evenly spaced horizontal ribs that fit, the highest one stays below the pockets so lock pins remain reachable.
+ */
+function get_crate_mid_ribs_max(stack_height) =
+  max(0, floor(stack_height / (_KL_CRATE_RIM_CENTER + _KL_CRATE_MID_RIB_HEIGHT / 2 - KL_CRATE_STATION_POCKET_BOTTOM)) - 1);
 
-  radius = KL_CRATE_CORNER_INNER_RADIUS + KL_CRATE_RIB_DEPTH;
+// Centers of the stations along a side: the given positions, or a number of them spread evenly
+function _crate_station_positions(stations, length_inner) =
+  is_list(stations) ? stations : [for (i = [0:1:stations - 1]) length_inner * ((i + 0.5) / stations - 0.5)];
 
-  tag_scope("horizontal_rib_profile")
-    attachable(anchor, spin, orient, size = [width, depth, height]) {
-      diff() color_this(debug_colors ? HR_GREEN : KL_CRATE_SECONDARY_COLOR)
-        cuboid([width, depth, height], rounding = radius, except = [TOP, BOTTOM]) {
+// The value, or the closest one in range with a warning
+function _crate_limited(name, value, low, high) =
+  let(_limited = max(low, min(high, value)))
+  _limited == value ? value : echo(str("WARNING: crate ", name, " = ", value, " doesn't work, using ", _limited)) _limited;
 
-          // chamfering
-          tag("remove") color(debug_colors ? HR_BLUE : KL_CRATE_SECONDARY_COLOR) edge_profile(chamfer_edges) mask2d_chamfer(KL_CRATE_RIB_DEPTH);
-          // we have to subtract epsilon from the radius, otherwise BambuStudio shows 1 non-manifold edge per mid rib
-          tag("remove") color(debug_colors ? HR_GREEN : KL_CRATE_SECONDARY_COLOR) corner_profile(chamfer_edges, r = radius - HR_EPSILON) mask2d_chamfer(KL_CRATE_RIB_DEPTH);
+// Levels for kl_rounded_stack from [distance from the cavity, z] pairs
+function _crate_levels(size_inner, profile) =
+  [for (point = profile)[add_scalar([size_inner.x, size_inner.y], 2 * point[0]), KL_CRATE_CORNER_RADIUS + point[0], point[1]]];
 
-          // cutout inside
-          tag("remove") align(CENTER, inside = true)
-            color_this(debug_colors ? HR_GREEN : KL_CRATE_SECONDARY_COLOR)
-              cuboid([width_inner + HR_EPSILON, depth_inner + HR_EPSILON, height + HR_EPSILON], rounding = KL_CRATE_CORNER_INNER_RADIUS, except = [TOP, BOTTOM]) {}
+/**
+ * 📦 crate
+ *
+ * BOSL2 attachable. Open crate that stacks on others of the same footprint, with closing stations on all four sides.
+ * Values that don't work are moved to the closest one that does, with a warning.
+ *
+ * Parameters:
+ *   size_inner (vector): [x, y, z] of the cavity. The footprint is 20mm larger, a stacked crate adds z + bottom_strength.
+ *   bottom_strength (number, default=2): Thickness of the bottom.
+ *   stations_x (int|list, default=0): Closing stations on the front and on the back, 0 for as many as fit. A number spreads
+ *     them evenly, a list gives positions in mm from the middle, symmetric so that crates also stack turned around. [] for none.
+ *   stations_y (int|list, default=0): Closing stations on the left and on the right.
+ *   mid_ribs (int, default=0): Horizontal ribs, spread evenly between the two rims.
+ *
+ * Anchors:
+ *   "floor": the bottom's upper face inside the cavity.
+ *   "stack": where the BOTTOM of the next crate goes.
+ *   "station_front_0", "station_right_0", ...: lower seam of each station, for the connectors' "station" anchor.
+ *
+ * Usage:
+ *   crate([84, 84, 82]);
+ *   crate([84, 84, 82]) attach("stack", BOTTOM) crate([84, 84, 40]) attach("station_front_0", "station") crate_latch();
+ */
+module crate(size_inner = [84, 84, 84], bottom_strength = KL_CRATE_BOTTOM_STRENGTH,
+  stations_x = 0, stations_y = 0, mid_ribs = 0,
+  debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
+  assert(bottom_strength > 0, "crate: bottom_strength must be positive");
+  _length_min = 2 * KL_CRATE_CORNER_RADIUS + 1;
+  _size_inner = [
+    _crate_limited("size_inner.x", size_inner.x, _length_min, INF),
+    _crate_limited("size_inner.y", size_inner.y, _length_min, INF),
+    _crate_limited("size_inner.z", size_inner.z, KL_CRATE_STACK_HEIGHT_MIN - bottom_strength, INF)
+  ];
+  _stations_max = [get_crate_stations_max(_size_inner.x), get_crate_stations_max(_size_inner.y)];
+  _stations = [
+    is_list(stations_x) ? stations_x : stations_x == 0 ? _stations_max.x : _crate_limited("stations_x", stations_x, 0, _stations_max.x),
+    is_list(stations_y) ? stations_y : stations_y == 0 ? _stations_max.y : _crate_limited("stations_y", stations_y, 0, _stations_max.y)
+  ];
+  _stack_height = _size_inner.z + bottom_strength;
+  _mid_ribs = _crate_limited("mid_ribs", mid_ribs, 0, get_crate_mid_ribs_max(_stack_height));
 
-          // cutout stack chamfer if rib_type == TOP
-          if (rib_type == KL_CRATE_RIB_TYPE_TOP) {
-            // TODO rethink if we should go full RIB_DEPTH (would avoid the need for supports when printing but might spread out the container beneath)
-            _stacking_lip_width = KL_CRATE_RIB_DEPTH / 2 - KL_CRATE_GF_TOLERANCE / 2;
-            _stacking_lip_radius = radius;
-            _stacking_lip_hypothenusis = _stacking_lip_width * sqrt(2);
-            // cutout to create a stacking lip
-            tag("remove")
-              tag_scope("lip") align(TOP, inside = true, overlap = HR_EPSILON)
-                color_this(debug_colors ? HR_RED : KL_CRATE_SECONDARY_COLOR) diff()
-                  cuboid([width, depth, _stacking_lip_width], rounding = _stacking_lip_radius, except = [TOP, BOTTOM]) {
-                    tag("remove") color(debug_colors ? HR_GREEN : KL_CRATE_SECONDARY_COLOR) edge_profile(BOTTOM) mask2d_chamfer(_stacking_lip_hypothenusis);
-                    tag("remove") color(debug_colors ? HR_BLUE : KL_CRATE_SECONDARY_COLOR) corner_profile(BOTTOM, r = _stacking_lip_radius) mask2d_chamfer(_stacking_lip_hypothenusis);
-                  }
-            // remove top part of the lip
-            tag("remove") align(TOP, inside = true)
-              color_this(debug_colors ? HR_WHITE : KL_CRATE_SECONDARY_COLOR)
-                cuboid([width, depth, PRINTING_LAYER_WIDTH], rounding = _stacking_lip_radius, except = [TOP, BOTTOM]);
-          } else if (rib_type == KL_CRATE_RIB_TYPE_BOTTOM) {
-            tag("remove") color(debug_colors ? HR_BLUE : KL_CRATE_SECONDARY_COLOR) edge_profile(BOTTOM) mask2d_chamfer(KL_CRATE_RIB_DEPTH / 2 * sqrt(2));
-            tag("remove") color(debug_colors ? HR_GREEN : KL_CRATE_SECONDARY_COLOR) corner_profile(BOTTOM, r = radius) mask2d_chamfer(KL_CRATE_RIB_DEPTH / 2 * sqrt(2));
-          }
-        }
-      children();
-    }
-}
+  // z = 0 is the crate's bottom face until the geometry is centered in the attachable box
+  _size = [_size_inner.x + 2 * KL_CRATE_RIB_DEPTH, _size_inner.y + 2 * KL_CRATE_RIB_DEPTH, _stack_height + KL_CRATE_SINK + KL_CRATE_LIP_HEIGHT];
+  _seam_bottom = KL_CRATE_SINK;
+  _seam_top = KL_CRATE_SINK + _stack_height;
 
-module vertical_edge_rib(
-  height,
-  debug_colors = false,
-  anchor = CENTER, spin = 0, orient = UP
-) {
-  assert(!is_undef(height), "height is undefined");
-  radius = KL_CRATE_CORNER_INNER_RADIUS + KL_CRATE_RIB_DEPTH;
+  _outside = [
+    [_KL_CRATE_SEAT_DEPTH - KL_TOLERANCE, 0],
+    [_KL_CRATE_BOTTOM_RIM_DEPTH, _seam_bottom + KL_CRATE_RIM_SEAT],
+    [_KL_CRATE_BOTTOM_RIM_DEPTH, _seam_bottom + KL_CRATE_RIM_STRENGTH],
+    [KL_CRATE_WALL_STRENGTH, _seam_bottom + _KL_CRATE_BOTTOM_RIM_TOP],
+    for (i = [0:1:_mid_ribs - 1])
+    let(_center = _seam_bottom + _KL_CRATE_RIM_CENTER + _stack_height * (i + 1) / (_mid_ribs + 1))
+    each [
+      [KL_CRATE_WALL_STRENGTH, _center - _KL_CRATE_MID_RIB_HEIGHT / 2],
+      [KL_CRATE_RIB_DEPTH, _center - KL_CRATE_RIM_STRENGTH / 2],
+      [KL_CRATE_RIB_DEPTH, _center + KL_CRATE_RIM_STRENGTH / 2],
+      [KL_CRATE_WALL_STRENGTH, _center + _KL_CRATE_MID_RIB_HEIGHT / 2]
+    ],
+    [KL_CRATE_WALL_STRENGTH, _seam_top + KL_CRATE_LIP_HEIGHT - KL_CRATE_RIM_STRENGTH - _KL_CRATE_RIM_SLOPE],
+    [KL_CRATE_RIB_DEPTH, _seam_top + KL_CRATE_LIP_HEIGHT - KL_CRATE_RIM_STRENGTH],
+    [KL_CRATE_RIB_DEPTH, _seam_top + KL_CRATE_LIP_HEIGHT]
+  ];
+  _cavity = [[0, bottom_strength], [0, _stack_height + HR_EPSILON]];
+  _seat = [[_KL_CRATE_SEAT_DEPTH, _stack_height], [KL_CRATE_RIB_DEPTH, _seam_top + KL_CRATE_RIM_SEAT]];
 
-  color_this(debug_colors ? HR_GREEN : KL_CRATE_SECONDARY_COLOR)
-    tag_scope("vertical_edge_rib")
-      attachable(anchor = anchor, spin = spin, orient = orient, size = [radius, radius, height]) {
-        diff()
-          cuboid([radius, radius, height], rounding = radius, edges = [FRONT + LEFT]) {
-            right(HR_EPSILON) back(HR_EPSILON)
-              align(BACK + RIGHT, inside = true)
-                tag("remove")
-                  cuboid([KL_CRATE_CORNER_INNER_RADIUS + HR_EPSILON, KL_CRATE_CORNER_INNER_RADIUS + HR_EPSILON, height + HR_EPSILON], rounding = KL_CRATE_CORNER_INNER_RADIUS, edges = [FRONT + LEFT]);
-          }
-        children();
-      }
+  // side, its name, its stations, the direction they are spread in and the anchor spin that keeps connectors upright
+  _sides = [[FRONT, "front", _stations.x, RIGHT, 0], [RIGHT, "right", _stations.y, BACK, 90], [BACK, "back", _stations.x, LEFT, 180], [LEFT, "left", _stations.y, FRONT, 270]];
 
-}
+  function _spread(side) =
+    [for (position = _crate_station_positions(side[2], abs(side[3] * _size_inner))) side[3] * position];
 
-module crate_naked(
-  width_inner = GRIDFINITY_BASE_UNIT,
-  depth_inner = GRIDFINITY_BASE_UNIT,
-  height_inner = GRIDFINITY_BASE_UNIT,
-  bottom_strength = KL_CRATE_BOTTOM_STRENGTH_DEFAULT,
-  anchor = CENTER,
-  spin = 0,
-  orient = UP,
-  debug_colors = false,
-  chamfer_enabled = true
-) {
+  _anchors = [
+    named_anchor("floor", [0, 0, bottom_strength - _size.z / 2], UP),
+    named_anchor("stack", [0, 0, _stack_height - _size.z / 2], UP),
+    for (side = _sides) let(_positions = _spread(side))
+    for (i = idx(_positions))
+    named_anchor(str("station_", side[1], "_", i), v_mul(side[0], _size_inner) / 2 + _positions[i] + UP * (_seam_bottom - _size.z / 2), side[0], side[4])
+  ];
 
-  _outer_width = width_inner + (KL_CRATE_WALL_STRENGTH * 2);
-  _outer_depth = depth_inner + (KL_CRATE_WALL_STRENGTH * 2);
-  _outer_height = height_inner + bottom_strength;
-  _outer_rounding = KL_CRATE_CORNER_INNER_RADIUS + KL_CRATE_WALL_STRENGTH;
-
-  tag_scope("crate_naked")
-    attachable(anchor, spin, orient, size = [_outer_width, _outer_depth, _outer_height]) {
-      diff()
-        cuboid([_outer_width, _outer_depth, _outer_height], rounding = _outer_rounding, except = [TOP, BOTTOM]) {
-          align(TOP, inside = true, overlap = HR_EPSILON)
-            color_this(debug_colors ? HR_BLUE : KL_CRATE_PRIMARY_COLOR)
-              cuboid([width_inner, depth_inner, height_inner], rounding = KL_CRATE_CORNER_INNER_RADIUS, except = [TOP, BOTTOM]);
-        }
-      children();
-    }
-}
-
-/*
-Calculates the number of ribs (excluding bottom and top) based on the height and divider.
-
-Example:
-  height = 42, divider = 42 => 0 => bottom + top (are always there)
-  height = 10, divider = 42 => 0 => bottom + top (are always there)
-  height = 84, divider = 42 => 1 => bottom + top + mid
-  height = 126, divider = 42 => floor(126 / 42) - 1 = 2 => bottom + top + 2 * mid
-*/
-function get_rib_mid_count_by_divider(height, divider) =
-  height * 2 < divider ? 0
-  : floor(height / divider) - 1;
-
-/*
-calculates the z-position of the midribs
-example:
-  height = 84, count = 1, position = 0
-  z = 84 / (1 + 1) * (0 + 1) = 42;
-
-  height = 126, count = 2, position = 1
-  z = 126 / (2 + 1) * (1 + 1) = 126 / 3 * 2 = 42 * 2 = 84;
-
-  height = 150, count = 2, position = 1
-  z = 150 / (2 + 1) * (1 + 1) = 150 / 3 * 2 = 50 * 2 = 100;
-*/
-function get_rib_mid_z_by_count(height, count, position) =
-  height / (count + 1) * (position + 1) + get_horizontal_rib_height() / 2;
-
-// Main module for the crate
-module crate(
-  width_inner = GRIDFINITY_BASE_UNIT,
-  depth_inner = GRIDFINITY_BASE_UNIT,
-  height_inner = GRIDFINITY_BASE_UNIT,
-  bottom_strength = KL_CRATE_BOTTOM_STRENGTH_DEFAULT,
-  horizontal_rib_divider = 42,
-  debug_colors = false,
-  chamfer_enabled = true
-) {
-  min_dimension_value = BP_TOP_PART_ROUNDING * 2;
-  assert(width_inner >= min_dimension_value, str("width_inner must be at least ", min_dimension_value * 2));
-  assert(depth_inner >= min_dimension_value, str("depth_inner must be at least ", min_dimension_value * 2));
-  assert(height_inner >= 8, str("height_inner must be at least ", min_dimension_value * 2));
-
-  module crate_ribbed_horizontal(
-    width_inner, depth_inner, height_inner,
-    bottom_strength,
-    horizontal_rib_divider,
-    debug_colors, chamfer_enabled
-  ) {
-
-    // effective width and depth accounting for tolerance
-    _width_effective = width_inner + KL_CRATE_GF_TOLERANCE;
-    _depth_effective = depth_inner + KL_CRATE_GF_TOLERANCE;
-
-    // mid rib count
-    rib_count = get_rib_mid_count_by_divider(height_inner, horizontal_rib_divider);
-    echo("rib_count: ", rib_count);
-
-    attachable_width = _width_effective + KL_CRATE_RIB_DEPTH * 2;
-    attachable_depth = _depth_effective + KL_CRATE_RIB_DEPTH * 2;
-    attachable_height = height_inner + bottom_strength;
-
-    attachable(size = [attachable_width, attachable_depth, attachable_height]) {
-      color_this(debug_colors ? HR_YELLOW : KL_CRATE_PRIMARY_COLOR)
-        diff("crate_naked")
-          crate_naked(width_inner = _width_effective, depth_inner = _depth_effective, height_inner = height_inner,
-            bottom_strength = bottom_strength, debug_colors = debug_colors, chamfer_enabled = chamfer_enabled) {
-            // Bottom rib
-            align(BOTTOM, inside = true)
-              horizontal_rib_profile(_width_effective, _depth_effective, KL_CRATE_RIB_TYPE_BOTTOM, debug_colors = debug_colors, chamfer_enabled = chamfer_enabled);
-
-            // Top rib
-            down(KL_CRATE_RIB_DEPTH / 2)
-              align(TOP, inside = true, overlap = KL_CRATE_RIB_DEPTH)
-                horizontal_rib_profile(_width_effective, _depth_effective, KL_CRATE_RIB_TYPE_TOP, debug_colors = debug_colors, chamfer_enabled = chamfer_enabled);
-
-            // Mid ribs
-            for (i = [0:rib_count - 1]) {
-              z = get_rib_mid_z_by_count(height_inner + bottom_strength, rib_count, i);
-              align(BOTTOM) {
-                up(z) horizontal_rib_profile(_width_effective, _depth_effective, KL_CRATE_RIB_TYPE_MID, debug_colors = debug_colors, chamfer_enabled = chamfer_enabled);
-              }
-            }
-          }
-      children();
-    }
+  module _at_stations() {
+    for (side = _sides, position = _spread(side))
+      move(position) attach(side[0], FRONT, align = BOTTOM, inside = true) children();
   }
 
-  crate_ribbed_horizontal(
-    width_inner = width_inner, depth_inner = depth_inner, height_inner = height_inner,
-    bottom_strength = bottom_strength, horizontal_rib_divider = horizontal_rib_divider,
-    debug_colors = debug_colors, chamfer_enabled = chamfer_enabled
-  ) {
-    up(bottom_strength) attach(FRONT + LEFT, FRONT + LEFT, inside = true) vertical_edge_rib(height = height_inner - KL_CRATE_RIB_STRENGTH);
-    up(bottom_strength) attach(FRONT + RIGHT, FRONT + LEFT, inside = true) vertical_edge_rib(height = height_inner - KL_CRATE_RIB_STRENGTH);
-    up(bottom_strength) attach(BACK + LEFT, FRONT + LEFT, inside = true) vertical_edge_rib(height = height_inner - KL_CRATE_RIB_STRENGTH);
-    up(bottom_strength) attach(BACK + RIGHT, FRONT + LEFT, inside = true) vertical_edge_rib(height = height_inner - KL_CRATE_RIB_STRENGTH);
+  attachable(anchor, spin, orient, size = _size, anchors = _anchors) {
+    tag_scope("crate") diff() _crate_stack(_size, _size_inner, _outside, debug_colors ? HR_BLUE : KL_CRATE_PRIMARY_COLOR) {
+      tag("remove") _crate_stack(_size, _size_inner, _cavity, debug_colors ? HR_YELLOW : KL_CRATE_PRIMARY_COLOR);
+      tag("remove") _crate_stack(_size, _size_inner, _seat, debug_colors ? HR_YELLOW : KL_CRATE_PRIMARY_COLOR);
+      _at_stations() {
+        tag("") color(debug_colors ? HR_GREEN : KL_CRATE_PRIMARY_COLOR) crate_station_ribs(_stack_height, KL_CRATE_RIM_SEAT);
+        tag("remove") color(debug_colors ? HR_RED : KL_CRATE_PRIMARY_COLOR) crate_station_cutout(_stack_height);
+      }
+    }
+    children();
+  }
+}
+
+// Rounded stack from a profile of [distance from the cavity, z above the bottom face], in the crate's attachable box
+module _crate_stack(size, size_inner, profile, stack_color, anchor = CENTER, spin = 0, orient = UP) {
+  attachable(anchor, spin, orient, size = size) {
+    color(stack_color) down(size.z / 2) kl_rounded_stack(_crate_levels(size_inner, profile));
+    children();
   }
 }
