@@ -800,10 +800,18 @@ class InstallFontTests(unittest.TestCase):
         retrieve.assert_not_called()
         self.assertEqual(len(self._install(force=True)[1]), 2)
 
-    def test_missing_license_reinstalls(self):
-        self._install()
-        (self.dir / "Open Font License.markdown").unlink()
-        self.assertIsNone(get_installed_font_version(self.FONT, self.fonts))
+    def test_missing_file_reinstalls(self):
+        for name in ("Orbitron Black.ttf", "Open Font License.markdown"):
+            self._install()
+            (self.dir / name).unlink()
+            self.assertIsNone(get_installed_font_version(self.FONT, self.fonts), name)
+
+    def test_downloads_next_to_the_installed_fonts(self):
+        """A rename from the system's temp directory fails across drives."""
+        with patch("scadm.installer.download_file", return_value=True) as download:
+            self.assertTrue(install_font(self.FONT, self.fonts))
+        for args in download.call_args_list:
+            self.assertIn(self.fonts, args[0][1].parents)
 
     def test_changed_path_or_version_replaces_old_files(self):
         self._install()
@@ -811,6 +819,25 @@ class InstallFontTests(unittest.TestCase):
         self.assertFalse((self.dir / "Orbitron Black.ttf").exists())
         self.assertTrue((self.dir / "Orbitron Bold.ttf").exists())
         self.assertEqual(len(self._install({**self.FONT, "path": "Orbitron Bold.ttf", "version": "def"})[1]), 2)
+
+    def test_same_file_name_from_elsewhere_reinstalls(self):
+        self._install()
+        for change in ({"path": "otf/Orbitron Black.ttf"}, {"repository": "fork/orbitron"}):
+            font = {**self.FONT, **change}
+            self.assertIsNone(get_installed_font_version(font, self.fonts))
+            self.assertEqual(len(self._install(font)[1]), 2)
+            self.assertEqual(get_installed_font_version(font, self.fonts), "abc")
+
+    def test_outdated_font_reports_its_version(self):
+        self._install()
+        self.assertEqual(get_installed_font_version({**self.FONT, "version": "def"}, self.fonts), "abc")
+
+    def test_name_must_be_a_folder_name(self):
+        outside = self.fonts.parent / "keep"
+        outside.mkdir(parents=True)
+        for name in ("", ".", "..", "../keep", "a/b", str(outside)):
+            self.assertEqual(self._install({**self.FONT, "name": name}, force=True), (False, []), name)
+        self.assertTrue(outside.exists())
 
     def test_unknown_source_keeps_installed_font(self):
         self._install()
@@ -821,6 +848,17 @@ class InstallFontTests(unittest.TestCase):
         with patch("scadm.installer.urllib.request.urlretrieve", side_effect=urllib.error.URLError("offline")):
             self.assertFalse(install_font(self.FONT, self.fonts))
         self.assertIsNone(get_installed_font_version(self.FONT, self.fonts))
+
+    def test_failed_update_keeps_installed_font(self):
+        self._install()
+        update = {**self.FONT, "version": "def"}
+        with patch("scadm.installer.download_file", side_effect=[True, False]):
+            self.assertFalse(install_font(update, self.fonts))
+        with patch("scadm.installer.download_file", side_effect=OSError("disk full")):
+            self.assertFalse(install_font(update, self.fonts))
+        self.assertEqual((self.dir / "Orbitron Black.ttf").read_bytes(), b"font")
+        self.assertEqual(get_installed_font_version(self.FONT, self.fonts), "abc")
+        self.assertEqual([path.name for path in self.fonts.iterdir()], ["Orbitron Black"])
 
 
 class InstallFontsTests(unittest.TestCase):
@@ -870,7 +908,8 @@ class InstallFontsTests(unittest.TestCase):
             self.assertIn(f"{font['name']}: ", logs.output[0])
             directory = self.fonts_dir / font["name"]
             directory.mkdir(parents=True)
-            (directory / ".version").write_text("1", encoding="utf-8")
+            url = f"https://raw.githubusercontent.com/o/r/1/{font['path']}"
+            (directory / ".version").write_text(f"1\n{url}", encoding="utf-8")
             (directory / font["path"]).touch()
         self.assertTrue(install_fonts(check_only=True, workspace_root=self.root))
         self.mock_install.assert_not_called()

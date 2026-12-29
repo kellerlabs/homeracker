@@ -255,7 +255,7 @@ scadm vscode --python     # Install and configure Python extension
 - `source`: Currently only `"github"` is supported
 
 **Font fields** (`fonts` is optional):
-- `name`: Folder name (creates `bin/openscad/fonts/{name}/`)
+- `name`: Plain folder name (creates `bin/openscad/fonts/{name}/`)
 - `repository`, `version`, `source`: Same as for dependencies
 - `path`: Font file (`.ttf` or `.otf`) in the repository
 - `license`: License file in the repository, stored next to the font (optional)

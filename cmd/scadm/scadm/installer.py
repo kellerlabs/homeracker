@@ -9,6 +9,7 @@ import shutil
 import stat
 import subprocess
 import tarfile
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -505,6 +506,19 @@ def install_library(dep: dict, libraries_dir: Path, force: bool = False) -> bool
         return False
 
 
+def _get_font_urls(font: dict) -> list[str]:
+    """Get the download URLs of a font's files.
+
+    Args:
+        font: Font dictionary.
+
+    Returns:
+        URL of the font file, followed by the license's if the font lists one.
+    """
+    base = f"https://raw.githubusercontent.com/{font['repository']}/{font['version']}"
+    return [f"{base}/{urllib.parse.quote(font[key])}" for key in ("path", "license") if key in font]
+
+
 def get_installed_font_version(font: dict, fonts_dir: Path) -> Optional[str]:
     """Get installed font version.
 
@@ -513,16 +527,22 @@ def get_installed_font_version(font: dict, fonts_dir: Path) -> Optional[str]:
         fonts_dir: Directory where fonts are installed.
 
     Returns:
-        Version string if every file of the font is there, None otherwise.
+        Version string, None if not installed or if the files of this version are missing or come from elsewhere.
     """
     font_path = fonts_dir / font["name"]
-    if all((font_path / Path(font[key]).name).exists() for key in ("path", "license") if key in font):
-        return get_installed_lib_version(font_path)
-    return None
+    marker = get_installed_lib_version(font_path)
+    if not marker:
+        return None
+
+    version, *urls = marker.splitlines()
+    files_exist = all((font_path / Path(font[key]).name).exists() for key in ("path", "license") if key in font)
+    if version == font["version"] and not (files_exist and urls == _get_font_urls(font)):
+        return None
+    return version
 
 
 def install_font(font: dict, fonts_dir: Path, force: bool = False) -> bool:
-    """Install a single font.
+    """Install a single font. An installed font stays in place until its replacement is complete.
 
     Args:
         font: Font dictionary.
@@ -536,27 +556,39 @@ def install_font(font: dict, fonts_dir: Path, force: bool = False) -> bool:
     version = font["version"]
     source = font.get("source", "github")
 
-    if get_installed_font_version(font, fonts_dir) == version and not force:
-        logger.info("%s: Up to date (%s)", name, version)
-        return True
+    if name in ("", "..") or Path(name).name != name:
+        logger.error("Font name must be a plain folder name: %s", name)
+        return False
 
     if source != "github":
         logger.error("Unknown source type: %s", source)
         return False
 
+    if get_installed_font_version(font, fonts_dir) == version and not force:
+        logger.info("%s: Up to date (%s)", name, version)
+        return True
+
     logger.info("Installing %s %s...", name, version)
+    urls = _get_font_urls(font)
     font_path = fonts_dir / name
-    if font_path.exists():
-        shutil.rmtree(font_path)
-    font_path.mkdir(parents=True)
+    try:
+        fonts_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=fonts_dir) as tmp:
+            staging = Path(tmp) / "new"  # pragma: no mutate  (temporary name)
+            staging.mkdir()
+            for url in urls:
+                if not download_file(url, staging / Path(urllib.parse.unquote(url)).name):
+                    return False
+            marker = "\n".join([version, *urls])
+            (staging / ".version").write_text(marker, encoding="utf-8")  # pragma: no mutate  (case-insensitive)
 
-    for key in ("path", "license"):
-        if key in font:
-            url = f"https://raw.githubusercontent.com/{font['repository']}/{version}/{urllib.parse.quote(font[key])}"
-            if not download_file(url, font_path / Path(font[key]).name):
-                return False
+            if font_path.exists():
+                font_path.rename(Path(tmp) / "old")  # pragma: no mutate  (temporary name)
+            staging.rename(font_path)
+    except OSError as e:
+        logger.error("Failed to install %s: %s", name, e)
+        return False
 
-    (font_path / ".version").write_text(version, encoding="utf-8")  # pragma: no mutate  (case-insensitive)
     logger.info("%s installed successfully!", name)
     return True
 
