@@ -39,13 +39,15 @@ CHECKS = [
     ("gridfinity_crate", {"part": '"print"'}, 2),
     ("gridfinity_crate", {"part": '"print"', "units_x": 2, "units_y": 6}, 4),
     ("gridfinity_crate", {"part": '"print"', "units_x": 6, "units_y": 4}, 5),
+    ("gridfinity_extension", {"part": '"print"'}, 2),
+    ("gridfinity_extension", {"part": '"print"', "units_x": 2, "units_y": 6}, 4),
     *(
         (part, {"units_x": x, "units_y": y, **height})
         for part, height in (
             ("gridfinity_crate", {"labels": "false"}),
             ("gridfinity_crate", {"labels": "false", "units_z": 12}),
-            ("gridfinity_extension", {}),
-            ("gridfinity_extension", {"units_z": 24}),
+            ("gridfinity_extension", {"labels": "false"}),
+            ("gridfinity_extension", {"labels": "false", "units_z": 24}),
             ("gridfinity_lid", {"magnet_holes": "true"}),
         )
         for x, y in ((1, 1), (2, 3), (4, 5), (7, 6))
@@ -64,7 +66,7 @@ def defects(folder, index):
         encoding="utf-8",
         check=False,
     )
-    if not output.exists() or "WARNING" in run.stderr + run.stdout:
+    if not output.exists() or re.search(r"WARNING|ERROR:", run.stderr + run.stdout):
         raise RuntimeError(f"{part} {params}: {run.stdout}{run.stderr}")
     with zipfile.ZipFile(output) as archive:
         model = archive.read("3D/3dmodel.model").decode()

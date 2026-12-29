@@ -202,6 +202,7 @@ module crate(size_inner = [84, 84, 84], bottom_strength = KL_CRATE_BOTTOM_STRENG
   _cavity = [[0, bottom_strength > 0 ? bottom_strength : -HR_EPSILON], [0, _stack_height + HR_EPSILON]];
   _seat = [[_KL_CRATE_SEAT_DEPTH, _stack_height], [KL_CRATE_RIB_DEPTH, _seam_top + KL_CRATE_RIM_SEAT]];
 
+  $kl_crate_label_rows = len(_label_heights);  // tells children whether the crate has label anchors
   _anchors = [
     named_anchor("floor", [0, 0, bottom_strength - _size.z / 2], UP),
     named_anchor("stack", [0, 0, _stack_height - _size.z / 2], UP),
@@ -282,7 +283,7 @@ module _crate_stack(size, size_inner, profile, stack_color, anchor = CENTER, spi
 module _crate_rim(size, size_inner, profile, debug_colors, anchor = CENTER, spin = 0, orient = UP) {
   _inside = [[_KL_CRATE_INSIDE_WALL, profile[0][1] - 1], [_KL_CRATE_INSIDE_WALL, last(profile)[1] + 1]];
   attachable(anchor, spin, orient, size = size) {
-    color(debug_colors ? HR_WHITE : KL_CRATE_SECONDARY_COLOR) down(size.z / 2) difference() {
+    color(debug_colors ? HR_WHITE : KL_CRATE_SECONDARY_COLOR) down(size.z / 2) render(convexity = KL_CRATE_CONVEXITY) difference() {
       kl_rounded_stack(_crate_levels(size_inner, profile));
       kl_rounded_stack(_crate_levels(size_inner, _inside));
     }

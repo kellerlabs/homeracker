@@ -31,6 +31,8 @@ include <BOSL2/std.scad>
 include <../../core/lib/constants.scad>
 include <../../core/lib/lockpin.scad>
 
+KL_CRATE_CONVEXITY = 10;  // each cutter is one render(), the preview gives up on too many single pieces
+
 KL_CRATE_WALL_STRENGTH = 1.2;
 KL_CRATE_RIB_DEPTH = 10;  // rims and ribs, measured from the cavity
 KL_CRATE_SINK = 1;        // how deep a crate sinks into the one below
@@ -113,7 +115,7 @@ module crate_station_ribs(stack_height, rim_height, anchor = CENTER, spin = 0, o
  */
 module crate_station_cutout(stack_height, pocket = true, anchor = CENTER, spin = 0, orient = UP) {
   _crate_station_box(stack_height, anchor, spin, orient) {
-    union() {
+    render(convexity = KL_CRATE_CONVEXITY) union() {
       _crate_station_notch(stack_height);
       if (pocket) {
         _crate_station_pocket();

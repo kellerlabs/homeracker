@@ -33,11 +33,7 @@ debug_colors = false;   // [false,true]
 $fs = $preview ? 0.8 : 0.4;
 $fa = $preview ? 6 : 2;
 
-_labels = label_slits && labels;
-
 gridfinity_crate(units_x, units_y, units_z, magnet_holes = magnet_holes, mid_ribs = mid_ribs, label_slits = label_slits, debug_colors = debug_colors, anchor = BOTTOM) {
   if (debug_anchors) show_anchors();
-  if (_labels && part == "assembly")
-    for (label = get_gridfinity_crate_labels(units_x, units_y)) attach(label[1], "seat") crate_label_plate(label[0], debug_colors = debug_colors);
+  if (labels) gridfinity_crate_label_set(units_x, units_y, assembled = part == "assembly", debug_colors = debug_colors);
 }
-if (_labels && part == "print") gridfinity_crate_labels(units_x, units_y, debug_colors = debug_colors);

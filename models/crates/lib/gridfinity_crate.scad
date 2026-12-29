@@ -165,12 +165,32 @@ function get_gridfinity_crate_labels(units_x, units_y) =
 module gridfinity_crate_labels(units_x = 2, units_y = 2, debug_colors = false) {
   _gap = 5;
   _widths = [for (label = get_gridfinity_crate_labels(units_x, units_y)) label[0]];
-  _starts = [0, each cumsum(add_scalar(_widths, _gap))];
+  _starts = [0, each cumsum([for (width = _widths) width + _gap])];
   _turned = units_y > units_x;
   _crate_depth = min(_gridfinity_crate_cavity(units_x, units_y)) + 2 * KL_CRATE_RIB_DEPTH;
   zrot(_turned ? 90 : 0) for (i = idx(_widths))
     move([_starts[i] - (last(_starts) - _gap) / 2, -_crate_depth / 2 - _gap - KL_CRATE_LABEL_HEIGHT / 2])
       crate_label_plate(_widths[i], debug_colors = debug_colors, anchor = FRONT + LEFT, orient = FRONT);
+}
+
+/**
+ * 🏷️ gridfinity_crate_label_set
+ *
+ * One label plate for each kind of field, as a child of the crate or extension. Nothing when its ribs leave no room for labels.
+ *
+ * Parameters:
+ *   units_x, units_y (int): Grid units of the parent.
+ *   assembled (bool, default=true): Plates stand in their slits, otherwise they lie beside the parent for printing.
+ *
+ * Usage:
+ *   gridfinity_crate(3, 2, 6) gridfinity_crate_label_set(3, 2);
+ */
+module gridfinity_crate_label_set(units_x = 2, units_y = 2, assembled = true, debug_colors = false) {
+  if ($kl_crate_label_rows > 0) {
+    if (assembled)
+      for (label = get_gridfinity_crate_labels(units_x, units_y)) attach(label[1], "seat") crate_label_plate(label[0], debug_colors = debug_colors);
+    else position(BOTTOM) gridfinity_crate_labels(units_x, units_y, debug_colors = debug_colors);
+  }
 }
 
 // Inner width and depth in mm
@@ -188,7 +208,7 @@ module _gridfinity_crate_grid(units_x, units_y, cavity, anchor = CENTER, spin = 
   _height = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT + BP_TOP_PART_HEIGHT - KL_GRIDFINITY_TOP_EDGE_TRIM;
   _outline = add_scalar(cavity, 2 * _into_wall);
   attachable(anchor, spin, orient, size = [_outline.x, _outline.y, _height]) {
-    difference() {
+    render(convexity = KL_CRATE_CONVEXITY) difference() {
       kl_rounded_stack([[_outline, KL_CRATE_CORNER_RADIUS + _into_wall, -_height / 2], [_outline, KL_CRATE_CORNER_RADIUS + _into_wall, _height / 2]]);
       down(_height / 2) grid_copies(n = [units_x, units_y], spacing = GRIDFINITY_BASE_UNIT) baseplate_cutout();
     }
@@ -200,7 +220,7 @@ module _gridfinity_crate_grid(units_x, units_y, cavity, anchor = CENTER, spin = 
 module _gridfinity_crate_magnets(units_x, units_y, anchor = CENTER, spin = 0, orient = UP) {
   _height = KL_GRIDFINITY_CRATE_MAGNET_DEPTH + HR_EPSILON;
   attachable(anchor, spin, orient, size = [GRIDFINITY_BASE_UNIT * units_x, GRIDFINITY_BASE_UNIT * units_y, _height]) {
-    grid_copies(n = [units_x, units_y], spacing = GRIDFINITY_BASE_UNIT)
+    render(convexity = KL_CRATE_CONVEXITY) grid_copies(n = [units_x, units_y], spacing = GRIDFINITY_BASE_UNIT)
       grid_copies(n = 2, spacing = KL_GRIDFINITY_MAGNET_HOLE_SPACING)
         cylinder(d = KL_GRIDFINITY_MAGNET_HOLE_DIAMETER, h = _height, center = true);
     children();

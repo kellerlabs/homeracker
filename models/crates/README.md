@@ -3,7 +3,7 @@
 Thin-walled crates that stack and lock together, with no moving parts on the crate itself.
 
 > [!NOTE]
-> Work in progress. Gridfinity crate, latch and splice bar are test-printed. Lids, wall extensions and label plates are not.
+> Work in progress. Gridfinity crate, wall extension, lid, latch and splice bar are test-printed. Label plates are not.
 
 ## 📌 What
 
@@ -36,9 +36,9 @@ See [join-crates-with-tpu-latches-and-splice-bars](../../docs/decisions/join-cra
 |---|---|---|
 | [Crate](parts/crates.scad) | ![Crate](parts/renders/crates.png) | |
 | [Gridfinity crate](parts/gridfinity_crate.scad) | ![Gridfinity crate](parts/renders/gridfinity_crate.png) | ![Two printed Gridfinity crates from above](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_1x1x6_top.jpg) |
-| [Gridfinity wall extension](parts/gridfinity_extension.scad) | ![Gridfinity wall extension](parts/renders/gridfinity_extension.png) | |
+| [Gridfinity wall extension](parts/gridfinity_extension.scad) | ![Gridfinity wall extension](parts/renders/gridfinity_extension.png) | ![Printed crate, wall extension and lid](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_extension_lid_1x1_parts.jpg) |
 | [Lid](parts/lid.scad), shown upside down | ![Lid](parts/renders/lid.png) | |
-| [Gridfinity lid](parts/gridfinity_lid.scad), shown upside down | ![Gridfinity lid](parts/renders/gridfinity_lid.png) | |
+| [Gridfinity lid](parts/gridfinity_lid.scad), shown upside down | ![Gridfinity lid](parts/renders/gridfinity_lid.png) | ![Underside of a printed lid](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_lid_1x1_underside.jpg) |
 | [Label plate](parts/label_plate.scad), shown face down | ![Label plate](parts/renders/label_plate.png) | |
 | [Latch](parts/latch.scad) | ![Latch](parts/renders/latch.png) | ![Latch in a closing station](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/closing_station_latch.jpg) |
 | [Splice bar](parts/splice_bar.scad) | ![Splice bar](parts/renders/splice_bar.png) | ![Splice bar in a closing station](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/closing_station_splice_bar.jpg) |
@@ -48,6 +48,12 @@ Two printed Gridfinity crates of 1 x 1 x 6 units, stacked:
 | Without connectors | With latches | With a splice bar and lock pin |
 |---|---|---|
 | ![Stacked crates](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_1x1x6_stacked.jpg) | ![Stacked crates with latches](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_1x1x6_stacked_latches.jpg) | ![Stacked crates with a splice bar](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_1x1x6_stacked_splice_bar.jpg) |
+
+With wall extension and lid, and with one more crate added at the bottom:
+
+| Crate, extension and lid | Another crate below |
+|---|---|
+| ![Crate with extension and lid](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_extension_lid_1x1_stacked.jpg) | ![Two crates, extension and lid](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_tower_1x1.jpg) |
 
 ## 🔧 Configuration
 
@@ -100,6 +106,7 @@ At 5 units the lock pin hole at the top runs into the cradle at the bottom. See 
 
 - An extension is a crate without a bottom. It goes between a crate and its lid, or on another extension.
 - [gridfinity_extension.scad](parts/gridfinity_extension.scad) adds 6, 12 or 24 units. Combine them for other heights, for example 24 + 6 for 30.
+- Its `part`, `label_slits` and `labels` settings work like on the crate. ⚠️ Switch to `print` before you export.
 - Join extensions with splice bars when they stay on, with latches when they come off often.
 
 ### 🎩 Lids
@@ -107,6 +114,7 @@ At 5 units the lock pin hole at the top runs into the cradle at the bottom. See 
 - A lid takes the same latches and splice bars as a crate on top would. Size and stations have to match the crate.
 - Print it upside down, as the parts files place it. It needs no supports.
 - The underside of the Gridfinity lid is a bin base grid. It nests in the stacking lips of the topmost bins and keeps them in place, with `magnet_holes` also magnetically on bins with top magnets.
+- It also fits on a single bin with a stacking lip, as a [hat](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_lid_1x1_on_bin.jpg).
 - The top is flat, so a crate on top of a lid isn't held in place.
 
 ### 🏷️ Labels
@@ -125,7 +133,7 @@ The foot is the same on all plates, so any plate fits any slit that has room for
 | L | 64.6mm | | 4, 5 and 7 units |
 | XL | 106.6mm | | 6 units |
 
-[gridfinity_crate.scad](parts/gridfinity_crate.scad) adds one blank plate of each size that fits the crate. For text, print [label_plate.scad](parts/label_plate.scad). On other crates, the widest plate is 0.2mm narrower than the field.
+[gridfinity_crate.scad](parts/gridfinity_crate.scad) and [gridfinity_extension.scad](parts/gridfinity_extension.scad) add one blank plate of each size that fits. For text, print [label_plate.scad](parts/label_plate.scad). On other crates, the widest plate is 0.2mm narrower than the field.
 
 See [hold-crate-labels-in-slits](../../docs/decisions/hold-crate-labels-in-slits.md).
 
@@ -140,10 +148,11 @@ Sending the part to Bambu Studio straight from OpenSCAD can lose the colors.
 
 ## 🧪 Testing
 
-Run both after every change to a crate, station, lid, label or connector:
+Run all three after every change to a crate, station, lid, label or connector:
 
 - `python models/crates/test/check_fit.py` measures whether crates, lids, latch, splice bar, lock pin and labels overlap anywhere on their way in and out, and whether bins and magnets fit the Gridfinity crate.
 - `python models/crates/test/check_mesh.py` exports all parts in several sizes and looks for non-manifold edges and loose bodies.
+- `python models/crates/test/check_preview.py` previews all parts up to the largest sizes, since OpenSCAD's preview stays empty when a model has too many single pieces.
 
 ## 🗃️ History
 

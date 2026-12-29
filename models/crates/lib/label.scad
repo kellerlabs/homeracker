@@ -103,7 +103,7 @@ module crate_label_slits(positions, heights, anchor = CENTER, spin = 0, orient =
   _size = [KL_CRATE_LABEL_SLIT_WIDTH, KL_CRATE_RIB_DEPTH, KL_CRATE_LABEL_HEIGHT];
   attachable(anchor, spin, orient, size = _size) {
     // the box's BACK + BOTTOM edge lies on the wall's cavity side at the crate's bottom face
-    move([0, _size.y / 2, -_size.z / 2]) for (height = heights) up(height + KL_CRATE_LABEL_SLIT_Z) {
+    move([0, _size.y / 2, -_size.z / 2]) render(convexity = KL_CRATE_CONVEXITY) for (height = heights) up(height + KL_CRATE_LABEL_SLIT_Z) {
       // side view, x is the distance
       for (x = positions)
         right(x) zrot(-90) xrot(90) linear_extrude(_size.x, center = true)
@@ -162,7 +162,7 @@ module crate_label_plate(width = 28.2, text = "", text_size = KL_CRATE_LABEL_TEX
   attachable(anchor, spin, orient, size = _size, anchors = [_seat]) {
     // front view, y = 0 is the back of the plate
     move([0, _size.y / 2, -_size.z / 2]) {
-      color(_plate_color) difference() {
+      color(_plate_color) render(convexity = KL_CRATE_CONVEXITY) difference() {
         xrot(90) {
           _crate_label_stack(width, _levels, KL_CRATE_LABEL_ROUNDING);
           _crate_label_stack(KL_CRATE_LABEL_FOOT_WIDTH, [for (level = _levels)[level[0], level[1], level[1]]], KL_CRATE_LABEL_FOOT_ROUNDING);
