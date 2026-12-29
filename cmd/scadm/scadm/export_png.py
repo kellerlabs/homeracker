@@ -1,13 +1,18 @@
 """Export isometric preview PNGs from OpenSCAD model files."""
 
 import logging
-import os
 import shutil
 import subprocess
 from pathlib import Path
 from typing import Optional
 
-from scadm.installer import find_openscad_exe, get_install_paths, get_system_platform, get_workspace_root
+from scadm.installer import (
+    find_openscad_exe,
+    get_install_paths,
+    get_openscad_env,
+    get_system_platform,
+    get_workspace_root,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -100,12 +105,9 @@ def export_png(
     if get_system_platform() == "linux" and shutil.which("xvfb-run"):
         cmd = ["xvfb-run", "-a"] + cmd
 
-    env = os.environ.copy()
-    env["OPENSCADPATH"] = str(libraries_dir)
-
     logger.info("Exporting PNG: %s -> %s", input_file, output)
 
-    result = subprocess.run(cmd, env=env, capture_output=True, text=True, check=False)
+    result = subprocess.run(cmd, env=get_openscad_env(install_dir), capture_output=True, text=True, check=False)
 
     if result.returncode == 0 and output.exists():
         size = output.stat().st_size

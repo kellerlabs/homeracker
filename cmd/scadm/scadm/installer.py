@@ -9,7 +9,9 @@ import shutil
 import stat
 import subprocess
 import tarfile
+import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -59,6 +61,22 @@ def get_install_paths(workspace_root: Optional[Path] = None):
     install_dir = workspace_root / "bin" / "openscad"
     libraries_dir = install_dir / "libraries"
     return install_dir, libraries_dir
+
+
+def get_openscad_env(install_dir: Path) -> dict[str, str]:
+    """Get the environment that lets OpenSCAD find the installed libraries and fonts.
+
+    Args:
+        install_dir: The bin/openscad directory.
+
+    Returns:
+        Copy of the current environment with the OpenSCAD paths set.
+    """
+    return {
+        **os.environ,
+        "OPENSCADPATH": str(install_dir / "libraries"),
+        "OPENSCAD_FONT_PATH": str(install_dir / "fonts"),
+    }
 
 
 def download_file(url: str, dest_path: Path) -> bool:
@@ -488,6 +506,142 @@ def install_library(dep: dict, libraries_dir: Path, force: bool = False) -> bool
         return False
 
 
+def _get_font_urls(font: dict) -> list[str]:
+    """Get the download URLs of a font's files.
+
+    Args:
+        font: Font dictionary.
+
+    Returns:
+        URL of the font file, followed by the license's if the font lists one.
+    """
+    base = f"https://raw.githubusercontent.com/{font['repository']}/{font['version']}"
+    return [f"{base}/{urllib.parse.quote(font[key])}" for key in ("path", "license") if key in font]
+
+
+def get_installed_font_version(font: dict, fonts_dir: Path) -> Optional[str]:
+    """Get installed font version.
+
+    Args:
+        font: Font dictionary.
+        fonts_dir: Directory where fonts are installed.
+
+    Returns:
+        Version string, None if not installed or if the files of this version are missing or come from elsewhere.
+    """
+    font_path = fonts_dir / font["name"]
+    marker = get_installed_lib_version(font_path)
+    if not marker:
+        return None
+
+    version, *urls = marker.splitlines()
+    files_exist = all((font_path / Path(font[key]).name).exists() for key in ("path", "license") if key in font)
+    if version == font["version"] and not (files_exist and urls == _get_font_urls(font)):
+        return None
+    return version
+
+
+def install_font(font: dict, fonts_dir: Path, force: bool = False) -> bool:
+    """Install a single font. An installed font stays in place until its replacement is complete.
+
+    Args:
+        font: Font dictionary.
+        fonts_dir: Directory where fonts are installed.
+        force: Force reinstall.
+
+    Returns:
+        True if successful, False otherwise.
+    """
+    name = font["name"]
+    version = font["version"]
+    source = font.get("source", "github")
+
+    if name in ("", "..") or Path(name).name != name:
+        logger.error("Font name must be a plain folder name: %s", name)
+        return False
+
+    if source != "github":
+        logger.error("Unknown source type: %s", source)
+        return False
+
+    if get_installed_font_version(font, fonts_dir) == version and not force:
+        logger.info("%s: Up to date (%s)", name, version)
+        return True
+
+    logger.info("Installing %s %s...", name, version)
+    urls = _get_font_urls(font)
+    font_path = fonts_dir / name
+    try:
+        fonts_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=fonts_dir) as tmp:
+            staging = Path(tmp) / "new"  # pragma: no mutate  (temporary name)
+            staging.mkdir()
+            for url in urls:
+                if not download_file(url, staging / Path(urllib.parse.unquote(url)).name):
+                    return False
+            marker = "\n".join([version, *urls])
+            (staging / ".version").write_text(marker, encoding="utf-8")  # pragma: no mutate  (case-insensitive)
+
+            if font_path.exists():
+                font_path.rename(Path(tmp) / "old")  # pragma: no mutate  (temporary name)
+            staging.rename(font_path)
+    except OSError as e:
+        logger.error("Failed to install %s: %s", name, e)
+        return False
+
+    logger.info("%s installed successfully!", name)
+    return True
+
+
+def _load_entries(workspace_root: Path, section: str, required_fields: list[str]) -> Optional[list[dict]]:
+    """Load a list of things to install from scadm.json.
+
+    Args:
+        workspace_root: Workspace root directory.
+        section: Key of the list in scadm.json.
+        required_fields: Fields every entry needs.
+
+    Returns:
+        The entries, empty if the section is missing, None if scadm.json is missing or invalid.
+    """
+    dependencies_file = workspace_root / "scadm.json"
+    if not dependencies_file.exists():
+        logger.error("Dependencies file not found: %s", dependencies_file)
+        return None
+
+    try:
+        config = json.loads(dependencies_file.read_text(encoding="utf-8"))  # pragma: no mutate  (case-insensitive)
+    except json.JSONDecodeError as e:
+        logger.error("Invalid JSON in dependencies file: %s", e)
+        return None
+
+    entries = config.get(section, [])
+    for entry in entries:
+        missing = [f for f in required_fields if f not in entry]
+        if missing:
+            logger.error("Entry in %s missing required fields: %s", section, missing)
+            return None
+    return entries
+
+
+def _is_up_to_date(name: str, current: Optional[str], version: str) -> bool:
+    """Log and return whether an installed version matches the wanted one.
+
+    Args:
+        name: Name shown in the log.
+        current: Installed version, None if not installed.
+        version: Wanted version.
+
+    Returns:
+        True if both match, False otherwise.
+    """
+    if current == version:
+        logger.info("%s: Up to date", name)
+        return True
+    logger.warning("%s: Update available (%s -> %s)", name, current or "not installed", version)
+    return False
+
+
 def install_libraries(force: bool = False, check_only: bool = False, workspace_root: Optional[Path] = None) -> bool:
     """Install all libraries.
 
@@ -502,43 +656,48 @@ def install_libraries(force: bool = False, check_only: bool = False, workspace_r
     if workspace_root is None:
         workspace_root = get_workspace_root()
 
-    dependencies_file = workspace_root / "scadm.json"
-    if not dependencies_file.exists():
-        logger.error("Dependencies file not found: %s", dependencies_file)
+    dependencies = _load_entries(workspace_root, "dependencies", ["name", "repository", "version"])
+    if dependencies is None:
         return False
-
-    try:
-        with open(dependencies_file, "r", encoding="utf-8") as f:
-            data = json.load(f)
-    except json.JSONDecodeError as e:
-        logger.error("Invalid JSON in dependencies file: %s", e)
-        return False
-
-    dependencies = data.get("dependencies", [])
-    success = True
-
-    required_fields = ["name", "repository", "version"]
-    for dep in dependencies:
-        missing = [f for f in required_fields if f not in dep]
-        if missing:
-            logger.error("Dependency missing required fields: %s", missing)
-            return False
 
     _, libraries_dir = get_install_paths(workspace_root)
+    if check_only:
+        checks = [
+            _is_up_to_date(dep["name"], get_installed_lib_version(libraries_dir / dep["name"]), dep["version"])
+            for dep in dependencies
+        ]
+        return all(checks)
+
     libraries_dir.mkdir(parents=True, exist_ok=True)
+    results = [install_library(dep, libraries_dir, force=force) for dep in dependencies]
+    return all(results)
 
-    for dep in dependencies:
-        if check_only:
-            current = get_installed_lib_version(libraries_dir / dep["name"])
-            if current != dep["version"]:
-                logger.warning(
-                    "%s: Update available (%s -> %s)", dep["name"], current or "not installed", dep["version"]
-                )
-                success = False
-            else:
-                logger.info("%s: Up to date", dep["name"])
-        else:
-            if not install_library(dep, libraries_dir, force=force):
-                success = False
 
-    return success
+def install_fonts(force: bool = False, check_only: bool = False, workspace_root: Optional[Path] = None) -> bool:
+    """Install all fonts.
+
+    Args:
+        force: Force reinstall.
+        check_only: Only check status.
+        workspace_root: Workspace root directory (auto-detected if None).
+
+    Returns:
+        True if all fonts processed successfully, False otherwise.
+    """
+    if workspace_root is None:
+        workspace_root = get_workspace_root()
+
+    fonts = _load_entries(workspace_root, "fonts", ["name", "repository", "version", "path"])
+    if fonts is None:
+        return False
+
+    install_dir, _ = get_install_paths(workspace_root)
+    fonts_dir = install_dir / "fonts"
+    if check_only:
+        checks = [
+            _is_up_to_date(font["name"], get_installed_font_version(font, fonts_dir), font["version"]) for font in fonts
+        ]
+        return all(checks)
+
+    results = [install_font(font, fonts_dir, force=force) for font in fonts]
+    return all(results)

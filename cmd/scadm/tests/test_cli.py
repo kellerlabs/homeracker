@@ -62,6 +62,23 @@ class VscodeTests(unittest.TestCase):
 class InstallTests(unittest.TestCase):
     """Tests for the install subcommand."""
 
+    def setUp(self):
+        patcher = patch("scadm.cli.install_fonts", return_value=True)
+        self.mock_fonts = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_fonts_follow_libs(self, *_):
+        self.assertEqual(run_cli("install", "--libs-only", "--force", "--check"), 0)
+        self.mock_fonts.assert_called_once_with(force=True, check_only=True)
+
+    def test_openscad_only_skips_fonts(self, *_):
+        self.assertEqual(run_cli("install", "--openscad-only"), 0)
+        self.mock_fonts.assert_not_called()
+
+    def test_fonts_failure(self, *_):
+        self.mock_fonts.return_value = False
+        self.assertEqual(run_cli("install"), 1)
+
     def test_installs_both(self, mock_openscad, mock_libs):
         self.assertEqual(run_cli("install"), 0)
         mock_openscad.assert_called_once_with(force=False, check_only=False, info=False)
