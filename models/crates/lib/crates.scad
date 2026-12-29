@@ -149,9 +149,10 @@ module crate(size_inner = [84, 84, 84], bottom_strength = KL_CRATE_BOTTOM_STRENG
   _seam_top = KL_CRATE_SINK + _stack_height;
 
   _mid_rib_centers = [for (i = [0:1:_mid_ribs - 1]) _seam_bottom + _KL_CRATE_RIM_CENTER + _stack_height * (i + 1) / (_mid_ribs + 1)];
+  // rims stay HR_EPSILON behind the walls' ends, a color border in one plane exports jagged
   _rims = [
     [
-      [_KL_CRATE_SEAT_DEPTH - KL_TOLERANCE, 0],
+      [_KL_CRATE_SEAT_DEPTH - KL_TOLERANCE + HR_EPSILON, HR_EPSILON],
       [KL_CRATE_RIB_DEPTH, _seam_bottom + _KL_CRATE_BOTTOM_RIM_SEAT],
       [KL_CRATE_RIB_DEPTH, _seam_bottom + KL_CRATE_RIM_STRENGTH],
       [_KL_CRATE_INSIDE_WALL, _seam_bottom + KL_CRATE_RIM_STRENGTH + _KL_CRATE_RIM_REACH]
@@ -215,11 +216,12 @@ module crate_lid(size_inner = [84, 84], stations_x = 0, stations_y = 0,
   _sides = _crate_sides(_size_inner, stations_x, stations_y);
   _size = [_size_inner.x + 2 * KL_CRATE_RIB_DEPTH, _size_inner.y + 2 * KL_CRATE_RIB_DEPTH, KL_CRATE_LID_HEIGHT];
   _above_seam = KL_CRATE_LID_HEIGHT - KL_CRATE_SINK;
+  // rims stay HR_EPSILON behind the walls' ends, a color border in one plane exports jagged
   _rim = [
-    [_KL_CRATE_SEAT_DEPTH - KL_TOLERANCE, 0],
+    [_KL_CRATE_SEAT_DEPTH - KL_TOLERANCE + HR_EPSILON, HR_EPSILON],
     [KL_CRATE_RIB_DEPTH, KL_CRATE_SINK + _KL_CRATE_BOTTOM_RIM_SEAT],
     [KL_CRATE_RIB_DEPTH, KL_CRATE_SINK + KL_CRATE_RIM_STRENGTH],
-    [KL_CRATE_RIB_DEPTH + KL_CRATE_RIM_STRENGTH - _above_seam, KL_CRATE_LID_HEIGHT]
+    [KL_CRATE_RIB_DEPTH + KL_CRATE_RIM_STRENGTH - _above_seam + HR_EPSILON, KL_CRATE_LID_HEIGHT - HR_EPSILON]
   ];
   _plate = [[KL_CRATE_WALL_STRENGTH, 0], [KL_CRATE_WALL_STRENGTH, KL_CRATE_LID_HEIGHT]];
   attachable(anchor, spin, orient, size = _size, anchors = _crate_station_anchors(_sides, _size_inner, KL_CRATE_SINK - _size.z / 2)) {
