@@ -3,7 +3,7 @@
 Thin-walled crates that stack and lock together, with no moving parts on the crate itself.
 
 > [!NOTE]
-> Work in progress. Gridfinity crate, wall extension, lid, latch and splice bar are test-printed. Label plates are not.
+> Work in progress. All Gridfinity parts, latch, splice bar and label plates are test-printed, except for the grooves in the underside of crate and lid. The label slits are still tight in some filaments.
 
 ## 📌 What
 
@@ -11,7 +11,7 @@ Thin-walled crates that stack and lock together, with no moving parts on the cra
 - **Closing stations**: rib pairs on all four sides take either a latch or a splice bar. Everything stays inside the crate's outline.
 - **Any size**: cavity, bottom and number of stations are parameters.
 - **Labels**: detachable plates that stand in slits beside the closing stations.
-- **Gridfinity crate**: a crate with a baseplate and magnet pockets built into its bottom, sized in grid units.
+- **Gridfinity crate**: a crate with a baseplate and magnet pockets built into its bottom, sized in grid units. Its underside nests in the stacking lips of the bins below.
 
 ![Open closing station](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/closing_station_open.jpg)
 
@@ -48,6 +48,18 @@ Two printed Gridfinity crates of 1 x 1 x 6 units, stacked:
 | Without connectors | With latches | With a splice bar and lock pin |
 |---|---|---|
 | ![Stacked crates](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_1x1x6_stacked.jpg) | ![Stacked crates with latches](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_1x1x6_stacked_latches.jpg) | ![Stacked crates with a splice bar](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_1x1x6_stacked_splice_bar.jpg) |
+
+A Gridfinity crate of 2 x 2 x 6 units in two colors:
+
+| Crate | With label plates |
+|---|---|
+| ![Two-color crate](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_2x2x6_two_color.jpg) | ![Two-color crate with label plates](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_2x2x6_label_plates.jpg) |
+
+With bins of 6 units inside. Their stacking lips stick out and hold the crate or lid above:
+
+| One 2 x 2 bin | Bins of 1 x 1 and 1 x 2 |
+|---|---|
+| ![Crate with a 2 x 2 bin](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_2x2x6_with_bin_2x2.jpg) | ![Crate with a 1 x 1 and a 1 x 2 bin](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_2x2x6_with_bins_1x1_1x2.jpg) |
 
 With wall extension and lid, and with one more crate added at the bottom:
 
@@ -90,7 +102,7 @@ crate([84, 84, 82])
 
 - All sizes are inner measurements. Bins stand on the bottom, so the grid and the magnets take none of the height.
 - The bottom is 2.8mm thick: 2.2mm for magnets and glue, 0.6mm below them. The grid stiffens it.
-- ⚠️ A stacking lip needs 3.8mm on top of a bin's own units. Under the lid there is space for it. Under another crate, the topmost bin has to be one without a lip, or one unit lower.
+- A stacking lip rises 3.8mm above a bin's own units. Crates and lids have grooves for it in their underside, so a 6 unit crate takes 6 unit bins with or without a lip.
 
 Lowest inner heights with closing stations at top and bottom:
 
@@ -112,8 +124,8 @@ At 5 units the lock pin hole at the top runs into the cradle at the bottom. See 
 ### 🎩 Lids
 
 - A lid takes the same latches and splice bars as a crate on top would. Size and stations have to match the crate.
-- Print it upside down, as the parts files place it. It needs no supports.
-- The underside of the Gridfinity lid is a bin base grid. It nests in the stacking lips of the topmost bins and keeps them in place, with `magnet_holes` also magnetically on bins with top magnets.
+- Print it upside down, as the parts files place it. It needs no supports, and the top gets the print bed's texture.
+- The underside of the Gridfinity lid is the same bin base grid as on the Gridfinity crate. It nests in the stacking lips of the topmost bins and keeps them in place, with `magnet_holes` also magnetically on bins with top magnets.
 - It also fits on a single bin with a stacking lip, as a [hat](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_lid_1x1_on_bin.jpg).
 - The top is flat, so a crate on top of a lid isn't held in place.
 
@@ -156,6 +168,15 @@ Run all three after every change to a crate, station, lid, label or connector:
 - `python models/crates/test/check_mesh.py` exports all parts in several sizes and looks for non-manifold edges and loose bodies.
 - `python models/crates/test/check_preview.py` previews all parts up to the largest sizes, since OpenSCAD's preview stays empty when a model has too many single pieces.
 
+## 📸 Renders
+
+The label plate has its own color scheme, since charcoal disappears on the default one:
+
+```bash
+find models/crates -path '*/parts/*.scad' -not -name '_*' -exec scadm export-png {} \;
+scadm export-png models/crates/parts/label_plate.scad --colorscheme Metallic
+```
+
 ## 🗃️ History
 
 The [drafts](https://github.com/kellerlabs/assets/tree/main/homeracker/models/crates/drafts) show how the closing stations evolved, with sources and STLs.
@@ -169,5 +190,4 @@ The [drafts](https://github.com/kellerlabs/assets/tree/main/homeracker/models/cr
 
 Not planned for now:
 
-- A checkbox that adds height for the stacking lip of the topmost bin. Heights then stop being multiples of 7mm.
 - Wall extensions in every height from 6 units up. The three sizes are easier to reuse when a crate gets rebuilt for new contents.

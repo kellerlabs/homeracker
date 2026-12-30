@@ -12,7 +12,7 @@ part = "assembly";  // [assembly, print]
 units_x = 2;  // [1:1:7]
 // inner depth in units of 42mm, the footprint is 20.2mm larger
 units_y = 2;  // [1:1:7]
-// inner height in units of 7mm, a bin's stacking lip needs 3.8mm on top of its own units
+// inner height in units of 7mm, the same as the tallest bin inside
 units_z = 6;  // [6:1:44]
 
 /* [Options] */

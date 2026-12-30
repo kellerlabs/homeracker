@@ -17,8 +17,8 @@
 - Magnet pockets are cut into that bottom: 2.2mm for a 2mm magnet and glue, 0.6mm below it.
 - All sizes are inner measurements in Gridfinity units, 42mm wide and 7mm high.
 - The inner height is at least 6 units, for crates and wall extensions alike. Below 41mm from seam to seam, the lock pin hole runs into the cradle.
-- Crate heights stay multiples of 7mm, without extra height for the stacking lip of the topmost bin.
-- The lid's underside is a bin base grid, so the topmost bins nest in it like in another bin.
+- Crate heights stay multiples of 7mm. The stacking lip of the topmost bin reaches into the underside of the crate or lid above.
+- The underside of crates and lids is a bin base grid, flush with the bottom rim. Its grooves are 4.05mm deep and run inside the ridges of the baseplate grid, so the bottom stays 2.8mm thick and every cell stands on the print bed.
 - Horizontal ribs are spread evenly between the rims, by default one per 84mm of outer height.
 - Closing stations per side, by grid units:
 
@@ -38,7 +38,10 @@
 ## 📊 Consequences
 
 - ✅ Crates and wall extensions can be combined freely, their heights add up in whole units.
-- ⚠️ Under another crate, the topmost bin has to be one without a stacking lip, or one unit lower.
+- ✅ Any bin as high as the crate fits under another crate, with or without a stacking lip.
+- ✅ Gridfinity lids print either way up. The parts file places them upside down, so the top gets the print bed's texture.
+- ⚠️ Between groove and cavity, the wall around each cell is 0.44mm thin.
+- ✅ Bins with a stacking lip have 0.25mm of vertical play, so bins that print slightly too high still let the latches close.
 - ✅ The grid acts as stiffening ribs.
 - ✅ Bins stand on the bottom and get the full inner height.
 - ⚠️ A Gridfinity crate can't be turned into a plain one. `crate()` covers that case.

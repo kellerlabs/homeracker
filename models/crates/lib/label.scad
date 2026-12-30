@@ -44,8 +44,8 @@ KL_CRATE_LABEL_ROUNDING = 2;
 KL_CRATE_LABEL_FOOT_ROUNDING = 1;
 KL_CRATE_LABEL_CHAMFER = 0.4;
 KL_CRATE_LABEL_TEXT_SIZE = 6;
-KL_CRATE_LABEL_TEXT_DEPTH = PRINTING_LAYER_HEIGHT * 3;
-KL_CRATE_LABEL_TEXT_MARGIN = 1.6;  // to the left and right edge
+KL_CRATE_LABEL_TEXT_DEPTH = PRINTING_LAYER_HEIGHT * 5;  // dark plates shine through thinner text
+KL_CRATE_LABEL_TEXT_MARGIN = 1.6;                       // to the left and right edge
 
 KL_CRATE_LABEL_SLIT_WIDTH = KL_CRATE_LABEL_FOOT_WIDTH + KL_TOLERANCE;
 KL_CRATE_LABEL_SLIT_DEPTH = 4;                                                                 // at its front

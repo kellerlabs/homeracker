@@ -8,7 +8,7 @@ include <../lib/gridfinity_crate.scad>
 include <../../gridfinity/lib/bin.scad>
 
 // which parts to intersect
-clash = "none";  // [none, crates, latch, latch_lower, splice, pin, pin_splice, bin, bin_stacked, bin_lip, magnets, lid_crate, lid_bin, lid_bin_no_lip, extension, extension_bin, label, label_pin]
+clash = "none";  // [none, crates, latch, latch_lower, splice, pin, pin_splice, bin, bin_stacked, bin_lip, gridfinity_crates, magnets, lid_crate, lid_bin, lid_bin_no_lip, extension, extension_bin, label, label_pin]
 // the label is flat where it meets the crate, so coarse curves are enough
 $fn = clash == "label" || clash == "label_pin" ? 32 : 100;
 // connector position in mm, away from the crate and up
@@ -59,7 +59,7 @@ units = [2, 1, 6];
 
 module gridfinity_crate_below() gridfinity_crate(units.x, units.y, units.z, anchor = BOTTOM) children();
 
-module full_bin(stacking_lip) up(KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH) bin(units.x, units.y, units.z, stacking_lip = stacking_lip, anchor = BOTTOM);
+module full_bin(stacking_lip) up(KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH + lift) bin(units.x, units.y, units.z, stacking_lip = stacking_lip, anchor = BOTTOM);
 
 // a wall extension's label plate in its holder, moved by out and lift
 module extension_label() {
@@ -78,9 +78,10 @@ if (clash == "label") intersection() {
 } else if (clash == "bin") intersection() {
   gridfinity_crate_below();
   full_bin(true);
-} else if (clash == "bin_stacked" || clash == "bin_lip") intersection() {
+} else if (clash == "bin_stacked" || clash == "bin_lip" || clash == "gridfinity_crates") intersection() {
   up(units.z * KL_GRIDFINITY_HEIGHT_UNIT + KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH) gridfinity_crate_below();
-  full_bin(clash == "bin_lip");
+  if (clash == "gridfinity_crates") gridfinity_crate_below();
+  else full_bin(clash == "bin_lip");
 } else if (clash == "lid_crate" || clash == "lid_bin" || clash == "lid_bin_no_lip") intersection() {
   up(units.z * KL_GRIDFINITY_HEIGHT_UNIT + KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH) gridfinity_crate_lid(units.x, units.y, anchor = BOTTOM);
   if (clash == "lid_crate") gridfinity_crate_below();

@@ -15,6 +15,7 @@ FIT = Path(__file__).resolve().parent / "fit.scad"
 OPENSCAD_DIR = FIT.parents[3] / "bin" / "openscad"
 OPENSCAD = next((p for p in (OPENSCAD_DIR / "openscad.com", OPENSCAD_DIR / "openscad") if p.exists()), None)
 TOUCH_VOLUME = 0.01  # mm3, faces that touch leave slivers
+NO_OVERLAP = "ERROR: Current top level object is empty."  # how OpenSCAD reports parts that share nothing
 
 # Splice bar insertion, [away from the crate, up] in mm
 SPLICE_PATH = [(0, 0), (0, 1.5), (0, 3), (0.8, 3.8), (1.6, 4.6), (2.5, 4.6), (3.5, 4.6), (5, 4.6), (7, 4.6), (9, 4.6)]
@@ -41,7 +42,10 @@ CHECKS = [
     ("magnets in the Gridfinity crate", {"clash": "magnets"}, False),
     ("6 unit bin in a 6 unit crate", {"clash": "bin"}, False),
     ("6 unit bin without lip under a stacked crate", {"clash": "bin_stacked"}, False),
-    ("6 unit bin with lip under a stacked crate", {"clash": "bin_lip"}, True),
+    ("6 unit bin with lip under a stacked crate", {"clash": "bin_lip"}, False),
+    ("6 unit bin up 0.2 under a stacked crate", {"clash": "bin_lip", "lift": 0.2}, False),
+    ("6 unit bin up 0.4 under a stacked crate", {"clash": "bin_lip", "lift": 0.4}, True),
+    ("Gridfinity crate on its crate", {"clash": "gridfinity_crates"}, False),
     ("Gridfinity lid on its crate", {"clash": "lid_crate"}, False),
     ("6 unit bin with lip under the lid", {"clash": "lid_bin"}, False),
     ("6 unit bin without lip under the lid", {"clash": "lid_bin_no_lip"}, False),
@@ -110,7 +114,8 @@ def overlap(stl, params):
         check=False,
     )
     log = run.stdout + run.stderr
-    if "WARNING" in log or "ERROR" in log or (not stl.exists() and "object is empty" not in log):
+    problems = log.replace(NO_OVERLAP, "")
+    if "WARNING" in problems or "ERROR" in problems or (not stl.exists() and NO_OVERLAP not in log):
         raise RuntimeError(f"{params}: {log}")
     return volume(stl) if stl.exists() else 0
 
