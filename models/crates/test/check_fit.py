@@ -21,7 +21,9 @@ NO_OVERLAP = "ERROR: Current top level object is empty."  # how OpenSCAD reports
 SPLICE_PATH = [(0, 0), (0, 1.5), (0, 3), (0.8, 3.8), (1.6, 4.6), (2.5, 4.6), (3.5, 4.6), (5, 4.6), (7, 4.6), (9, 4.6)]
 
 # Label plate removal, [away from the crate, up] in mm
-LABEL_PATH = [(0, 0), (0, 2), (0, 4), (1, 4), (2.5, 4), (4, 4), (6, 4), (10, 4)]
+# The foot's springy loop has to bend on the way up, so it is only checked where it is free
+LABEL_PATH = [(0, 0), (0, 0.7), (1, 5), (2.5, 5), (4, 5), (6, 5), (10, 5)]
+LABEL_LIFTS = (0, 1, 2, 3, 4, 5)
 
 # Every kind of field on a side: grid units, field from the left
 LABEL_FIELDS = [(2, 0), (2, 1), (3, 0), (4, 0), (4, 1), (5, 0), (5, 1), (6, 0), (6, 1), (7, 0), (7, 1)]
@@ -56,7 +58,12 @@ CHECKS = [
         for row, rows in ((0, {}), (1, {"label_units": [2, 12], "label_row": 1}))
         for out, up in LABEL_PATH
     ),
-    ("label pulled straight out", {"clash": "label", "out": 0.3}, True),
+    *(
+        (f"wide part of the label up {up}", {"clash": "label", "label_wide_part": 1, "lift": up}, False)
+        for up in LABEL_LIFTS
+    ),
+    *((f"label held at up {up}", {"clash": "label", "lift": up}, True) for up in (1.5, 2.5)),
+    ("label pulled straight out", {"clash": "label", "out": 0.4}, True),
     ("label pushed down", {"clash": "label", "lift": -0.1}, True),
     ("label moved to a side", {"clash": "label", "side": 0.09}, False),
     ("label moved too far to a side", {"clash": "label", "side": 0.2}, True),
@@ -67,7 +74,7 @@ CHECKS = [
             False,
         )
         for units, field in LABEL_FIELDS
-        for up in (0, 4)
+        for up in (0, 0.7)
     ),
     ("lock pin without grip beside a label", {"clash": "label_pin"}, False),
     *((f"lock pin pulled out {out} over a label", {"clash": "label_pin", "pin_out": out}, False) for out in (5, 10, 20)),

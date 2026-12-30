@@ -2,7 +2,7 @@
 
 ## 📌 Status
 
-**Accepted**: 2026-12-29
+**Accepted**: 2026-12-30
 
 ## 🤔 Context
 
@@ -12,8 +12,13 @@
 
 ## 🔧 Decision
 
-- The foot of a 2mm plate stands in a 4mm deep slit in the rib below, flush with the wall.
-- The slit has 0.2mm of tolerance. Its bottom millimeter has only 0.1mm from front to back, so friction and gravity hold the plate.
+- The foot of a 2mm plate stands in a 5mm deep slit in the rib below, flush with the wall.
+- The foot is one closed loop, like on a lock pin: two sides, round turns and a wide dome that rises when the sides move in. It is 1.2mm thick, three lines.
+- The slit's ends are hollow by 0.4mm, the loop's sides bulge by the same amount and run parallel to them, so the plate clicks in.
+- The slit has 0.3mm of tolerance in width and thickness.
+- The crate only has the hollow. The spring and its wear are on the label, which is cheap to replace.
+- The foot has a 0.4mm chamfer at its lower front edge, which leads it into the slit. A chamfer all around would cost the loop its first layer, together with the slicer's elephant foot compensation.
+- The plate has a 1mm chamfer at its back top edge, so it can be lifted out of the slit below the upper rib of a 6 unit extension.
 - The part of the plate beside the foot rests on the rib's 45 degree slope, which keeps wide plates level.
 - Edges that stand upright on the print bed are rounded, and the slit's front ends in a flat 0.4mm ledge, so nothing bulges into the fit.
 - Foot and height are the same on every plate. Only the width varies, up to 0.1mm away from the stations.
@@ -22,6 +27,9 @@
 ### ❌ Alternatives
 
 - **3x1mm magnets in plate and wall**: two magnets per label are expensive, need gluing with the right polarity and put a boss on the wall.
+- **Slit that narrows towards its bottom**: the plate wedges in, but the grip came from the seam. Slits that differ by 0.1mm didn't grip in the expected order.
+- **Two open springy arms**: they click in, but their free tips print badly.
+- **Thinner loops**: a 0.84mm loop shakes loose, a 1mm loop only clicked into one of three equal slits.
 - **Slits as wide as the field**: each field width needs its own plates.
 
 ## 📊 Consequences
@@ -29,5 +37,7 @@
 - ✅ A label costs only filament.
 - ✅ Any plate fits any slit with room for its width, on crates and wall extensions.
 - ✅ Plates stay clear of the splice bar's lock pin.
-- ⚠️ The grip depends on how accurately printer and filament hit 0.1mm. It isn't test-printed yet.
+- ✅ Matte PLA plates click into all three slits of a basic PLA strip and don't shake loose.
+- ⚠️ In a matte PLA strip the same plates slide in without a click, and several hard knocks upside down shake them loose.
+- ⚠️ New plates are hard to put in and take off the first few times.
 - ⚠️ Sides of 1 Gridfinity unit have no space for a label.

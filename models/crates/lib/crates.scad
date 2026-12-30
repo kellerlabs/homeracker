@@ -136,7 +136,7 @@ function _crate_levels(size_inner, profile) =
  *   stations_y (int|list, default=0): Closing stations on the left and on the right.
  *   mid_ribs (int, default=0): Horizontal ribs, spread evenly between the two rims.
  *   label_slits (bool, default=true): Slits for crate_label_plate() in the middle of each field beside and between the
- *     stations, where at least 19.6mm of width and 39.1mm of height are free.
+ *     stations, where at least 19.7mm of width and 39mm of height are free.
  *
  * Anchors:
  *   "floor": the bottom's upper face inside the cavity.

@@ -3,7 +3,7 @@
 Thin-walled crates that stack and lock together, with no moving parts on the crate itself.
 
 > [!NOTE]
-> Work in progress. All Gridfinity parts, latch, splice bar and label plates are test-printed, except for the grooves in the underside of crate and lid. The label slits are still tight in some filaments.
+> Work in progress. All Gridfinity parts, latch, splice bar and label plates are test-printed, except for the grooves in the crate's underside. The label plate's springy foot was tested on a strip with slits.
 
 ## 📌 What
 
@@ -24,7 +24,7 @@ Thin-walled crates that stack and lock together, with no moving parts on the cra
 
 Tips for latches:
 
-- 🔁 Latches are consumables, so keep spares and replace one when the crates start to wobble. There is no data yet on how fast they wear, a [creep test](latch-creep-test.md) is running.
+- 🔁 Latches are consumables, so keep spares and replace one when the crates start to wobble. In a running [creep test](latch-creep-test.md), about half of the stretch became permanent within 24 hours.
 - 🖨️ Test latches are printed in TPU 95A with 3 walls and 100% infill in a rectilinear pattern.
 - 🌡️ Don't leave closed latches in the heat, for example in a parked car. They deform permanently and lose tension.
 
@@ -131,10 +131,10 @@ At 5 units the lock pin hole at the top runs into the cradle at the bottom. See 
 
 ### 🏷️ Labels
 
-Every field beside or between closing stations has a slit in the rib below it. Fields need 19.6mm of width and 39.1mm of height, so sides of 1 Gridfinity unit have none.
+Every field beside or between closing stations has a slit in the rib below it. Fields need 19.7mm of width and 39mm of height, so sides of 1 Gridfinity unit have none.
 
-- **Put on**: push the foot of the [label plate](parts/label_plate.scad) into the slit along the wall. The last millimeter is tighter and grips it.
-- **Take off**: lift it by 4mm and pull it out.
+- **Put on**: push the foot of the [label plate](parts/label_plate.scad) into the slit and tilt the plate slightly to the front, so both sides go in. The foot is a springy loop that clicks into the hollow ends of the slit. New plates are stiff the first few times.
+- **Take off**: pull one side up first, lift the plate by 5mm and take it out to the front.
 
 The foot is the same on all plates, so any plate fits any slit that has room for its width. The wide part rests on the rib's slope, which keeps wide plates level. These are the widest plates for Gridfinity crates:
 
@@ -191,3 +191,4 @@ The [drafts](https://github.com/kellerlabs/assets/tree/main/homeracker/models/cr
 Not planned for now:
 
 - Wall extensions in every height from 6 units up. The three sizes are easier to reuse when a crate gets rebuilt for new contents.
+- 1mm thin label plates that bend into place between two ribs. Each rib distance needs its own plate.

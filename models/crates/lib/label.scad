@@ -37,30 +37,39 @@ KL_CRATE_LABEL_PRIMARY_COLOR = HR_CHARCOAL;
 KL_CRATE_LABEL_TEXT_COLOR = HR_WHITE;
 
 KL_CRATE_LABEL_THICKNESS = 2;
-KL_CRATE_LABEL_HEIGHT = 23.9;    // fits every field from KL_CRATE_LABEL_FIELD_HEIGHT_MIN up
+KL_CRATE_LABEL_HEIGHT = 24.9;    // fits every field from KL_CRATE_LABEL_FIELD_HEIGHT_MIN up
 KL_CRATE_LABEL_FOOT_WIDTH = 17;  // the same on every plate, so any plate fits any slit
 KL_CRATE_LABEL_WIDTH_MIN = 19;
 KL_CRATE_LABEL_ROUNDING = 2;
-KL_CRATE_LABEL_FOOT_ROUNDING = 1;
 KL_CRATE_LABEL_CHAMFER = 0.4;
+KL_CRATE_LABEL_TOP_CHAMFER = 1;  // at the back, room to lift the plate below the upper rib
 KL_CRATE_LABEL_TEXT_SIZE = 6;
 KL_CRATE_LABEL_TEXT_DEPTH = PRINTING_LAYER_HEIGHT * 5;  // dark plates shine through thinner text
 KL_CRATE_LABEL_TEXT_MARGIN = 1.6;                       // to the left and right edge
 
-KL_CRATE_LABEL_SLIT_WIDTH = KL_CRATE_LABEL_FOOT_WIDTH + KL_TOLERANCE;
-KL_CRATE_LABEL_SLIT_DEPTH = 4;                                                                 // at its front
-KL_CRATE_LABEL_SLIT_FRONT = KL_CRATE_WALL_STRENGTH + KL_CRATE_LABEL_THICKNESS + KL_TOLERANCE;  // distance
-KL_CRATE_LABEL_SLIT_LEDGE = 2 * PRINTING_LAYER_HEIGHT;                                         // the slit's front ends flat where the slope would leave a sharp edge
-KL_CRATE_LABEL_SLIT_ROUNDING = 1;                                                              // where the slit's ends open into the slope
+KL_CRATE_LABEL_SLIT_TOLERANCE = 0.3;
+KL_CRATE_LABEL_SLIT_WIDTH = KL_CRATE_LABEL_FOOT_WIDTH + KL_CRATE_LABEL_SLIT_TOLERANCE;
+KL_CRATE_LABEL_SLIT_DEPTH = 5;                                                                                  // at its front
+KL_CRATE_LABEL_SLIT_FRONT = KL_CRATE_WALL_STRENGTH + KL_CRATE_LABEL_THICKNESS + KL_CRATE_LABEL_SLIT_TOLERANCE;  // distance
+KL_CRATE_LABEL_SLIT_LEDGE = 2 * PRINTING_LAYER_HEIGHT;                                                          // the slit's front ends flat where the slope would leave a sharp edge
+KL_CRATE_LABEL_SLIT_ROUNDING = 1;                                                                               // where the slit's ends open into the slope
 KL_CRATE_LABEL_SLIT_Z = KL_CRATE_RIB_DEPTH - KL_CRATE_LABEL_SLIT_FRONT - KL_CRATE_LABEL_SLIT_LEDGE - KL_CRATE_LABEL_SLIT_DEPTH;
-KL_CRATE_LABEL_GRIP_TOLERANCE = 0.1;  // thickness of the plate in the slit's tight bottom
-KL_CRATE_LABEL_GRIP_HEIGHT = 1;
+
+// the slit's ends and the foot bulge in parallel, the bulge starts below the rounding of the slit's ends and is deepest in its middle
+KL_CRATE_LABEL_BULGE = 0.4;
+KL_CRATE_LABEL_BULGE_TOP = 5.9;  // above the slit's bottom
+// the foot is one closed loop: sides, round turns and a dome that rises when the sides move in
+KL_CRATE_LABEL_LOOP_THICKNESS = 1.2;  // three lines
+KL_CRATE_LABEL_LOOP_TURN_WIDTH = 2;   // of the center line
+KL_CRATE_LABEL_LOOP_TURN_Z = 1.4;     // where the turns start
+KL_CRATE_LABEL_LOOP_DOME_TOP = 4.4;
+KL_CRATE_LABEL_LOOP_FILLET = 0.3;  // of the inner corners
 
 KL_CRATE_LABEL_Z = KL_CRATE_LABEL_SLIT_Z + KL_TOLERANCE;                                // bottom edge of the plate, it rests on the slope
 KL_CRATE_LABEL_SLOPE = KL_CRATE_RIB_DEPTH - KL_CRATE_WALL_STRENGTH - KL_CRATE_LABEL_Z;  // the slope meets the plate's back this far above its bottom edge
 KL_CRATE_LABEL_LIFT = KL_CRATE_LABEL_SLIT_DEPTH - KL_TOLERANCE;                         // until the plate can move out
 KL_CRATE_LABEL_FIELD_WIDTH_MIN = KL_CRATE_LABEL_SLIT_WIDTH + 2 * KL_CRATE_LABEL_SLIT_ROUNDING + 0.4;
-KL_CRATE_LABEL_FIELD_HEIGHT_MIN = KL_CRATE_LABEL_Z + KL_CRATE_LABEL_LIFT + KL_CRATE_LABEL_HEIGHT + KL_TOLERANCE + KL_CRATE_RIB_DEPTH - KL_CRATE_WALL_STRENGTH;
+KL_CRATE_LABEL_FIELD_HEIGHT_MIN = KL_CRATE_LABEL_Z + KL_CRATE_LABEL_LIFT + KL_CRATE_LABEL_HEIGHT + KL_TOLERANCE + KL_CRATE_RIB_DEPTH - KL_CRATE_WALL_STRENGTH - KL_CRATE_LABEL_TOP_CHAMFER;
 
 /**
  * get_crate_label_fields
@@ -86,7 +95,7 @@ function get_crate_label_fields(stations, straight_length) =
 /**
  * crate_label_slits
  *
- * Internal. BOSL2 attachable. The slits for a side's label plates. They run along the wall and get tight at the bottom.
+ * Internal. BOSL2 attachable. The slits for a side's label plates. They run along the wall, their ends bulge outwards.
  *
  * Parameters:
  *   positions (list): Middles of the fields along the side, seen from outside.
@@ -95,8 +104,6 @@ function get_crate_label_fields(stations, straight_length) =
 module crate_label_slits(positions, heights, anchor = CENTER, spin = 0, orient = UP) {
   _back = KL_CRATE_WALL_STRENGTH - HR_EPSILON;  // clears the rib off the wall completely
   _front = KL_CRATE_LABEL_SLIT_FRONT;
-  _tight_front = KL_CRATE_WALL_STRENGTH + KL_CRATE_LABEL_THICKNESS + KL_CRATE_LABEL_GRIP_TOLERANCE;
-  _tight_z = KL_TOLERANCE + KL_CRATE_LABEL_CHAMFER + KL_CRATE_LABEL_GRIP_HEIGHT;
   _lip_z = KL_CRATE_LABEL_SLIT_DEPTH;
   _slope = _front + KL_CRATE_LABEL_SLIT_LEDGE;  // distance of the rib's slope at the lip
   _top = _lip_z + _slope - _back;               // the slope meets the wall here
@@ -105,11 +112,13 @@ module crate_label_slits(positions, heights, anchor = CENTER, spin = 0, orient =
   attachable(anchor, spin, orient, size = _size) {
     // the box's BACK + BOTTOM edge lies on the wall's cavity side at the crate's bottom face
     move([0, _size.y / 2, -_size.z / 2]) render(convexity = KL_CRATE_CONVEXITY) for (height = heights) up(height + KL_CRATE_LABEL_SLIT_Z) {
-      // side view, x is the distance
-      for (x = positions)
-        right(x) zrot(-90) xrot(90) linear_extrude(_size.x, center = true)
-          polygon([[_back, 0], [_tight_front, 0], [_tight_front, _tight_z], [_front, _tight_z + 0.5], [_front, _lip_z],
-            [_slope + _overshoot, _lip_z], [_back, _top + _overshoot]]);
+      for (x = positions) right(x) {
+        // side view, x is the distance
+        zrot(-90) xrot(90) linear_extrude(_size.x, center = true)
+          polygon([[_back, 0], [_front, 0], [_front, _lip_z], [_slope + _overshoot, _lip_z], [_back, _top + _overshoot]]);
+        _crate_extrude_outwards(_back, _front) xflip_copy()
+          polygon([[0, 0], [_size.x / 2, 0], [_size.x / 2 + KL_CRATE_LABEL_BULGE, KL_CRATE_LABEL_BULGE_TOP / 2], [_size.x / 2, KL_CRATE_LABEL_BULGE_TOP], [0, KL_CRATE_LABEL_BULGE_TOP]]);
+      }
       // rounded ends, a top view that follows the slope up to the wall
       intersection() {
         up(_lip_z) multmatrix([[1, 0, 0, 0], [0, 1, 1, 0], [0, 0, 1, 0]]) linear_extrude(_top - _lip_z)
@@ -143,8 +152,9 @@ function get_crate_label_text_size(text, size, font, width) =
 /**
  * 🏷️ crate_label_plate
  *
- * BOSL2 attachable. Detachable label for a crate's label slits. Its foot is held by the slit, the wide part rests on the
- * rib's slope and lies flat on the wall. To take it off, lift it and pull it out. Print it lying on its FRONT.
+ * BOSL2 attachable. Detachable label for a crate's label slits. Its foot is a springy loop that clicks into the
+ * slit, the wide part rests on the rib's slope and lies flat on the wall. To take it off, tilt one side up and pull it out.
+ * Print it lying on its FRONT.
  *
  * Parameters:
  *   width (number, default=28.2): Width in mm, the foot is the same on all plates.
@@ -165,8 +175,8 @@ module crate_label_plate(width = 28.2, text = "", text_size = KL_CRATE_LABEL_TEX
   _size = [width, KL_CRATE_LABEL_THICKNESS, KL_CRATE_LABEL_HEIGHT];
   _chamfer = KL_CRATE_LABEL_CHAMFER;
   _shoulder_front = KL_CRATE_LABEL_SLOPE - _size.y;
-  // from back to front: [distance from the back, inset, lower edge of the wide part]
-  _levels = [[0, 0, KL_CRATE_LABEL_SLOPE], [_size.y - _chamfer, 0, _shoulder_front + _chamfer], [_size.y, _chamfer, _shoulder_front + _chamfer]];
+  // from back to front: [distance from the back, inset, lower edge of the wide part, inset at the top]
+  _levels = [[0, 0, KL_CRATE_LABEL_SLOPE, KL_CRATE_LABEL_TOP_CHAMFER], [KL_CRATE_LABEL_TOP_CHAMFER, 0, KL_CRATE_LABEL_SLOPE - KL_CRATE_LABEL_TOP_CHAMFER], [_size.y - _chamfer, 0, _shoulder_front + _chamfer], [_size.y, _chamfer, _shoulder_front + _chamfer]];
   _text_z = (_shoulder_front + _size.z) / 2;
   _plate_color = debug_colors ? HR_YELLOW : KL_CRATE_LABEL_PRIMARY_COLOR;
   _seat = named_anchor("seat", [0, _size.y / 2, -_size.z / 2], BACK, 180);
@@ -177,7 +187,7 @@ module crate_label_plate(width = 28.2, text = "", text_size = KL_CRATE_LABEL_TEX
       color(_plate_color) render(convexity = KL_CRATE_CONVEXITY) difference() {
         xrot(90) {
           _crate_label_stack(width, _levels, KL_CRATE_LABEL_ROUNDING);
-          _crate_label_stack(KL_CRATE_LABEL_FOOT_WIDTH, [for (level = _levels)[level[0], level[1], level[1]]], KL_CRATE_LABEL_FOOT_ROUNDING);
+          _crate_label_foot();
         }
         if (text != "") _crate_extrude_outwards(_size.y - KL_CRATE_LABEL_TEXT_DEPTH, _size.y + HR_EPSILON) _crate_label_text(text, text_size, font, width, _text_z);
       }
@@ -188,12 +198,59 @@ module crate_label_plate(width = 28.2, text = "", text_size = KL_CRATE_LABEL_TEX
   }
 }
 
-// Rounded slab up to the plate's top from [z, inset, lower edge] levels
+// Rounded slab from [z, inset, lower edge, inset at the top] levels, without the last one the inset is the same all around
 module _crate_label_stack(width, levels, rounding) {
   kl_rounded_stack([
     for (level = levels) let(_half = width / 2 - level[1])
-    kl_rounded_level([-_half, level[2]], [_half, KL_CRATE_LABEL_HEIGHT - level[1]], level[0], rounding - level[1])
+    kl_rounded_level([-_half, level[2]], [_half, KL_CRATE_LABEL_HEIGHT - default(level[3], level[1])], level[0], rounding - level[1])
   ]);
+}
+
+// Outside of the foot's right side, parallel to the end of the slit
+function _crate_label_foot_x(z) =
+  let(_middle = KL_CRATE_LABEL_BULGE_TOP / 2) KL_CRATE_LABEL_FOOT_WIDTH / 2 + KL_CRATE_LABEL_BULGE * (1 - abs(z + KL_TOLERANCE - _middle) / _middle);
+
+// Center line of the right half of the foot's loop from inside the wide part to the middle, y = 0 is its lower edge
+function _crate_label_loop() =
+  let(
+    _radius = KL_CRATE_LABEL_LOOP_THICKNESS / 2,
+    _widest_z = KL_CRATE_LABEL_BULGE_TOP / 2 - KL_TOLERANCE,
+    _turn_z = KL_CRATE_LABEL_LOOP_TURN_Z,
+    _turn_width = KL_CRATE_LABEL_LOOP_TURN_WIDTH,
+    _dome_width = _crate_label_foot_x(_turn_z) - _radius - _turn_width,
+    _side = [for (z = [KL_CRATE_LABEL_SLOPE + 1, _widest_z, _turn_z])[_crate_label_foot_x(z) - _radius, z]],
+    _turn = [for (angle = [10:10:180])[_dome_width + _turn_width / 2 * (1 + cos(angle)), _turn_z - (_turn_z - _radius) * sin(angle)]],
+    _dome = [for (angle = [5:5:90])[_dome_width * cos(angle), _turn_z + (KL_CRATE_LABEL_LOOP_DOME_TOP - _radius - _turn_z) * sin(angle)]]
+  )
+  concat(_side, _turn, _dome);
+
+// The springy foot, z = 0 is the back of the plate and y = 0 its lower edge
+module _crate_label_foot() {
+  _depth = KL_CRATE_LABEL_THICKNESS;
+  _chamfer = KL_CRATE_LABEL_CHAMFER;
+  _slope_depth = _depth - _chamfer;  // the wide part's lower edge slopes down to here
+  _front_z = KL_CRATE_LABEL_SLOPE - _slope_depth;
+  difference() {
+    linear_extrude(_depth) xflip_copy() for (segment = pair(_crate_label_loop())) hull() for (point = segment) translate(point) circle(d = KL_CRATE_LABEL_LOOP_THICKNESS);
+    // leads the foot into the slit
+    up(_depth) xrot(45) cuboid([2 * KL_CRATE_LABEL_FOOT_WIDTH, sqrt(2) * _chamfer, sqrt(2) * _chamfer]);
+  }
+  // fillets where the loop meets the wide part, they follow its lower edge and the loop's leaning sides
+  _lean = KL_CRATE_LABEL_BULGE / (KL_CRATE_LABEL_BULGE_TOP / 2);
+  xflip_copy() {
+    multmatrix([[1, 0, _lean, 0], [0, 1, -1, 0], [0, 0, 1, 0]]) linear_extrude(_slope_depth) _crate_label_foot_fillet(KL_CRATE_LABEL_SLOPE);
+    up(_slope_depth) linear_extrude(_chamfer) _crate_label_foot_fillet(_front_z);
+  }
+}
+
+// Fillet on the right side of the loop's hollow, z is the lower edge of the wide part
+module _crate_label_foot_fillet(z) {
+  _fillet = KL_CRATE_LABEL_LOOP_FILLET;
+  _center = [_crate_label_foot_x(z - _fillet) - KL_CRATE_LABEL_LOOP_THICKNESS - _fillet, z - _fillet];
+  translate(_center) difference() {
+    square(2 * _fillet);
+    circle(_fillet);
+  }
 }
 
 // Text in the middle of the plate's wide part, cut off before its edges

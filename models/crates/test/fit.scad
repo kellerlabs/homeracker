@@ -29,6 +29,8 @@ lid = false;
 label_units = [2, 6];
 label_field = 0;
 label_row = 0;
+// only the part of the plate above its springy foot
+label_wide_part = false;
 label_pin_grip = LP_GRIP_NO_GRIP;
 // how far the lock pin is pulled out over the label
 pin_out = 0;
@@ -72,6 +74,7 @@ module extension_label() {
 if (clash == "label") intersection() {
   gridfinity_crate_extension(label_units.x, 1, label_units.y, anchor = BOTTOM);
   extension_label();
+  if (label_wide_part) up(KL_CRATE_SINK + KL_CRATE_RIM_STRENGTH + KL_CRATE_LABEL_Z + KL_CRATE_LABEL_SLOPE + lift) cuboid(1000, anchor = BOTTOM);
 } else if (clash == "label_pin") intersection() {
   move([-pin_out, -(GRIDFINITY_BASE_UNIT + KL_GRIDFINITY_CRATE_CLEARANCE) / 2, KL_CRATE_SINK + label_units.y * KL_GRIDFINITY_HEIGHT_UNIT]) lock_pin(label_pin_grip);
   extension_label();
