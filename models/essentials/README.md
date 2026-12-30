@@ -163,6 +163,24 @@ On rectangular beds the crossover shifts; `print_fit` finds it either way.
 
 [`test/print_bed.scad`](test/print_bed.scad) asserts `print_fit` against closed-form cases and renders the fitted part on its bed.
 
+## 🔤 Fonts
+
+[`lib/kl_fonts.scad`](lib/kl_fonts.scad) names the typefaces of the [style guide](../../docs/styleguide.md#-type) for `text()`:
+
+| Constant | Font | Use |
+|---|---|---|
+| `KL_FONT_HEADING` | Orbitron Black | Headings and everything important |
+| `KL_FONT_BODY` | Source Code Pro Medium | Paragraphs and subtitles |
+
+```scad
+include <homeracker/models/essentials/lib/kl_fonts.scad>
+
+text("BOLTER", font = KL_FONT_HEADING);
+```
+
+- ⚠️ OpenSCAD replaces a font it can't find without a warning. [`test/kl_fonts.scad`](test/kl_fonts.scad) asserts that both are there.
+- `scadm install` downloads both from the `fonts` list in [`scadm.json`](../../scadm.json). Projects that use these models need the same entries. Without `scadm`, install the fonts yourself.
+
 ## 📚 References
 
 - [BOSL2 `offset_sweep`](https://github.com/BelfrySCAD/BOSL2/wiki/rounding.scad#functionmodule-offset_sweep)

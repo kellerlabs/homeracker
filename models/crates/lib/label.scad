@@ -30,6 +30,7 @@
 include <BOSL2/std.scad>
 include <station.scad>
 include <../../core/lib/constants.scad>
+include <../../essentials/lib/kl_fonts.scad>
 include <../../essentials/lib/kl_rounded_stack.scad>
 
 KL_CRATE_LABEL_PRIMARY_COLOR = HR_CHARCOAL;
@@ -44,7 +45,7 @@ KL_CRATE_LABEL_FOOT_ROUNDING = 1;
 KL_CRATE_LABEL_CHAMFER = 0.4;
 KL_CRATE_LABEL_TEXT_SIZE = 6;
 KL_CRATE_LABEL_TEXT_DEPTH = PRINTING_LAYER_HEIGHT * 3;
-KL_CRATE_LABEL_FONT = "Liberation Sans:style=Bold";  // ships with OpenSCAD
+KL_CRATE_LABEL_TEXT_MARGIN = 1.6;  // to the left and right edge
 
 KL_CRATE_LABEL_SLIT_WIDTH = KL_CRATE_LABEL_FOOT_WIDTH + KL_TOLERANCE;
 KL_CRATE_LABEL_SLIT_DEPTH = 4;                                                                 // at its front
@@ -130,6 +131,16 @@ module _crate_label_slit_opening(half_width, overshoot) {
 }
 
 /**
+ * get_crate_label_text_size
+ *
+ * Returns:
+ *   The text size, reduced as far as the text needs to fit the plate's width.
+ */
+function get_crate_label_text_size(text, size, font, width) =
+  let(_text_width = textmetrics(text, size = size, font = font).size.x, _room = width - 2 * KL_CRATE_LABEL_TEXT_MARGIN)
+  _text_width > _room ? size * _room / _text_width : size;
+
+/**
  * 🏷️ crate_label_plate
  *
  * BOSL2 attachable. Detachable label for a crate's label slits. Its foot is held by the slit, the wide part rests on the
@@ -137,8 +148,9 @@ module _crate_label_slit_opening(half_width, overshoot) {
  *
  * Parameters:
  *   width (number, default=28.2): Width in mm, the foot is the same on all plates.
- *   text (string, default=""): Inlaid flush into the front, longer text gets cut off at the edges.
+ *   text (string, default=""): Inlaid flush into the front, text wider than the plate gets smaller until it fits.
  *   text_size (number, default=6): Height of the capital letters is about the same in mm.
+ *   font (string, default=KL_FONT_HEADING): Any font OpenSCAD finds, see kl_fonts.scad.
  *
  * Anchors:
  *   "seat": meets the crate's "label_<side>_<i>_<row>" anchors.
@@ -147,7 +159,7 @@ module _crate_label_slit_opening(half_width, overshoot) {
  *   crate_label_plate(28.2, "M3 x 10");
  *   gridfinity_crate(2, 2, 6) attach("label_front_0_0", "seat") crate_label_plate(28.2, "M3 x 10");
  */
-module crate_label_plate(width = 28.2, text = "", text_size = KL_CRATE_LABEL_TEXT_SIZE,
+module crate_label_plate(width = 28.2, text = "", text_size = KL_CRATE_LABEL_TEXT_SIZE, font = KL_FONT_HEADING,
   debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
   assert(width >= KL_CRATE_LABEL_WIDTH_MIN, str("width must be at least ", KL_CRATE_LABEL_WIDTH_MIN));
   _size = [width, KL_CRATE_LABEL_THICKNESS, KL_CRATE_LABEL_HEIGHT];
@@ -167,10 +179,10 @@ module crate_label_plate(width = 28.2, text = "", text_size = KL_CRATE_LABEL_TEX
           _crate_label_stack(width, _levels, KL_CRATE_LABEL_ROUNDING);
           _crate_label_stack(KL_CRATE_LABEL_FOOT_WIDTH, [for (level = _levels)[level[0], level[1], level[1]]], KL_CRATE_LABEL_FOOT_ROUNDING);
         }
-        if (text != "") _crate_extrude_outwards(_size.y - KL_CRATE_LABEL_TEXT_DEPTH, _size.y + HR_EPSILON) _crate_label_text(text, text_size, width, _text_z);
+        if (text != "") _crate_extrude_outwards(_size.y - KL_CRATE_LABEL_TEXT_DEPTH, _size.y + HR_EPSILON) _crate_label_text(text, text_size, font, width, _text_z);
       }
       if (text != "") color(debug_colors ? HR_RED : KL_CRATE_LABEL_TEXT_COLOR)
-        _crate_extrude_outwards(_size.y - KL_CRATE_LABEL_TEXT_DEPTH, _size.y) _crate_label_text(text, text_size, width, _text_z);
+        _crate_extrude_outwards(_size.y - KL_CRATE_LABEL_TEXT_DEPTH, _size.y) _crate_label_text(text, text_size, font, width, _text_z);
     }
     children();
   }
@@ -185,10 +197,10 @@ module _crate_label_stack(width, levels, rounding) {
 }
 
 // Text in the middle of the plate's wide part, cut off before its edges
-module _crate_label_text(text, size, width, center_z) {
+module _crate_label_text(text, size, font, width, center_z) {
   _height = 2 * (KL_CRATE_LABEL_HEIGHT - center_z);
   translate([0, center_z]) intersection() {
-    text(text, size = size, font = KL_CRATE_LABEL_FONT, halign = "center", valign = "center");
+    text(text, size = get_crate_label_text_size(text, size, font, width), font = font, halign = "center", valign = "center");
     rect(add_scalar([width, _height], -3 * KL_CRATE_LABEL_CHAMFER), rounding = KL_CRATE_LABEL_ROUNDING - 1);
   }
 }

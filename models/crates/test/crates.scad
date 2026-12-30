@@ -43,6 +43,10 @@ assert(approx(label_fields(6)[1], [0, 106.6]), "label between two stations");
 assert(approx(get_crate_label_fields([-30], 100), [[14.8, 70.2]]), "label beside a station off the middle");
 assert(approx(get_crate_label_fields([], 60), [[0, 59.8]]), "label on a side without stations");
 
+// long text gets smaller, short text keeps its size
+assert(get_crate_label_text_size("M3", 5, KL_FONT_HEADING, 28.2) == 5, "short text");
+assert(let(size = get_crate_label_text_size("M3 x 10 countersunk", 5, KL_FONT_HEADING, 28.2)) textmetrics("M3 x 10 countersunk", size = size, font = KL_FONT_HEADING).size.x < 25.5, "long text fits");
+
 // one label for each kind of field
 function label_widths(units_x, units_y) = [for (label = get_gridfinity_crate_labels(units_x, units_y)) label[0]];
 

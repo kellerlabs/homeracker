@@ -133,7 +133,7 @@ The foot is the same on all plates, so any plate fits any slit that has room for
 | L | 64.6mm | | 4, 5 and 7 units |
 | XL | 106.6mm | | 6 units |
 
-[gridfinity_crate.scad](parts/gridfinity_crate.scad) and [gridfinity_extension.scad](parts/gridfinity_extension.scad) add one blank plate of each size that fits. For text, print [label_plate.scad](parts/label_plate.scad). On other crates, the widest plate is 0.2mm narrower than the field.
+[gridfinity_crate.scad](parts/gridfinity_crate.scad) and [gridfinity_extension.scad](parts/gridfinity_extension.scad) add one blank plate of each size that fits. For text, print [label_plate.scad](parts/label_plate.scad), in Orbitron Black or Source Code Pro Medium. `scadm install` downloads both [fonts](../essentials/README.md#-fonts). On other crates, the widest plate is 0.2mm narrower than the field.
 
 See [hold-crate-labels-in-slits](../../docs/decisions/hold-crate-labels-in-slits.md).
 
@@ -145,6 +145,8 @@ Walls and bottom are charcoal, rims, ribs and closing stations yellow. To print 
 2. Import the file in Bambu Studio and assign a filament to each color in the dialog.
 
 Sending the part to Bambu Studio straight from OpenSCAD can lose the colors.
+
+Text added to a label in Bambu Studio shows in the preview but not after slicing, because the import paints every face. Split the import into objects, select the label and erase all its paint under **Color Painting**. Then set the label's filament and add the text.
 
 ## 🧪 Testing
 
@@ -160,7 +162,7 @@ The [drafts](https://github.com/kellerlabs/assets/tree/main/homeracker/models/cr
 
 ## 🗺️ Planned
 
-- Low bottoms
+- A bumper bottom in TPU for AMS that absorbs shocks. Nothing connects below it.
 - L-shaped rails that carry the lowest crate by its bottom rim in a HomeRacker frame
 
 ### 💡 Ideas
@@ -169,4 +171,3 @@ Not planned for now:
 
 - A checkbox that adds height for the stacking lip of the topmost bin. Heights then stop being multiples of 7mm.
 - Wall extensions in every height from 6 units up. The three sizes are easier to reuse when a crate gets rebuilt for new contents.
-- A bumper bottom in TPU for AMS. It connects to nothing below, so it can have a smaller footprint.

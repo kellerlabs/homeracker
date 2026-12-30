@@ -11,6 +11,23 @@
       "source": "github"
     }
   ],
+  "fonts": [
+    {
+      "name": "Orbitron Black",
+      "repository": "theleagueof/orbitron",
+      "version": "13e6a5222aa6818d81c9acd27edd701a2d744152",
+      "path": "Orbitron Black.ttf",
+      "license": "Open Font License.markdown"
+    },
+    {
+      "name": "Source Code Pro Medium",
+      "repository": "adobe-fonts/source-code-pro",
+      "version": "803b7e23ec97ae58b6232ea76519a76d428ba268",
+      "path": "TTF/SourceCodePro-Medium.ttf",
+      "license": "LICENSE.md",
+      "branch": "release"
+    }
+  ],
   "flatten": [
     {"src": "models/core/parts", "dest": "models/core/flattened"},
     {"src": "models/essentials/parts", "dest": "models/essentials/flattened"},
