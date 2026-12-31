@@ -30,6 +30,7 @@ CHECKS = [
     ("splice bar pulled straight out", {"clash": "splice", "out": 0.6}, True),
     ("closed latch stretched by the pocket", {"clash": "latch_lower"}, True),
     *((f"splice bar out {o} up {u}", {"clash": "splice", "out": o, "lift": u}, False) for o, u in SPLICE_PATH),
+    ("chamfer guides an off-center splice bar in", {"clash": "splice", "out": 7.8, "lift": 4.6, "side": 0.6}, False),
     *(
         (f"latch turned {turn} deg, out {out}", {"clash": "latch", "turn": turn, "out": out}, False)
         for turn in (0, 20, 45, 70, 90, 120)

@@ -48,6 +48,7 @@ KL_CRATE_SPLICE_BAR_CLEARANCE = 0.2;    // to pocket and notch, on each side
 KL_CRATE_SPLICE_BAR_SHOULDER = -11.3;   // low enough to stay in the deep part of the pocket while the bar is lifted out
 KL_CRATE_SPLICE_BAR_FOOT = [5.6, 7.1];  // lowest and highest point of the strip that carries the round bar down to the print bed
 KL_CRATE_SPLICE_BAR_BACK = 1.7;
+KL_CRATE_SPLICE_BAR_CHAMFER = 1;  // around back and front, guides the bar into pocket and notch
 KL_CRATE_SPLICE_BAR_TOP = 9.8;
 KL_CRATE_SPLICE_BAR_BOTTOM = -24.5;
 
@@ -72,6 +73,15 @@ module _crate_connector_outline(head_width, strap_width, bottom, top) {
 // Front view of strap and head with 45 degree shoulders
 function _crate_strap_outline(strap_half, head_half, top, shoulder_z, bottom) =
   _crate_mirrored_outline([[strap_half, top], [strap_half, shoulder_z], [head_half, shoulder_z - (head_half - strap_half)], [head_half, bottom]]);
+
+// Extrudes a convex front view between two distances from the cavity, with the splice bar's chamfer around both faces
+module _crate_extrude_chamfered(from, to) {
+  _chamfer = KL_CRATE_SPLICE_BAR_CHAMFER;
+  hull() {
+    _crate_extrude_outwards(from + _chamfer, to - _chamfer) children();
+    _crate_extrude_outwards(from, to) offset(delta = -_chamfer) children();
+  }
+}
 
 /**
  * _crate_connector
@@ -137,20 +147,27 @@ module crate_splice_bar(debug_colors = false, anchor = CENTER, spin = 0, orient 
   _top = KL_CRATE_SPLICE_BAR_TOP;
   _head_half = KL_CRATE_STATION_POCKET_WIDTH / 2 - KL_CRATE_SPLICE_BAR_CLEARANCE;
   _strap_half = KL_CRATE_STATION_NOTCH_WIDTH / 2 - KL_CRATE_SPLICE_BAR_CLEARANCE;
+  _head_top = KL_CRATE_SPLICE_BAR_SHOULDER - (_head_half - _strap_half);
   _crate_connector(_back, _front, _bottom, _top, anchor, spin, orient) {
     color(debug_colors ? HR_GREEN : KL_CRATE_SPLICE_BAR_PRIMARY_COLOR)
-      intersection() {
-        difference() {
-          union() {
+      difference() {
+        union() {
+          intersection() {
             hull() {
               _crate_bar();
               _crate_extrude_outwards(_back, _back + HR_EPSILON) translate([0, KL_CRATE_SPLICE_BAR_FOOT[0]]) rect([KL_CRATE_BAR_WIDTH, KL_CRATE_SPLICE_BAR_FOOT[1] - KL_CRATE_SPLICE_BAR_FOOT[0]], anchor = FRONT);
             }
-            _crate_extrude_outwards(_back, _front) polygon(_crate_strap_outline(_strap_half, _head_half, _top, KL_CRATE_SPLICE_BAR_SHOULDER, _bottom));
+            _crate_extrude_chamfered(_back, KL_CRATE_LATCH_FRONT)
+              translate([0, KL_CRATE_CRADLE_BAR_Z]) rect([KL_CRATE_BAR_WIDTH, KL_CRATE_CRADLE_BAR_DIAMETER], rounding = KL_CRATE_BAR_ROUNDING);
           }
-          move([0, -KL_CRATE_STATION_PIN_DISTANCE, KL_CRATE_STATION_PIN_Z]) yrot(90) lockpin_hole_support();
+          _crate_extrude_chamfered(_back, _front)
+            translate([0, _bottom + KL_CRATE_HEAD_ROUNDING]) rect([2 * _strap_half, _top - _bottom - KL_CRATE_HEAD_ROUNDING], rounding = KL_CRATE_BAR_ROUNDING, anchor = FRONT);
+          _crate_extrude_chamfered(_back, _front) hull() {
+            translate([0, _bottom]) rect([2 * _head_half, _head_top - _bottom], rounding = [0, 0, KL_CRATE_HEAD_ROUNDING, KL_CRATE_HEAD_ROUNDING], anchor = FRONT);
+            translate([0, _head_top]) polygon([[-_head_half, 0], [0, _head_half], [_head_half, 0]]);  // 45 degree shoulders, they meet inside the strap
+          }
         }
-        _crate_extrude_outwards(0, KL_CRATE_RIB_DEPTH + 1) _crate_connector_outline(2 * _head_half, 2 * _strap_half, _bottom, _top);
+        move([0, -KL_CRATE_STATION_PIN_DISTANCE, KL_CRATE_STATION_PIN_Z]) yrot(90) lockpin_hole_support();
       }
     children();
   }

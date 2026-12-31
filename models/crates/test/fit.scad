@@ -58,7 +58,7 @@ module upper_crate() up(stack_height) {
 // moves a connector that sits at the upper crate's front station
 module at_station() {
   up(stack_height + KL_CRATE_SINK - (stack_height + KL_CRATE_SINK + KL_CRATE_LIP_HEIGHT) / 2) fwd(size_inner.y / 2)
-    move([0, -out, lift]) move([0, -KL_CRATE_CRADLE_BAR_DISTANCE, KL_CRATE_CRADLE_BAR_Z]) xrot(-turn)
+    move([side, -out, lift]) move([0, -KL_CRATE_CRADLE_BAR_DISTANCE, KL_CRATE_CRADLE_BAR_Z]) xrot(-turn)
       move([0, KL_CRATE_CRADLE_BAR_DISTANCE, -KL_CRATE_CRADLE_BAR_Z]) children();
 }
 
