@@ -13,7 +13,7 @@
 ## 🔧 Decision
 
 - The bumper is a loose part in TPU that snaps over the bottom rim. The crate needs no changes for it.
-- A 1mm lip reaches over the rim and is interrupted at the closing stations, so latches and splice bars stay usable.
+- A 1mm lip reaches over the rim and is interrupted at the closing stations, where the ribs stand on the rim.
 - The bumper is 0.2mm smaller than the rim on each side. It grips and doesn't wiggle.
 - Shrinkage is a parameter, because it varies between filaments. The default of 0.3% is measured on TPU for AMS: 66.10mm and 66.01mm on a part designed with 66.26mm.
 - The bumper comes off before a crate goes into a frame.

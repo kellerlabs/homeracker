@@ -65,27 +65,28 @@ KL_CRATE_LABEL_LOOP_TURN_Z = 1.4;     // where the turns start
 KL_CRATE_LABEL_LOOP_DOME_TOP = 4.4;
 KL_CRATE_LABEL_LOOP_FILLET = 0.3;  // of the inner corners
 
-KL_CRATE_LABEL_Z = KL_CRATE_LABEL_SLIT_Z + KL_TOLERANCE;                                // bottom edge of the plate, it rests on the slope
-KL_CRATE_LABEL_SLOPE = KL_CRATE_RIB_DEPTH - KL_CRATE_WALL_STRENGTH - KL_CRATE_LABEL_Z;  // the slope meets the plate's back this far above its bottom edge
-KL_CRATE_LABEL_LIFT = KL_CRATE_LABEL_SLIT_DEPTH - KL_TOLERANCE;                         // until the plate can move out
+KL_CRATE_LABEL_Z = KL_CRATE_LABEL_SLIT_Z + KL_TOLERANCE;         // bottom edge of the plate, it rests on the slope
+KL_CRATE_LABEL_SLOPE = _KL_CRATE_RIM_SLOPE - KL_CRATE_LABEL_Z;   // the slope meets the plate's back this far above its bottom edge
+KL_CRATE_LABEL_LIFT = KL_CRATE_LABEL_SLIT_DEPTH - KL_TOLERANCE;  // until the plate can move out
 KL_CRATE_LABEL_FIELD_WIDTH_MIN = KL_CRATE_LABEL_SLIT_WIDTH + 2 * KL_CRATE_LABEL_SLIT_ROUNDING + 0.4;
-KL_CRATE_LABEL_FIELD_HEIGHT_MIN = KL_CRATE_LABEL_Z + KL_CRATE_LABEL_LIFT + KL_CRATE_LABEL_HEIGHT + KL_TOLERANCE + KL_CRATE_RIB_DEPTH - KL_CRATE_WALL_STRENGTH - KL_CRATE_LABEL_TOP_CHAMFER;
+KL_CRATE_LABEL_FIELD_HEIGHT_MIN = KL_CRATE_LABEL_Z + KL_CRATE_LABEL_LIFT + KL_CRATE_LABEL_HEIGHT + KL_TOLERANCE + _KL_CRATE_RIM_SLOPE - KL_CRATE_LABEL_TOP_CHAMFER;
 
 /**
  * get_crate_label_fields
  *
  * Parameters:
  *   stations (list): Centers of the closing stations along a side.
- *   straight_length (number): Length of the side between its rounded corners.
+ *   length_inner (number): Length of the cavity along that side.
  *
  * Returns:
  *   [middle, widest plate] of every field beside and between the stations that has room for a label.
  */
-function get_crate_label_fields(stations, straight_length) =
+function get_crate_label_fields(stations, length_inner) =
   let(
+    _straight_half = length_inner / 2 - KL_CRATE_CORNER_RADIUS,
     _half = KL_CRATE_STATION_WIDTH / 2,
-    _starts = [-straight_length / 2, for (station = sort(stations)) station + _half],
-    _ends = [for (station = sort(stations)) station - _half, straight_length / 2]
+    _starts = [-_straight_half, for (station = sort(stations)) station + _half],
+    _ends = [for (station = sort(stations)) station - _half, _straight_half]
   )
   [
     for (i = idx(_starts)) if (_ends[i] - _starts[i] >= KL_CRATE_LABEL_FIELD_WIDTH_MIN)
@@ -93,7 +94,7 @@ function get_crate_label_fields(stations, straight_length) =
   ];
 
 /**
- * crate_label_slits
+ * _crate_label_slits
  *
  * Internal. BOSL2 attachable. The slits for a side's label plates. They run along the wall, their ends bulge outwards.
  *
@@ -101,7 +102,7 @@ function get_crate_label_fields(stations, straight_length) =
  *   positions (list): Middles of the fields along the side, seen from outside.
  *   heights (list): z of every rib's slope above the crate's bottom face.
  */
-module crate_label_slits(positions, heights, anchor = CENTER, spin = 0, orient = UP) {
+module _crate_label_slits(positions, heights, anchor = CENTER, spin = 0, orient = UP) {
   _back = KL_CRATE_WALL_STRENGTH - HR_EPSILON;  // clears the rib off the wall completely
   _front = KL_CRATE_LABEL_SLIT_FRONT;
   _lip_z = KL_CRATE_LABEL_SLIT_DEPTH;
@@ -114,7 +115,7 @@ module crate_label_slits(positions, heights, anchor = CENTER, spin = 0, orient =
     move([0, _size.y / 2, -_size.z / 2]) render(convexity = KL_CRATE_CONVEXITY) for (height = heights) up(height + KL_CRATE_LABEL_SLIT_Z) {
       for (x = positions) right(x) {
         // side view, x is the distance
-        zrot(-90) xrot(90) linear_extrude(_size.x, center = true)
+        _crate_extrude_sideways(_size.x)
           polygon([[_back, 0], [_front, 0], [_front, _lip_z], [_slope + _overshoot, _lip_z], [_back, _top + _overshoot]]);
         _crate_extrude_outwards(_back, _front) xflip_copy()
           polygon([[0, 0], [_size.x / 2, 0], [_size.x / 2 + KL_CRATE_LABEL_BULGE, KL_CRATE_LABEL_BULGE_TOP / 2], [_size.x / 2, KL_CRATE_LABEL_BULGE_TOP], [0, KL_CRATE_LABEL_BULGE_TOP]]);
@@ -122,20 +123,11 @@ module crate_label_slits(positions, heights, anchor = CENTER, spin = 0, orient =
       // rounded ends, a top view that follows the slope up to the wall
       intersection() {
         up(_lip_z) multmatrix([[1, 0, 0, 0], [0, 1, 1, 0], [0, 0, 1, 0]]) linear_extrude(_top - _lip_z)
-          for (x = positions) translate([x, -_slope]) _crate_label_slit_opening(_size.x / 2, _overshoot);
+          for (x = positions) translate([x, -_slope]) _crate_rounded_opening(_size.x / 2, KL_CRATE_LABEL_SLIT_ROUNDING, _overshoot);
         fwd(_back) cuboid([2 * max([0, for (x = positions) abs(x)]) + 2 * _size.x, _size.y, 2 * _top], anchor = BACK);
       }
     }
     children();
-  }
-}
-
-// Top view of a slit's opening with rounded ends, y = 0 is the slope
-module _crate_label_slit_opening(half_width, overshoot) {
-  _rounding = KL_CRATE_LABEL_SLIT_ROUNDING;
-  difference() {
-    translate([0, -overshoot]) rect([2 * (half_width + _rounding), _rounding + overshoot], anchor = FRONT);
-    xflip_copy() translate([half_width + _rounding, _rounding]) circle(_rounding);
   }
 }
 

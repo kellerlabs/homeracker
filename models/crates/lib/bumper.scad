@@ -37,8 +37,7 @@ KL_CRATE_BUMPER_CHAMFER = 0.8;    // at the bottom
 KL_CRATE_BUMPER_TOP_CHAMFER = 0.6;
 KL_CRATE_BUMPER_STATION_GAP = 0.5;  // between the lip and a closing station, on each side
 
-_KL_CRATE_BUMPER_RIM_TOP = KL_CRATE_SINK + KL_CRATE_RIM_STRENGTH;  // the lip starts here, above the crate's bottom face
-_KL_CRATE_BUMPER_LIP_Z = _KL_CRATE_BUMPER_RIM_TOP + KL_CRATE_BUMPER_LIP;
+_KL_CRATE_BUMPER_LIP_Z = _KL_CRATE_BOTTOM_RIM_TOP + KL_CRATE_BUMPER_LIP;
 _KL_CRATE_BUMPER_TOP = _KL_CRATE_BUMPER_LIP_Z + 0.9;
 KL_CRATE_BUMPER_HEIGHT = KL_CRATE_BUMPER_FLOOR_STRENGTH + _KL_CRATE_BUMPER_TOP;
 
@@ -76,9 +75,7 @@ module crate_bumper(size_inner = [84, 84], stations_x = 0, stations_y = 0, shrin
   ];
   // the crate's bottom rim, then the lip's tip and a slope that leads the crate in
   _inside = [
-    [_KL_CRATE_SEAT_DEPTH - KL_TOLERANCE, 0],
-    [_rim, KL_CRATE_SINK + _KL_CRATE_BOTTOM_RIM_SEAT],
-    [_rim, _KL_CRATE_BUMPER_RIM_TOP],
+    each _crate_bottom_rim(_rim),
     [_lip, _KL_CRATE_BUMPER_LIP_Z],
     [_lip, _KL_CRATE_BUMPER_LIP_Z + 0.3],
     [_lip + 0.8, _KL_CRATE_BUMPER_LIP_Z + 1.1]
@@ -89,8 +86,8 @@ module crate_bumper(size_inner = [84, 84], stations_x = 0, stations_y = 0, shrin
       render(convexity = KL_CRATE_CONVEXITY) difference() {
         kl_rounded_stack(_crate_levels(_size_inner, _shell));
         kl_rounded_stack(_crate_levels(_size_inner, _inside));
-        for (side = _sides, position = side[2])
-          move(position + v_mul(side[0], point3d(_size_inner)) / 2) zrot(side[3]) up(_KL_CRATE_BUMPER_RIM_TOP) _crate_bumper_station_gap(_rim);
+        for (side = _sides, position = side[_KL_CRATE_SIDE_STATIONS])
+          move(position + v_mul(side[_KL_CRATE_SIDE_OUTSIDE], point3d(_size_inner)) / 2) zrot(side[_KL_CRATE_SIDE_SPIN]) up(_KL_CRATE_BOTTOM_RIM_TOP) _crate_bumper_station_gap(_rim);
       }
     children();
   }

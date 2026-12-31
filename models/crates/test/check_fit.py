@@ -4,16 +4,9 @@ Intersects the parts from fit.scad in every position a connector passes through 
 Exits with 1 when a result is not the expected one.
 """
 
-import os
-import subprocess
-import sys
-import tempfile
-from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
+from openscad_checks import PARTS, run_checks, run_openscad
 
-FIT = Path(__file__).resolve().parent / "fit.scad"
-OPENSCAD_DIR = FIT.parents[3] / "bin" / "openscad"
-OPENSCAD = next((p for p in (OPENSCAD_DIR / "openscad.com", OPENSCAD_DIR / "openscad") if p.exists()), None)
+FIT = PARTS.parent / "test" / "fit.scad"
 TOUCH_VOLUME = 0.01  # mm3, faces that touch leave slivers
 NO_OVERLAP = "ERROR: Current top level object is empty."  # how OpenSCAD reports parts that share nothing
 
@@ -118,36 +111,17 @@ def volume(stl):
     return abs(total) / 6
 
 
-def overlap(stl, params):
-    """Return the volume shared by the parts that fit.scad intersects for these parameters."""
-    defines = [f'-D{key}="{value}"' if isinstance(value, str) else f"-D{key}={value}" for key, value in params.items()]
-    run = subprocess.run(
-        [str(OPENSCAD), str(FIT), "-o", str(stl), "--export-format=asciistl", *defines],
-        capture_output=True,
-        encoding="utf-8",
-        check=False,
-    )
-    log = run.stdout + run.stderr
+def check_overlap(folder, index):
+    """Measure the volume shared by the parts that fit.scad intersects."""
+    name, params, may_overlap = CHECKS[index]
+    stl = folder / f"{index}.stl"
+    log = run_openscad(FIT, stl, params, "--export-format=asciistl")
     problems = log.replace(NO_OVERLAP, "")
     if "WARNING" in problems or "ERROR" in problems or (not stl.exists() and NO_OVERLAP not in log):
         raise RuntimeError(f"{params}: {log}")
-    return volume(stl) if stl.exists() else 0
-
-
-def main():
-    """Run all checks in parallel and print one line per check."""
-    if OPENSCAD is None:
-        sys.exit(f"OpenSCAD not found in {OPENSCAD_DIR}, run scadm install")
-    with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(max(1, (os.cpu_count() or 1) // 2)) as pool:
-        jobs = [pool.submit(overlap, Path(folder) / f"{i}.stl", params) for i, (_, params, _) in enumerate(CHECKS)]
-        failed = 0
-        for (name, _, may_overlap), job in zip(CHECKS, jobs):
-            shared = job.result()
-            passed = (shared > TOUCH_VOLUME) == may_overlap
-            failed += not passed
-            print(f"{'ok  ' if passed else 'FAIL'} {name}: {shared:.3f} mm3 overlap")
-    sys.exit(1 if failed else 0)
+    shared = volume(stl) if stl.exists() else 0
+    return (shared > TOUCH_VOLUME) == may_overlap, f"{name}: {shared:.3f} mm3 overlap"
 
 
 if __name__ == "__main__":
-    main()
+    run_checks(CHECKS, check_overlap)

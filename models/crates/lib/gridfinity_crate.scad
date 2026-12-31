@@ -75,12 +75,12 @@ module gridfinity_crate(units_x = 2, units_y = 2, units_z = 6, magnet_holes = tr
   debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
 
   diff("crate_cutouts") _gridfinity_crate_walls(units_x, units_y, units_z, KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH, mid_ribs, label_slits, debug_colors, anchor, spin, orient) {
-    attach("floor", BOTTOM) color(debug_colors ? HR_WHITE : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_grid(units_x, units_y, _gridfinity_crate_cavity(units_x, units_y));
+    attach("floor", BOTTOM) color(debug_colors ? HR_WHITE : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_grid(units_x, units_y);
     if (magnet_holes)
       attach("floor", TOP, inside = true, overlap = HR_EPSILON) tag("crate_cutouts")
         color(debug_colors ? HR_RED : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_magnets(units_x, units_y);
     align(BOTTOM, inside = true, shiftout = HR_EPSILON) tag("crate_cutouts")
-      color(debug_colors ? HR_GREEN : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_lip_grooves(units_x, units_y, _gridfinity_crate_cavity(units_x, units_y));
+      color(debug_colors ? HR_GREEN : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_lip_grooves(units_x, units_y);
     children();
   }
 }
@@ -134,7 +134,7 @@ module gridfinity_crate_lid(units_x = 2, units_y = 2, magnet_holes = false,
   diff("lid_cutouts") crate_lid(_cavity, stations_x = _gridfinity_crate_stations(units_x), stations_y = _gridfinity_crate_stations(units_y),
     debug_colors = debug_colors, anchor = anchor, spin = spin, orient = orient) {
     align(BOTTOM, inside = true, shiftout = HR_EPSILON) tag("lid_cutouts") {
-      color(debug_colors ? HR_GREEN : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_lip_grooves(units_x, units_y, _cavity);
+      color(debug_colors ? HR_GREEN : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_lip_grooves(units_x, units_y);
       if (magnet_holes) color(debug_colors ? HR_RED : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_magnets(units_x, units_y);
     }
     children();
@@ -171,7 +171,7 @@ function get_gridfinity_crate_labels(units_x, units_y) =
     _cavity = _gridfinity_crate_cavity(units_x, units_y),
     _labels = [
       for (side = [["front", units_x, _cavity.x], ["right", units_y, _cavity.y]])
-      let(_fields = get_crate_label_fields(_gridfinity_crate_stations(side[1]), side[2] - 2 * KL_CRATE_CORNER_RADIUS))
+      let(_fields = get_crate_label_fields(_gridfinity_crate_stations(side[1]), side[2]))
       for (i = idx(_fields))[quant(_fields[i][1], 0.1), str("label_", side[0], "_", i, "_0")]
     ],
     _widths = [for (label = _labels) label[0]]
@@ -224,13 +224,13 @@ function _gridfinity_crate_cavity(units_x, units_y) =
 function _gridfinity_crate_stations(units) = GRIDFINITY_BASE_UNIT * KL_GRIDFINITY_CRATE_STATIONS[units - 1];
 
 // The baseplate's grid, reaching into the crate's walls
-module _gridfinity_crate_grid(units_x, units_y, cavity, anchor = CENTER, spin = 0, orient = UP) {
-  _into_wall = KL_CRATE_WALL_STRENGTH / 2;
+module _gridfinity_crate_grid(units_x, units_y, anchor = CENTER, spin = 0, orient = UP) {
+  _radius = KL_CRATE_CORNER_RADIUS + _KL_CRATE_INSIDE_WALL;
   _height = KL_GRIDFINITY_CRATE_GRID_HEIGHT;
-  _outline = add_scalar(cavity, 2 * _into_wall);
+  _outline = add_scalar(_gridfinity_crate_cavity(units_x, units_y), 2 * _KL_CRATE_INSIDE_WALL);
   attachable(anchor, spin, orient, size = [_outline.x, _outline.y, _height]) {
     render(convexity = KL_CRATE_CONVEXITY) difference() {
-      kl_rounded_stack([[_outline, KL_CRATE_CORNER_RADIUS + _into_wall, -_height / 2], [_outline, KL_CRATE_CORNER_RADIUS + _into_wall, _height / 2]]);
+      kl_rounded_stack([[_outline, _radius, -_height / 2], [_outline, _radius, _height / 2]]);
       down(_height / 2) grid_copies(n = [units_x, units_y], spacing = GRIDFINITY_BASE_UNIT) baseplate_cutout();
     }
     children();
@@ -238,11 +238,12 @@ module _gridfinity_crate_grid(units_x, units_y, cavity, anchor = CENTER, spin = 
 }
 
 // Space around the bin bases on an underside, for the stacking lips of the bins below
-module _gridfinity_crate_lip_grooves(units_x, units_y, cavity, anchor = CENTER, spin = 0, orient = UP) {
+module _gridfinity_crate_lip_grooves(units_x, units_y, anchor = CENTER, spin = 0, orient = UP) {
+  _cavity = _gridfinity_crate_cavity(units_x, units_y);
   _height = KL_GRIDFINITY_CRATE_GRID_HEIGHT + HR_EPSILON;
-  attachable(anchor, spin, orient, size = [cavity.x, cavity.y, _height]) {
+  attachable(anchor, spin, orient, size = [_cavity.x, _cavity.y, _height]) {
     render(convexity = KL_CRATE_CONVEXITY) difference() {
-      cuboid([cavity.x, cavity.y, _height], rounding = KL_CRATE_CORNER_RADIUS, edges = "Z");
+      cuboid([_cavity.x, _cavity.y, _height], rounding = KL_CRATE_CORNER_RADIUS, edges = "Z");
       down(_height / 2) binbase(units_x, units_y, anchor = BOTTOM);
     }
     children();

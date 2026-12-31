@@ -38,10 +38,15 @@ KL_CRATE_HEAD_ROUNDING = 2;
 
 KL_CRATE_LATCH_STRETCH = 0.6;  // how much a closed latch is stretched
 KL_CRATE_LATCH_TOOTH = 0.8;
+KL_CRATE_LATCH_HEAD_CLEARANCE = 0.3;   // to the pocket, on each side
+KL_CRATE_LATCH_STRAP_CLEARANCE = 0.4;  // to the notch, on each side
 KL_CRATE_LATCH_BOTTOM = -19;
 KL_CRATE_LATCH_BACK = KL_CRATE_CRADLE_BAR_DISTANCE - KL_CRATE_BAR_FLAT;
 KL_CRATE_LATCH_FRONT = KL_CRATE_CRADLE_BAR_DISTANCE + KL_CRATE_BAR_FLAT;
 
+KL_CRATE_SPLICE_BAR_CLEARANCE = 0.2;    // to pocket and notch, on each side
+KL_CRATE_SPLICE_BAR_SHOULDER = -11.3;   // low enough to stay in the deep part of the pocket while the bar is lifted out
+KL_CRATE_SPLICE_BAR_FOOT = [5.6, 7.1];  // lowest and highest point of the strip that carries the round bar down to the print bed
 KL_CRATE_SPLICE_BAR_BACK = 1.7;
 KL_CRATE_SPLICE_BAR_TOP = 9.8;
 KL_CRATE_SPLICE_BAR_BOTTOM = -24.5;
@@ -66,8 +71,7 @@ module _crate_connector_outline(head_width, strap_width, bottom, top) {
 
 // Front view of strap and head with 45 degree shoulders
 function _crate_strap_outline(strap_half, head_half, top, shoulder_z, bottom) =
-  let(_right = [[strap_half, top], [strap_half, shoulder_z], [head_half, shoulder_z - (head_half - strap_half)], [head_half, bottom]])
-  concat(_right, reverse([for (point = _right)[-point.x, point.y]]));
+  _crate_mirrored_outline([[strap_half, top], [strap_half, shoulder_z], [head_half, shoulder_z - (head_half - strap_half)], [head_half, bottom]]);
 
 /**
  * _crate_connector
@@ -96,8 +100,8 @@ module crate_latch(debug_colors = false, anchor = CENTER, spin = 0, orient = UP)
   _front = KL_CRATE_LATCH_FRONT;
   _bottom = KL_CRATE_LATCH_BOTTOM;
   _top = KL_CRATE_CRADLE_BAR_Z + KL_CRATE_CRADLE_BAR_DIAMETER / 2;
-  _head_half = KL_CRATE_STATION_POCKET_WIDTH / 2 - 0.3;
-  _strap_half = KL_CRATE_STATION_NOTCH_WIDTH / 2 - 0.4;
+  _head_half = KL_CRATE_STATION_POCKET_WIDTH / 2 - KL_CRATE_LATCH_HEAD_CLEARANCE;
+  _strap_half = KL_CRATE_STATION_NOTCH_WIDTH / 2 - KL_CRATE_LATCH_STRAP_CLEARANCE;
   _shoulder_z = KL_CRATE_STATION_POCKET_TOP + KL_CRATE_LATCH_STRETCH;
   _thumb = [2.2, 5.5];  // chamfer behind the bottom edge to get a finger under
   _crate_connector(_back, _front, _bottom, _top, anchor, spin, orient) {
@@ -108,9 +112,9 @@ module crate_latch(debug_colors = false, anchor = CENTER, spin = 0, orient = UP)
             _crate_bar();
             _crate_extrude_outwards(_back, _front)
               polygon(_crate_strap_outline(_strap_half, _head_half, KL_CRATE_CRADLE_BAR_Z, _shoulder_z, _bottom));
-            crate_tooth(_strap_half - HR_EPSILON, _head_half, _shoulder_z, KL_CRATE_LATCH_TOOTH, _back);
+            _crate_tooth(_strap_half - HR_EPSILON, _head_half, _shoulder_z, KL_CRATE_LATCH_TOOTH, _back);
           }
-          move([0, -_back, _bottom - HR_EPSILON]) zrot(-90) xrot(90) linear_extrude(2 * KL_CRATE_BAR_WIDTH, center = true)
+          move([0, -_back, _bottom - HR_EPSILON]) _crate_extrude_sideways(2 * KL_CRATE_BAR_WIDTH)
             polygon([[-0.1, -0.1], [_thumb.x, -0.1], [_thumb.x, 0], [-0.1, _thumb.y]]);
         }
         _crate_extrude_outwards(0, KL_CRATE_RIB_DEPTH) _crate_connector_outline(2 * _head_half, 2 * _strap_half, _bottom, _top);
@@ -131,9 +135,8 @@ module crate_splice_bar(debug_colors = false, anchor = CENTER, spin = 0, orient 
   _front = KL_CRATE_RIB_DEPTH;
   _bottom = KL_CRATE_SPLICE_BAR_BOTTOM;
   _top = KL_CRATE_SPLICE_BAR_TOP;
-  _head_half = KL_CRATE_STATION_POCKET_WIDTH / 2 - 0.2;
-  _strap_half = KL_CRATE_STATION_NOTCH_WIDTH / 2 - 0.2;
-  _shoulder_z = -11.3;
+  _head_half = KL_CRATE_STATION_POCKET_WIDTH / 2 - KL_CRATE_SPLICE_BAR_CLEARANCE;
+  _strap_half = KL_CRATE_STATION_NOTCH_WIDTH / 2 - KL_CRATE_SPLICE_BAR_CLEARANCE;
   _crate_connector(_back, _front, _bottom, _top, anchor, spin, orient) {
     color(debug_colors ? HR_GREEN : KL_CRATE_SPLICE_BAR_PRIMARY_COLOR)
       intersection() {
@@ -141,10 +144,9 @@ module crate_splice_bar(debug_colors = false, anchor = CENTER, spin = 0, orient 
           union() {
             hull() {
               _crate_bar();
-              // carries the round bar down to the print bed
-              _crate_extrude_outwards(_back, _back + HR_EPSILON) translate([0, 6.35]) square([KL_CRATE_BAR_WIDTH, 1.5], center = true);
+              _crate_extrude_outwards(_back, _back + HR_EPSILON) translate([0, KL_CRATE_SPLICE_BAR_FOOT[0]]) rect([KL_CRATE_BAR_WIDTH, KL_CRATE_SPLICE_BAR_FOOT[1] - KL_CRATE_SPLICE_BAR_FOOT[0]], anchor = FRONT);
             }
-            _crate_extrude_outwards(_back, _front) polygon(_crate_strap_outline(_strap_half, _head_half, _top, _shoulder_z, _bottom));
+            _crate_extrude_outwards(_back, _front) polygon(_crate_strap_outline(_strap_half, _head_half, _top, KL_CRATE_SPLICE_BAR_SHOULDER, _bottom));
           }
           move([0, -KL_CRATE_STATION_PIN_DISTANCE, KL_CRATE_STATION_PIN_Z]) yrot(90) lockpin_hole_support();
         }

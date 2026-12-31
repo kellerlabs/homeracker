@@ -1,7 +1,6 @@
 // HomeRacker - Crate
 // Open crate that stacks on others of the same footprint and takes latches or splice bars on all four sides.
 
-include <../lib/connectors.scad>
 include <../lib/crates.scad>
 
 /* [Cavity] */

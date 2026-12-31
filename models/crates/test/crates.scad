@@ -35,13 +35,13 @@ for (units = [1:KL_GRIDFINITY_CRATE_UNITS_MAX])
       str("stations of ", units, " units"));
 
 // labels sit in the middle of each field, sides of one unit have no space
-function label_fields(units) = get_crate_label_fields(GRIDFINITY_BASE_UNIT * KL_GRIDFINITY_CRATE_STATIONS[units - 1], units * GRIDFINITY_BASE_UNIT - 8);
+function label_fields(units) = get_crate_label_fields(_gridfinity_crate_stations(units), units * GRIDFINITY_BASE_UNIT + KL_GRIDFINITY_CRATE_CLEARANCE);
 
 assert(label_fields(1) == [], "no label on one unit");
 assert([for (units = [2:7]) len(label_fields(units))] == [2, 2, 3, 3, 3, 4], "labels per side");
 assert(approx(label_fields(6)[1], [0, 106.6]), "label between two stations");
-assert(approx(get_crate_label_fields([-30], 100), [[14.8, 70.2]]), "label beside a station off the middle");
-assert(approx(get_crate_label_fields([], 60), [[0, 59.8]]), "label on a side without stations");
+assert(approx(get_crate_label_fields([-30], 108.2), [[14.8, 70.2]]), "label beside a station off the middle");
+assert(approx(get_crate_label_fields([], 68.2), [[0, 59.8]]), "label on a side without stations");
 
 // long text gets smaller, short text keeps its size
 assert(get_crate_label_text_size("M3", 5, KL_FONT_HEADING, 28.2) == 5, "short text");
@@ -70,6 +70,10 @@ crate([42, 42, 60], bottom_strength = 3) {
   attach("stack", BOTTOM) crate([42, 42, 60])
     assert(abs(desc_dist($lower, BOTTOM, parent(), BOTTOM) - 63) < 1e-6, "stack height");
 }
+
+// a list places the stations
+right(1200) crate([126, 84, 60], stations_x = [-40, 40], stations_y = [])
+  assert(approx(desc_dist(parent(), "station_front_0", parent(), "station_front_1"), 80), "stations from a list");
 
 // connectors hang upright on every side
 back(100) crate([42, 42, 60])

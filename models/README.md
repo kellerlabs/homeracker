@@ -42,9 +42,9 @@ See [gridfinity/README.md](gridfinity/README.md) for details.
 
 ### 📦 Crates
 
-Stackable crates that lock together with TPU latches for transport or splice bars for joints that stay closed. Work in progress.
+Stackable crates that lock together with TPU latches for transport or splice bars for joints that stay closed. With a Gridfinity version, wall extensions, lids, bumpers and label plates.
 
-![Crate](./crates/parts/renders/crates.png)
+![Two stacked crates on a bumper, with latches, label plates and a bin](./crates/examples/renders/hero.png)
 
 See [crates/README.md](crates/README.md) for details.
 

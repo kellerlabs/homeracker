@@ -1,9 +1,11 @@
 # 📦 Crates
 
+![Two stacked crates on a bumper, with latches, label plates and a bin](examples/renders/hero.png)
+
 Thin-walled crates that stack and lock together, with no moving parts on the crate itself.
 
 > [!NOTE]
-> Work in progress. All Gridfinity parts, latch, splice bar and label plates are test-printed, except for the grooves in the crate's underside. The bumper is test-printed for a crate of 1 x 1 units.
+> All Gridfinity parts, latch, splice bar and label plates are test-printed, except for the grooves in the crate's underside. The bumper is test-printed for a crate of 1 x 1 units.
 
 ## 📌 What
 
@@ -15,6 +17,12 @@ Thin-walled crates that stack and lock together, with no moving parts on the cra
 - **Gridfinity crate**: a crate with a baseplate and magnet pockets built into its bottom, sized in grid units. Its underside nests in the stacking lips of the bins below.
 
 ![Open closing station](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/closing_station_open.jpg)
+
+## 🤔 Why
+
+- **Ribs carry the load**: rims and ribs keep the 1.2mm walls stiff, and the closing stations fit into their depth.
+- **Connectors are separate parts**: latches wear, so they can be replaced on their own, and the crate prints without supports.
+- **The grid is part of the bottom**: it stiffens the crate and leaves the full inner height for bins.
 
 ## 🔗 Joining Crates
 
@@ -81,7 +89,7 @@ With wall extension and lid, and with one more crate added at the bottom:
 | `stations_x`, `stations_y` | 0 | Closing stations per side, at most one per 39mm. 0 places as many as fit. |
 | `label_slits` | true | Slits for [label plates](#️-labels) on all four sides. |
 
-Values that don't fit are reduced with a warning in the console.
+Values that don't work are moved to the closest one that does, with a warning in the console.
 
 In code, `crate()` has the anchors `"stack"` for the next crate and `"station_<side>_<i>"` for connectors:
 
@@ -90,6 +98,22 @@ crate([84, 84, 82])
   attach("stack", BOTTOM) crate([84, 84, 40])
     attach("station_front_0", "station") crate_latch();
 ```
+
+A Gridfinity stack with bumper, latches, label plates and a bin:
+
+<!-- example: examples/hero.scad -->
+```scad
+gridfinity_crate_bumper(2, 2, shrinkage = 0) attach("seat", BOTTOM) gridfinity_crate(2, 2, 6) {
+  gridfinity_crate_label_set(2, 2);
+  attach("stack", BOTTOM) gridfinity_crate(2, 2, 6) {
+    gridfinity_crate_label_set(2, 2);
+    attach("floor", BOTTOM) back(GRIDFINITY_BASE_UNIT / 2) bin(2, 1, 6);
+    for (side = ["front", "right"]) attach(str("station_", side, "_0"), "station") crate_latch();
+  }
+}
+```
+
+![Two stacked crates on a bumper, with latches, label plates and a bin](examples/renders/hero.png)
 
 ### 📐 Gridfinity crate
 
@@ -154,7 +178,7 @@ See [protect-crates-with-snap-on-tpu-bumpers](../../docs/decisions/protect-crate
 Every field beside or between closing stations has a slit in the rib below it. Fields need 19.7mm of width and 39mm of height, so sides of 1 Gridfinity unit have none.
 
 - **Put on**: tilt the top of the [label plate](parts/label_plate.scad) slightly to the front and push its foot into the slit. The foot is a springy loop that clicks into the hollow ends of the slit.
-- **Take off**: press a finger on the front of the plate for grip, pull it up by 5mm and take it out to the front.
+- **Take off**: tilt one side up first, then pull the plate up by 5mm and take it out to the front.
 - The foot wears when a plate is changed many times. Print a new one when it gets loose.
 
 The foot is the same on all plates, so any plate fits any slit that has room for its width. The wide part rests on the rib's slope, which keeps wide plates level. These are the widest plates for Gridfinity crates:
@@ -195,6 +219,7 @@ The label plate has its own color scheme, since charcoal disappears on the defau
 
 ```bash
 find models/crates -path '*/parts/*.scad' -not -name '_*' -exec scadm export-png {} \;
+find models/crates -path '*/examples/*.scad' -exec scadm export-png {} \;
 scadm export-png models/crates/parts/label_plate.scad --colorscheme Metallic
 ```
 
@@ -204,7 +229,7 @@ The [drafts](https://github.com/kellerlabs/assets/tree/main/homeracker/models/cr
 
 ## 🗺️ Planned
 
-- L-shaped rails that carry the lowest crate by its bottom rim in a HomeRacker frame, with storage for bumpers and lids
+- L-shaped rails that carry the lowest crate by its bottom rim in a HomeRacker frame, with storage for bumpers and lids ([#684](https://github.com/kellerlabs/homeracker/issues/684))
 
 ### 💡 Ideas
 
@@ -212,3 +237,8 @@ Not planned for now:
 
 - Wall extensions in every height from 6 units up. The three sizes are easier to reuse when a crate gets rebuilt for new contents.
 - 1mm thin label plates that bend into place between two ribs. Each rib distance needs its own plate.
+
+## 📚 References
+
+- [Gridfinity](../gridfinity/README.md): bins, bin bases and baseplates that these crates are built around
+- [Core](../core/README.md): lock pins and the HomeRacker frame

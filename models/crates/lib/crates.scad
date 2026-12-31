@@ -34,20 +34,25 @@ KL_CRATE_PRIMARY_COLOR = HR_CHARCOAL;  // walls and bottom
 KL_CRATE_SECONDARY_COLOR = HR_YELLOW;  // rims, ribs and closing stations
 
 KL_CRATE_BOTTOM_STRENGTH = 2;
-KL_CRATE_CORNER_RADIUS = 4.1;  // of the cavity, a Gridfinity baseplate fits with 0.1mm to spare
-KL_CRATE_LIP_HEIGHT = 1.4;     // the top rim ends this far above the seam
-KL_CRATE_RIM_STRENGTH = 2;     // flat part between the rims' 45 degree slopes
-KL_CRATE_RIM_SEAT = 1.6;       // height above the seam where the seat for the crate above would reach full depth
+KL_CRATE_LIP_HEIGHT = 1.4;  // the top rim ends this far above the seam
+KL_CRATE_RIM_STRENGTH = 2;  // flat part between the rims' 45 degree slopes
+KL_CRATE_RIM_SEAT = 1.6;    // height above the seam where the seat for the crate above would reach full depth
 KL_CRATE_LID_HEIGHT = KL_CRATE_SINK + KL_CRATE_CRADLE_COLUMN_Z;
 KL_CRATE_STACK_HEIGHT_MIN = 42;  // seam to seam, below 41mm the lock pin hole runs into the cradle
 
-_KL_CRATE_INSIDE_WALL = KL_CRATE_WALL_STRENGTH / 2;  // rims overlap the wall up to here
-_KL_CRATE_RIM_SLOPE = KL_CRATE_RIB_DEPTH - KL_CRATE_WALL_STRENGTH;
 _KL_CRATE_RIM_REACH = KL_CRATE_RIB_DEPTH - _KL_CRATE_INSIDE_WALL;
 _KL_CRATE_BOTTOM_RIM_SEAT = KL_CRATE_RIM_SEAT + KL_TOLERANCE;                   // full depth, with play in the rim below and flush with the ribs above it
 _KL_CRATE_SEAT_DEPTH = KL_CRATE_RIB_DEPTH - KL_CRATE_RIM_SEAT - KL_CRATE_SINK;  // seat of the crate above, at its bottom face
+_KL_CRATE_BOTTOM_RIM_TOP = KL_CRATE_SINK + KL_CRATE_RIM_STRENGTH;               // where the bottom rim's upper slope starts, above the bottom face
 _KL_CRATE_MID_RIB_HEIGHT = 2 * _KL_CRATE_RIM_SLOPE + KL_CRATE_RIM_STRENGTH;
 _KL_CRATE_RIM_CENTER = KL_CRATE_LIP_HEIGHT / 2;  // middle of two stacked rims, above the seam
+
+// Entries of a side from _crate_sides()
+_KL_CRATE_SIDE_OUTSIDE = 0;  // direction it faces
+_KL_CRATE_SIDE_NAME = 1;
+_KL_CRATE_SIDE_STATIONS = 2;  // centers
+_KL_CRATE_SIDE_SPIN = 3;      // of an anchor, keeps connectors upright
+_KL_CRATE_SIDE_RIGHT = 4;     // direction to the right as seen from outside
 
 /**
  * get_crate_stations_max
@@ -71,8 +76,7 @@ function get_crate_mid_ribs_max(stack_height) =
 function _crate_station_positions(stations, length_inner) =
   is_list(stations) ? stations : [for (i = [0:1:stations - 1]) length_inner * ((i + 0.5) / stations - 0.5)];
 
-// Per side: its outside direction, name, station centers, the anchor spin that keeps connectors upright, its direction to
-// the right as seen from outside and the label positions along that
+// The four sides, their entries are the _KL_CRATE_SIDE_ constants
 function _crate_sides(size_inner, stations_x, stations_y) =
   let(
     _positions = [
@@ -83,34 +87,43 @@ function _crate_sides(size_inner, stations_x, stations_y) =
   )
   [
     for (side = [[FRONT, "front", RIGHT, 0], [RIGHT, "right", BACK, 90], [BACK, "back", LEFT, 180], [LEFT, "left", FRONT, 270]])
-    let(
-      _along_x = side[2].x != 0,
-      _stations = _along_x ? _positions.x : _positions.y,
-      _labels = [for (field = get_crate_label_fields(_stations, (_along_x ? size_inner.x : size_inner.y) - 2 * KL_CRATE_CORNER_RADIUS)) field[0]]
-    )
-    [side[0], side[1], [for (position = _stations) side[2] * position], side[3], side[2], _labels]
+    [side[0], side[1], [for (position = side[2].x != 0 ? _positions.x : _positions.y) side[2] * position], side[3], side[2]]
   ];
+
+// Middles of the label fields along a side, seen from outside
+function _crate_label_positions(side, size_inner) =
+  let(
+    _right = side[_KL_CRATE_SIDE_RIGHT],
+    _stations = [for (center = side[_KL_CRATE_SIDE_STATIONS]) center * _right]
+  )
+  [for (field = get_crate_label_fields(_stations, abs(point3d(size_inner) * _right))) field[0]];
 
 // Named anchors "station_<side>_<i>" at the given height
 function _crate_station_anchors(sides, size_inner, z) = [
-  for (side = sides, i = idx(side[2]))
-  named_anchor(str("station_", side[1], "_", i), v_mul(side[0], [size_inner.x, size_inner.y, 0]) / 2 + side[2][i] + UP * z, side[0], side[3])
+  for (side = sides, i = idx(side[_KL_CRATE_SIDE_STATIONS]))
+  named_anchor(
+    str("station_", side[_KL_CRATE_SIDE_NAME], "_", i),
+    v_mul(side[_KL_CRATE_SIDE_OUTSIDE], [size_inner.x, size_inner.y, 0]) / 2 + side[_KL_CRATE_SIDE_STATIONS][i] + UP * z,
+    side[_KL_CRATE_SIDE_OUTSIDE], side[_KL_CRATE_SIDE_SPIN]
+  )
 ];
 
 // Named anchors "label_<side>_<i>_<row>" for the plates, at the given slope heights above the bottom face
-function _crate_label_anchors(sides, size, heights) = [
-  for (side = sides, i = idx(side[5]), row = idx(heights))
+function _crate_label_anchors(sides, size, size_inner, heights) = [
+  for (side = sides)
+  let(_outside = side[_KL_CRATE_SIDE_OUTSIDE], _positions = _crate_label_positions(side, size_inner))
+  for (i = idx(_positions), row = idx(heights))
   named_anchor(
-    str("label_", side[1], "_", i, "_", row),
-    v_mul(side[0], [size.x, size.y, 0]) / 2 - side[0] * (KL_CRATE_RIB_DEPTH - KL_CRATE_WALL_STRENGTH) + side[4] * side[5][i] + UP * (heights[row] + KL_CRATE_LABEL_Z - size.z / 2),
-    side[0], side[3]
+    str("label_", side[_KL_CRATE_SIDE_NAME], "_", i, "_", row),
+    v_mul(_outside, [size.x, size.y, 0]) / 2 - _outside * _KL_CRATE_RIM_SLOPE + side[_KL_CRATE_SIDE_RIGHT] * _positions[i] + UP * (heights[row] + KL_CRATE_LABEL_Z - size.z / 2),
+    _outside, side[_KL_CRATE_SIDE_SPIN]
   )
 ];
 
 // Attaches the children to every station of the parent
 module _crate_at_stations(sides) {
-  for (side = sides, position = side[2])
-    move(position) attach(side[0], FRONT, align = BOTTOM, inside = true) children();
+  for (side = sides, position = side[_KL_CRATE_SIDE_STATIONS])
+    move(position) attach(side[_KL_CRATE_SIDE_OUTSIDE], FRONT, align = BOTTOM, inside = true) children();
 }
 
 // The value, or the closest one in range with a warning
@@ -121,6 +134,13 @@ function _crate_limited(name, value, low, high) =
 // Width and depth of the cavity, at least as long as its rounded corners need
 function _crate_footprint(size_inner) =
   [for (i = [0, 1]) _crate_limited(str("size_inner.", ["x", "y"][i]), size_inner[i], 2 * KL_CRATE_CORNER_RADIUS + 1, INF)];
+
+// Profile of the bottom rim up to its upper slope, [distance from the cavity, z above the bottom face]. It starts at the given height.
+function _crate_bottom_rim(width = KL_CRATE_RIB_DEPTH, start = 0) = [
+  [_KL_CRATE_SEAT_DEPTH - KL_TOLERANCE + start, start],
+  [width, KL_CRATE_SINK + _KL_CRATE_BOTTOM_RIM_SEAT],
+  [width, _KL_CRATE_BOTTOM_RIM_TOP]
+];
 
 // Levels for kl_rounded_stack from [distance from the cavity, z] pairs
 function _crate_levels(size_inner, profile) =
@@ -137,6 +157,7 @@ function _crate_levels(size_inner, profile) =
  *   bottom_strength (number, default=2): Thickness of the bottom, 0 for a wall extension that is open at the bottom.
  *   stations_x (int|list, default=0): Closing stations on the front and on the back, 0 for as many as fit. A number spreads
  *     them evenly, a list gives positions in mm from the middle, symmetric so that crates also stack turned around. [] for none.
+ *     Positions in a list are used unchecked.
  *   stations_y (int|list, default=0): Closing stations on the left and on the right.
  *   mid_ribs (int, default=0): Horizontal ribs, spread evenly between the two rims.
  *   label_slits (bool, default=true): Slits for crate_label_plate() in the middle of each field beside and between the
@@ -175,7 +196,7 @@ module crate(size_inner = [84, 84, 84], bottom_strength = KL_CRATE_BOTTOM_STRENG
   _fields = [
     for (i = [0:1:_mid_ribs])
     [
-      i == 0 ? _seam_bottom + KL_CRATE_RIM_STRENGTH : _mid_rib_centers[i - 1] + KL_CRATE_RIM_STRENGTH / 2,
+      i == 0 ? _KL_CRATE_BOTTOM_RIM_TOP : _mid_rib_centers[i - 1] + KL_CRATE_RIM_STRENGTH / 2,
       i == _mid_ribs ? _seam_top + KL_CRATE_LIP_HEIGHT - KL_CRATE_RIM_STRENGTH : _mid_rib_centers[i] - KL_CRATE_RIM_STRENGTH / 2
     ]
   ];
@@ -183,10 +204,8 @@ module crate(size_inner = [84, 84, 84], bottom_strength = KL_CRATE_BOTTOM_STRENG
   // rims stay HR_EPSILON behind the walls' ends, a color border in one plane exports jagged
   _rims = [
     [
-      [_KL_CRATE_SEAT_DEPTH - KL_TOLERANCE + HR_EPSILON, HR_EPSILON],
-      [KL_CRATE_RIB_DEPTH, _seam_bottom + _KL_CRATE_BOTTOM_RIM_SEAT],
-      [KL_CRATE_RIB_DEPTH, _seam_bottom + KL_CRATE_RIM_STRENGTH],
-      [_KL_CRATE_INSIDE_WALL, _seam_bottom + KL_CRATE_RIM_STRENGTH + _KL_CRATE_RIM_REACH]
+      each _crate_bottom_rim(start = HR_EPSILON),
+      [_KL_CRATE_INSIDE_WALL, _KL_CRATE_BOTTOM_RIM_TOP + _KL_CRATE_RIM_REACH]
     ],
     for (center = _mid_rib_centers)[
       [_KL_CRATE_INSIDE_WALL, center - KL_CRATE_RIM_STRENGTH / 2 - _KL_CRATE_RIM_REACH],
@@ -209,7 +228,7 @@ module crate(size_inner = [84, 84, 84], bottom_strength = KL_CRATE_BOTTOM_STRENG
     named_anchor("floor", [0, 0, bottom_strength - _size.z / 2], UP),
     named_anchor("stack", [0, 0, _stack_height - _size.z / 2], UP),
     each _crate_station_anchors(_sides, _size_inner, _seam_bottom - _size.z / 2),
-    each _crate_label_anchors(_sides, _size, _label_heights)
+    each _crate_label_anchors(_sides, _size, _size_inner, _label_heights)
   ];
 
   attachable(anchor, spin, orient, size = _size, anchors = _anchors) {
@@ -223,8 +242,8 @@ module crate(size_inner = [84, 84, 84], bottom_strength = KL_CRATE_BOTTOM_STRENG
       }
       if (len(_label_heights) > 0)
         for (side = _sides)
-          attach(side[0], FRONT, align = BOTTOM, inside = true) tag("remove")
-            color(debug_colors ? HR_RED : KL_CRATE_SECONDARY_COLOR) crate_label_slits(side[5], _label_heights);
+          attach(side[_KL_CRATE_SIDE_OUTSIDE], FRONT, align = BOTTOM, inside = true) tag("remove")
+            color(debug_colors ? HR_RED : KL_CRATE_SECONDARY_COLOR) _crate_label_slits(_crate_label_positions(side, _size_inner), _label_heights);
     }
     children();
   }
@@ -254,9 +273,7 @@ module crate_lid(size_inner = [84, 84], stations_x = 0, stations_y = 0,
   _above_seam = KL_CRATE_LID_HEIGHT - KL_CRATE_SINK;
   // rims stay HR_EPSILON behind the walls' ends, a color border in one plane exports jagged
   _rim = [
-    [_KL_CRATE_SEAT_DEPTH - KL_TOLERANCE + HR_EPSILON, HR_EPSILON],
-    [KL_CRATE_RIB_DEPTH, KL_CRATE_SINK + _KL_CRATE_BOTTOM_RIM_SEAT],
-    [KL_CRATE_RIB_DEPTH, KL_CRATE_SINK + KL_CRATE_RIM_STRENGTH],
+    each _crate_bottom_rim(start = HR_EPSILON),
     [KL_CRATE_RIB_DEPTH + KL_CRATE_RIM_STRENGTH - _above_seam + HR_EPSILON, KL_CRATE_LID_HEIGHT - HR_EPSILON]
   ];
   _plate = [[KL_CRATE_WALL_STRENGTH, 0], [KL_CRATE_WALL_STRENGTH, KL_CRATE_LID_HEIGHT]];

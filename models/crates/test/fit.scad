@@ -68,7 +68,7 @@ module full_bin(stacking_lip) up(KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH + lift) bin
 
 // a wall extension's label plate in its holder, moved by out and lift
 module extension_label() {
-  _fields = get_crate_label_fields(_gridfinity_crate_stations(label_units.x), label_units.x * GRIDFINITY_BASE_UNIT + KL_GRIDFINITY_CRATE_CLEARANCE - 2 * KL_CRATE_CORNER_RADIUS);
+  _fields = get_crate_label_fields(_gridfinity_crate_stations(label_units.x), label_units.x * GRIDFINITY_BASE_UNIT + KL_GRIDFINITY_CRATE_CLEARANCE);
   _slope_z = KL_CRATE_SINK + (label_row == 0 ? KL_CRATE_RIM_STRENGTH : _KL_CRATE_RIM_CENTER + label_units.y * KL_GRIDFINITY_HEIGHT_UNIT / 2 + KL_CRATE_RIM_STRENGTH / 2);
   move([_fields[label_field][0] + side, -(GRIDFINITY_BASE_UNIT + KL_GRIDFINITY_CRATE_CLEARANCE) / 2 - KL_CRATE_WALL_STRENGTH - out, _slope_z + KL_CRATE_LABEL_Z + lift])
     crate_label_plate(_fields[label_field][1], anchor = BACK + BOTTOM);
@@ -80,11 +80,11 @@ if (clash == "bumper") intersection() {
 } else if (clash == "bottom") intersection() {
   // the cells of the grid lowered towards the grooves in the underside
   up(KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH + lift) grid_copies(n = [units.x, units.y], spacing = GRIDFINITY_BASE_UNIT) baseplate_cutout();
-  down(HR_EPSILON) _gridfinity_crate_lip_grooves(units.x, units.y, _gridfinity_crate_cavity(units.x, units.y), anchor = BOTTOM);
+  down(HR_EPSILON) _gridfinity_crate_lip_grooves(units.x, units.y, anchor = BOTTOM);
 } else if (clash == "label") intersection() {
   gridfinity_crate_extension(label_units.x, 1, label_units.y, anchor = BOTTOM);
   extension_label();
-  if (label_wide_part) up(KL_CRATE_SINK + KL_CRATE_RIM_STRENGTH + KL_CRATE_LABEL_Z + KL_CRATE_LABEL_SLOPE + lift) cuboid(1000, anchor = BOTTOM);
+  if (label_wide_part) up(_KL_CRATE_BOTTOM_RIM_TOP + KL_CRATE_LABEL_Z + KL_CRATE_LABEL_SLOPE + lift) cuboid(1000, anchor = BOTTOM);
 } else if (clash == "label_pin") intersection() {
   move([-pin_out, -(GRIDFINITY_BASE_UNIT + KL_GRIDFINITY_CRATE_CLEARANCE) / 2, KL_CRATE_SINK + label_units.y * KL_GRIDFINITY_HEIGHT_UNIT]) lock_pin(label_pin_grip);
   extension_label();
