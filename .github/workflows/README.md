@@ -51,7 +51,7 @@ Runner images are pinned (`ubuntu-26.04`, `windows-2025`) and Renovate proposes 
 | [`scadfmt-agent.yml`](scadfmt-agent.yml) | `ci.yml`, Renovate OpenSCAD nightly PR only | When OpenSCAD's grammar changed, a Claude agent adapts scadfmt; the workflow tests and pushes its patch, then `human-review` waits for approval. See [below](#-scadfmt-agent-setup) |
 | [`scadfmt-e2e.yml`](scadfmt-e2e.yml) | `scadfmt-e2e` label | Probes the scadfmt agent flow end to end on any PR. Not part of the gate. See [below](#-scadfmt-agent-setup) |
 | [`test-setup-openscad.yml`](test-setup-openscad.yml) | `ci.yml` | Input matrix of the `setup-openscad` composite action and its [system package cache](../actions/setup-openscad/README.md#system-package-cache) |
-| [`validate-models.yml`](validate-models.yml) | `ci.yml` | Renders every model with OpenSCAD |
+| [`validate-models.yml`](validate-models.yml) | `ci.yml` | Renders every model with OpenSCAD and runs the [crate checks](../../models/crates/README.md#-testing) |
 | [`web.yml`](web.yml) | `ci.yml`, push to `main`, `e2e-probe-failure` label | Configurator and site lint, tests, build and Playwright E2E |
 | [`preview.yml`](preview.yml) | PR, `deploy-preview` label | Publishes a site preview at `/preview/pr-<number>/`. Not part of the gate |
 | [`pages.yml`](pages.yml) | Push to `main`, manual | Deploys homeracker.org with all live previews |
