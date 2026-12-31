@@ -33,3 +33,33 @@ jobs:
           name: render-logs
           path: /tmp/*.log
           retention-days: 7
+
+  crate-checks:
+    name: crate ${{ matrix.check }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [fit, mesh, preview]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup OpenSCAD
+        uses: ./.github/actions/setup-openscad
+        with:
+          scadm-source: cmd/scadm
+
+      - name: Run check
+        env:
+          CHECK: ${{ matrix.check }}
+        run: |
+          set -euo pipefail
+          # the preview needs a display
+          xvfb-run -a python "models/crates/test/check_${CHECK}.py"

@@ -62,6 +62,7 @@ jobs:
             validate-models:
               - *ci
               - 'models/**/*.scad'
+              - 'models/**/test/*.py'
               - 'cmd/scadm/**'
               - 'scadm.json'
               - 'cmd/test/test-models.sh'
