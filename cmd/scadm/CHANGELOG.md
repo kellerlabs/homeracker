@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/kellerlabs/homeracker/compare/scadm-v0.13.1...scadm-v0.14.0) (2026-12-31)
+
+
+### ✨ Features
+
+* **scadm:** install fonts from scadm.json ([#680](https://github.com/kellerlabs/homeracker/issues/680)) ([6c2246c](https://github.com/kellerlabs/homeracker/commit/6c2246c1efdcd52579c1f402b11bbd65a4be58f9))
+
 ## [0.13.1](https://github.com/kellerlabs/homeracker/compare/scadm-v0.13.0...scadm-v0.13.1) (2026-12-25)
 
 
