@@ -5,7 +5,7 @@
 Thin-walled crates that stack and lock together, with no moving parts on the crate itself.
 
 > [!NOTE]
-> All Gridfinity parts, latch, splice bar and label plates are test-printed, in sizes up to 2 x 2 units. The crate's bottom is test-printed with 2.8mm, not yet with the current 3.8mm.
+> All Gridfinity parts, latch, splice bar and label plates are test-printed, in sizes up to 2 x 2 units.
 
 ## 📌 What
 
