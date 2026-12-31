@@ -126,11 +126,6 @@ module _crate_at_stations(sides) {
     move(position) attach(side[_KL_CRATE_SIDE_OUTSIDE], FRONT, align = BOTTOM, inside = true) children();
 }
 
-// The value, or the closest one in range with a warning
-function _crate_limited(name, value, low, high) =
-  let(_limited = max(low, min(high, value)))
-  _limited == value ? value : echo(str("WARNING: crate ", name, " = ", value, " doesn't work, using ", _limited)) _limited;
-
 // Width and depth of the cavity, at least as long as its rounded corners need
 function _crate_footprint(size_inner) =
   [for (i = [0, 1]) _crate_limited(str("size_inner.", ["x", "y"][i]), size_inner[i], 2 * KL_CRATE_CORNER_RADIUS + 1, INF)];

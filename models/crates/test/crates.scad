@@ -47,6 +47,9 @@ assert(approx(get_crate_label_fields([], 68.2), [[0, 59.8]]), "label on a side w
 assert(get_crate_label_text_size("M3", 5, KL_FONT_HEADING, 28.2) == 5, "short text");
 assert(let(size = get_crate_label_text_size("M3 x 10 countersunk", 5, KL_FONT_HEADING, 28.2)) textmetrics("M3 x 10 countersunk", size = size, font = KL_FONT_HEADING).size.x < 25.5, "long text fits");
 
+// values out of range move to the closest one that works
+assert([for (value = [10, 25, 50]) _crate_limited("test value", value, 19, 40)] == [19, 25, 40], "limited values");
+
 // one label for each kind of field
 function label_widths(units_x, units_y) = [for (label = get_gridfinity_crate_labels(units_x, units_y)) label[0]];
 

@@ -28,4 +28,4 @@
 
 - ✅ One bumper serves a whole stack and can be replaced on its own.
 - ⚠️ Taking it off needs some effort, one corner after the other.
-- ⚠️ Only the size for a 1 x 1 Gridfinity crate is tested. On the largest crate, a shrinkage that is off by 0.1% changes the width by 0.3mm.
+- ⚠️ Only the sizes for 1 x 1 and 2 x 2 Gridfinity crates are tested. On the largest crate, a shrinkage that is off by 0.1% changes the width by 0.3mm.

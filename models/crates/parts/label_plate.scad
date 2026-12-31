@@ -6,7 +6,7 @@ include <../lib/label.scad>
 /* [Label] */
 // the widest plate for each kind of field on a Gridfinity crate
 width = 28.2;  // [28.2:S - 28.2mm, 49.2:M - 49.2mm, 64.6:L - 64.6mm, 106.6:XL - 106.6mm]
-// other width in mm (0 = use the one above)
+// other width in mm, at least 19 (0 = use the one above)
 custom_width = 0;  // [0:0.2:310]
 // inlaid flush into the face
 text = "M3 x 10";

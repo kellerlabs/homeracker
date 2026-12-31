@@ -149,7 +149,7 @@ function get_crate_label_text_size(text, size, font, width) =
  * Print it lying on its FRONT.
  *
  * Parameters:
- *   width (number, default=28.2): Width in mm, the foot is the same on all plates.
+ *   width (number, default=28.2): Width in mm, at least 19. The foot is the same on all plates.
  *   text (string, default=""): Inlaid flush into the front, text wider than the plate gets smaller until it fits.
  *   text_size (number, default=6): Height of the capital letters is about the same in mm.
  *   font (string, default=KL_FONT_HEADING): Any font OpenSCAD finds, see kl_fonts.scad.
@@ -164,8 +164,8 @@ function get_crate_label_text_size(text, size, font, width) =
  */
 module crate_label_plate(width = 28.2, text = "", text_size = KL_CRATE_LABEL_TEXT_SIZE, font = KL_FONT_HEADING,
   plate_color = KL_CRATE_LABEL_PRIMARY_COLOR, debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
-  assert(width >= KL_CRATE_LABEL_WIDTH_MIN, str("width must be at least ", KL_CRATE_LABEL_WIDTH_MIN));
-  _size = [width, KL_CRATE_LABEL_THICKNESS, KL_CRATE_LABEL_HEIGHT];
+  _width = _crate_limited("label width", width, KL_CRATE_LABEL_WIDTH_MIN, INF);
+  _size = [_width, KL_CRATE_LABEL_THICKNESS, KL_CRATE_LABEL_HEIGHT];
   _chamfer = KL_CRATE_LABEL_CHAMFER;
   _shoulder_front = KL_CRATE_LABEL_SLOPE - _size.y;
   // from back to front: [distance from the back, inset, lower edge of the wide part, inset at the top]
@@ -179,13 +179,13 @@ module crate_label_plate(width = 28.2, text = "", text_size = KL_CRATE_LABEL_TEX
     move([0, _size.y / 2, -_size.z / 2]) {
       color(_plate_color) render(convexity = KL_CRATE_CONVEXITY) difference() {
         xrot(90) {
-          _crate_label_stack(width, _levels, KL_CRATE_LABEL_ROUNDING);
+          _crate_label_stack(_width, _levels, KL_CRATE_LABEL_ROUNDING);
           _crate_label_foot();
         }
-        if (text != "") _crate_extrude_outwards(_size.y - KL_CRATE_LABEL_TEXT_DEPTH, _size.y + HR_EPSILON) _crate_label_text(text, text_size, font, width, _text_z);
+        if (text != "") _crate_extrude_outwards(_size.y - KL_CRATE_LABEL_TEXT_DEPTH, _size.y + HR_EPSILON) _crate_label_text(text, text_size, font, _width, _text_z);
       }
       if (text != "") color(debug_colors ? HR_RED : KL_CRATE_LABEL_TEXT_COLOR)
-        _crate_extrude_outwards(_size.y - KL_CRATE_LABEL_TEXT_DEPTH, _size.y) _crate_label_text(text, text_size, font, width, _text_z);
+        _crate_extrude_outwards(_size.y - KL_CRATE_LABEL_TEXT_DEPTH, _size.y) _crate_label_text(text, text_size, font, _width, _text_z);
     }
     children();
   }

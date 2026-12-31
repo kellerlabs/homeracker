@@ -88,6 +88,11 @@ module _crate_extrude_outwards(from, to) {
   back(-from) xrot(90) linear_extrude(to - from) children();
 }
 
+// The value, or the closest one in range with a warning
+function _crate_limited(name, value, low, high) =
+  let(_limited = max(low, min(high, value)))
+  _limited == value ? value : echo(str("WARNING: crate ", name, " = ", value, " doesn't work, using ", _limited)) _limited;
+
 // Extrudes a side view (distance, z) along the wall, centered
 module _crate_extrude_sideways(width) {
   zrot(-90) xrot(90) linear_extrude(width, center = true) children();

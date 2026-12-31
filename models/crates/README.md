@@ -5,7 +5,7 @@
 Thin-walled crates that stack and lock together, with no moving parts on the crate itself.
 
 > [!NOTE]
-> All Gridfinity parts, latch, splice bar and label plates are test-printed, except for the grooves in the crate's underside. The bumper is test-printed for a crate of 1 x 1 units.
+> All Gridfinity parts, latch, splice bar and label plates are test-printed, in sizes up to 2 x 2 units. The crate's bottom is test-printed with 2.8mm, not yet with the current 3.8mm.
 
 ## 📌 What
 
@@ -49,7 +49,7 @@ See [join-crates-with-tpu-latches-and-splice-bars](../../docs/decisions/join-cra
 | [Lid](parts/lid.scad), shown upside down | ![Lid](parts/renders/lid.png) | |
 | [Gridfinity lid](parts/gridfinity_lid.scad), shown upside down | ![Gridfinity lid](parts/renders/gridfinity_lid.png) | ![Underside of a printed lid](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_lid_1x1_underside.jpg) |
 | [Bumper](parts/bumper.scad) | ![Bumper](parts/renders/bumper.png) | |
-| [Gridfinity bumper](parts/gridfinity_bumper.scad) | ![Gridfinity bumper](parts/renders/gridfinity_bumper.png) | |
+| [Gridfinity bumper](parts/gridfinity_bumper.scad) | ![Gridfinity bumper](parts/renders/gridfinity_bumper.png) | ![Crate on a bumper, with wall extension, latch and label plates](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_2x2_extension_bumper.jpg) |
 | [Label plate](parts/label_plate.scad), shown face down | ![Label plate](parts/renders/label_plate.png) | ![Two label plates in a wall extension](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/label_plates_in_extension.jpg) |
 | [Latch](parts/latch.scad) | ![Latch](parts/renders/latch.png) | ![Latch in a closing station](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/closing_station_latch.jpg) |
 | [Splice bar](parts/splice_bar.scad) | ![Splice bar](parts/renders/splice_bar.png) | ![Splice bar in a closing station](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/closing_station_splice_bar.jpg) |
@@ -71,6 +71,12 @@ With bins of 6 units inside. Their stacking lips stick out and hold the crate or
 | One 2 x 2 bin | Bins of 1 x 1 and 1 x 2 |
 |---|---|
 | ![Crate with a 2 x 2 bin](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_2x2x6_with_bin_2x2.jpg) | ![Crate with a 1 x 1 and a 1 x 2 bin](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_2x2x6_with_bins_1x1_1x2.jpg) |
+
+The grooves in the underside take the stacking lips of the bins below:
+
+| Stacking lip above the rim | Underside | Stacked, with an extension on top |
+|---|---|---|
+| ![Bin in a crate, its stacking lip stands above the rim](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_2x2x6_bin_lip_sticking_out.jpg) | ![Underside of a crate above a crate with bins](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_2x2x6_underside_above_bins.jpg) | ![Two crates and an extension on a bumper](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_2x2_stacked_extension_bumper.jpg) |
 
 With wall extension and lid, and with one more crate added at the bottom:
 
@@ -143,7 +149,7 @@ At 5 units the lock pin hole at the top runs into the cradle at the bottom. See 
 
 ### 🧱 Wall extensions
 
-- An extension is a crate without a bottom. It goes between a crate and its lid, or on another extension.
+- An extension is a crate without a bottom. It goes between a crate and its lid, or on another extension. [Inside view](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_2x2_extension_bumper_inside.jpg)
 - [gridfinity_extension.scad](parts/gridfinity_extension.scad) adds 6, 12 or 24 units. Combine them for other heights, for example 24 + 6 for 30.
 - Its `part`, `label_slits` and `labels` settings work like on the crate. ⚠️ Switch to `print` before you export.
 - Join extensions with splice bars when they stay on, with latches when they come off often.
@@ -207,7 +213,7 @@ Text added to a label in Bambu Studio shows in the preview but not after slicing
 
 ## 🧪 Testing
 
-Run all three after every change to a crate, station, lid, bumper, label or connector:
+CI runs all three on every PR that touches a model. Run them locally after every change to a crate, station, lid, bumper, label or connector:
 
 - `python models/crates/test/check_fit.py` measures whether crates, lids, latch, splice bar, lock pin and labels overlap anywhere on their way in and out, whether the bumper grips the crate, and whether bins and magnets fit the Gridfinity crate.
 - `python models/crates/test/check_mesh.py` exports all parts in several sizes and looks for non-manifold edges and loose bodies.
