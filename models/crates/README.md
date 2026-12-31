@@ -78,6 +78,10 @@ The grooves in the underside take the stacking lips of the bins below:
 |---|---|---|
 | ![Bin in a crate, its stacking lip stands above the rim](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_2x2x6_bin_lip_sticking_out.jpg) | ![Underside of a crate above a crate with bins](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_2x2x6_underside_above_bins.jpg) | ![Two crates and an extension on a bumper](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_2x2_stacked_extension_bumper.jpg) |
 
+Three crates and a wall extension of 2 x 2 units on a bumper, joined with latches (red) and splice bars (yellow):
+
+![Three crates and a wall extension stacked on a bumper](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_2x2_stack_of_four_bumper.jpg)
+
 With wall extension and lid, and with one more crate added at the bottom:
 
 | Crate, extension and lid | Another crate below |

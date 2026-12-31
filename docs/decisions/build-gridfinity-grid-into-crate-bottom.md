@@ -33,7 +33,7 @@
 ### ❌ Alternatives
 
 - **Loose baseplate as an insert**: it doesn't stiffen the bottom, and its magnet layer takes 3.4mm of height.
-- **2.8mm bottom**: enough for the magnets, but it leaves only 0.45mm between grooves and grid.
+- **2.8mm bottom**: enough for the magnets, but it leaves only 0.45mm between grooves and grid. [Photo of both](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_2x2x6_bottom_2_8_and_3_8.jpg), 2.8mm on the left.
 - **Thicker flat bottom**: about 55g more filament per millimeter on a 5 x 5 crate.
 
 ## 📊 Consequences
