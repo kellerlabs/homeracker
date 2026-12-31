@@ -161,6 +161,7 @@ function get_crate_label_text_size(text, size, font, width) =
  *   text (string, default=""): Inlaid flush into the front, text wider than the plate gets smaller until it fits.
  *   text_size (number, default=6): Height of the capital letters is about the same in mm.
  *   font (string, default=KL_FONT_HEADING): Any font OpenSCAD finds, see kl_fonts.scad.
+ *   plate_color (string, default=KL_CRATE_LABEL_PRIMARY_COLOR): Color of the plate.
  *
  * Anchors:
  *   "seat": meets the crate's "label_<side>_<i>_<row>" anchors.
@@ -170,7 +171,7 @@ function get_crate_label_text_size(text, size, font, width) =
  *   gridfinity_crate(2, 2, 6) attach("label_front_0_0", "seat") crate_label_plate(28.2, "M3 x 10");
  */
 module crate_label_plate(width = 28.2, text = "", text_size = KL_CRATE_LABEL_TEXT_SIZE, font = KL_FONT_HEADING,
-  debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
+  plate_color = KL_CRATE_LABEL_PRIMARY_COLOR, debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
   assert(width >= KL_CRATE_LABEL_WIDTH_MIN, str("width must be at least ", KL_CRATE_LABEL_WIDTH_MIN));
   _size = [width, KL_CRATE_LABEL_THICKNESS, KL_CRATE_LABEL_HEIGHT];
   _chamfer = KL_CRATE_LABEL_CHAMFER;
@@ -178,7 +179,7 @@ module crate_label_plate(width = 28.2, text = "", text_size = KL_CRATE_LABEL_TEX
   // from back to front: [distance from the back, inset, lower edge of the wide part, inset at the top]
   _levels = [[0, 0, KL_CRATE_LABEL_SLOPE, KL_CRATE_LABEL_TOP_CHAMFER], [KL_CRATE_LABEL_TOP_CHAMFER, 0, KL_CRATE_LABEL_SLOPE - KL_CRATE_LABEL_TOP_CHAMFER], [_size.y - _chamfer, 0, _shoulder_front + _chamfer], [_size.y, _chamfer, _shoulder_front + _chamfer]];
   _text_z = (_shoulder_front + _size.z) / 2;
-  _plate_color = debug_colors ? HR_YELLOW : KL_CRATE_LABEL_PRIMARY_COLOR;
+  _plate_color = debug_colors ? HR_YELLOW : plate_color;
   _seat = named_anchor("seat", [0, _size.y / 2, -_size.z / 2], BACK, 180);
 
   attachable(anchor, spin, orient, size = _size, anchors = [_seat]) {

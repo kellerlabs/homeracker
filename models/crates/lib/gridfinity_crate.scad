@@ -201,7 +201,7 @@ module gridfinity_crate_labels(units_x = 2, units_y = 2, debug_colors = false) {
  *
  * Parameters:
  *   units_x, units_y (int): Grid units of the parent.
- *   assembled (bool, default=true): Plates stand in their slits, otherwise they lie beside the parent for printing.
+ *   assembled (bool, default=true): White plates stand in their slits, otherwise they lie beside the parent for printing.
  *
  * Usage:
  *   gridfinity_crate(3, 2, 6) gridfinity_crate_label_set(3, 2);
@@ -209,7 +209,7 @@ module gridfinity_crate_labels(units_x = 2, units_y = 2, debug_colors = false) {
 module gridfinity_crate_label_set(units_x = 2, units_y = 2, assembled = true, debug_colors = false) {
   if ($kl_crate_label_rows > 0) {
     if (assembled)
-      for (label = get_gridfinity_crate_labels(units_x, units_y)) attach(label[1], "seat") crate_label_plate(label[0], debug_colors = debug_colors);
+      for (label = get_gridfinity_crate_labels(units_x, units_y)) attach(label[1], "seat") crate_label_plate(label[0], plate_color = HR_WHITE, debug_colors = debug_colors);
     else position(BOTTOM) gridfinity_crate_labels(units_x, units_y, debug_colors = debug_colors);
   }
 }
