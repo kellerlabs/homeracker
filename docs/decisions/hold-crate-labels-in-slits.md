@@ -2,7 +2,7 @@
 
 ## 📌 Status
 
-**Accepted**: 2026-12-30
+**Accepted**: 2026-12-31
 
 ## 🤔 Context
 
@@ -30,6 +30,7 @@
 - **Slit that narrows towards its bottom**: the plate wedges in, but the grip came from the seam. Slits that differ by 0.1mm didn't grip in the expected order.
 - **Two open springy arms**: they click in, but their free tips print badly.
 - **Thinner loops**: a 0.84mm loop shakes loose, a 1mm loop only clicked into one of three equal slits.
+- **Thicker loop**: a 1.6mm loop goes in well but is very hard to get out.
 - **Slits as wide as the field**: each field width needs its own plates.
 
 ## 📊 Consequences
@@ -37,7 +38,6 @@
 - ✅ A label costs only filament.
 - ✅ Any plate fits any slit with room for its width, on crates and wall extensions.
 - ✅ Plates stay clear of the splice bar's lock pin.
-- ✅ Matte PLA plates click into all three slits of a basic PLA strip and don't shake loose.
-- ⚠️ In a matte PLA strip the same plates slide in without a click, and several hard knocks upside down shake them loose.
-- ⚠️ New plates are hard to put in and take off the first few times.
+- ✅ Plates in basic and matte PLA fit slits in basic and matte PLA, in any combination.
+- ⚠️ The loop wears when a plate is changed many times. A worn plate slides in without a click, and several hard knocks upside down shake it loose.
 - ⚠️ Sides of 1 Gridfinity unit have no space for a label.

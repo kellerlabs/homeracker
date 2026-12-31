@@ -23,6 +23,8 @@ CHECKS = [
     *((path.stem, {}) for path in sorted(PARTS.glob("*.scad"))),
     ("crates", {**LARGEST_CRATE, "height_inner": 330, "mid_ribs": 7}),
     ("lid", LARGEST_CRATE),
+    ("bumper", LARGEST_CRATE),
+    ("gridfinity_bumper", LARGEST),
     ("gridfinity_lid", {**LARGEST, "magnet_holes": "true"}),
     ("gridfinity_crate", {"units_x": 1, "units_y": 1}),
     ("gridfinity_crate", {**PRINT, "units_x": 1, "units_y": 1}),

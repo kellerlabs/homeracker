@@ -118,6 +118,10 @@ function _crate_limited(name, value, low, high) =
   let(_limited = max(low, min(high, value)))
   _limited == value ? value : echo(str("WARNING: crate ", name, " = ", value, " doesn't work, using ", _limited)) _limited;
 
+// Width and depth of the cavity, at least as long as its rounded corners need
+function _crate_footprint(size_inner) =
+  [for (i = [0, 1]) _crate_limited(str("size_inner.", ["x", "y"][i]), size_inner[i], 2 * KL_CRATE_CORNER_RADIUS + 1, INF)];
+
 // Levels for kl_rounded_stack from [distance from the cavity, z] pairs
 function _crate_levels(size_inner, profile) =
   [for (point = profile)[add_scalar([size_inner.x, size_inner.y], 2 * point[0]), KL_CRATE_CORNER_RADIUS + point[0], point[1]]];
@@ -153,10 +157,8 @@ module crate(size_inner = [84, 84, 84], bottom_strength = KL_CRATE_BOTTOM_STRENG
   stations_x = 0, stations_y = 0, mid_ribs = 0, label_slits = true,
   debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
   assert(bottom_strength >= 0, "crate: bottom_strength must not be negative");
-  _length_min = 2 * KL_CRATE_CORNER_RADIUS + 1;
   _size_inner = [
-    _crate_limited("size_inner.x", size_inner.x, _length_min, INF),
-    _crate_limited("size_inner.y", size_inner.y, _length_min, INF),
+    each _crate_footprint(size_inner),
     _crate_limited("size_inner.z", size_inner.z, KL_CRATE_STACK_HEIGHT_MIN - bottom_strength, INF)
   ];
   _sides = _crate_sides(_size_inner, stations_x, stations_y);
@@ -246,8 +248,7 @@ module crate(size_inner = [84, 84, 84], bottom_strength = KL_CRATE_BOTTOM_STRENG
  */
 module crate_lid(size_inner = [84, 84], stations_x = 0, stations_y = 0,
   debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
-  _length_min = 2 * KL_CRATE_CORNER_RADIUS + 1;
-  _size_inner = [for (i = [0, 1]) _crate_limited(str("size_inner.", ["x", "y"][i]), size_inner[i], _length_min, INF)];
+  _size_inner = _crate_footprint(size_inner);
   _sides = _crate_sides(_size_inner, stations_x, stations_y);
   _size = [_size_inner.x + 2 * KL_CRATE_RIB_DEPTH, _size_inner.y + 2 * KL_CRATE_RIB_DEPTH, KL_CRATE_LID_HEIGHT];
   _above_seam = KL_CRATE_LID_HEIGHT - KL_CRATE_SINK;

@@ -8,7 +8,7 @@ include <../lib/gridfinity_crate.scad>
 include <../../gridfinity/lib/bin.scad>
 
 // which parts to intersect
-clash = "none";  // [none, crates, latch, latch_lower, splice, pin, pin_splice, bin, bin_stacked, bin_lip, gridfinity_crates, magnets, lid_crate, lid_bin, lid_bin_no_lip, extension, extension_bin, label, label_pin]
+clash = "none";  // [none, crates, latch, latch_lower, splice, pin, pin_splice, bin, bin_stacked, bin_lip, gridfinity_crates, magnets, lid_crate, lid_bin, lid_bin_no_lip, extension, extension_bin, label, label_pin, bumper]
 // the label is flat where it meets the crate, so coarse curves are enough
 $fn = clash == "label" || clash == "label_pin" ? 32 : 100;
 // connector position in mm, away from the crate and up
@@ -34,6 +34,9 @@ label_wide_part = false;
 label_pin_grip = LP_GRIP_NO_GRIP;
 // how far the lock pin is pulled out over the label
 pin_out = 0;
+
+// how much smaller than the crate's rim the bumper is
+bumper_grip = KL_CRATE_BUMPER_GRIP;
 
 size_inner = [42, 42, height_inner];
 stack_height = size_inner.z + KL_CRATE_BOTTOM_STRENGTH;
@@ -71,7 +74,10 @@ module extension_label() {
     crate_label_plate(_fields[label_field][1], anchor = BACK + BOTTOM);
 }
 
-if (clash == "label") intersection() {
+if (clash == "bumper") intersection() {
+  gridfinity_crate_bumper(units.x, units.y, shrinkage = 0, grip = bumper_grip, anchor = "seat", orient = UP);
+  up(lift) gridfinity_crate_below();
+} else if (clash == "label") intersection() {
   gridfinity_crate_extension(label_units.x, 1, label_units.y, anchor = BOTTOM);
   extension_label();
   if (label_wide_part) up(KL_CRATE_SINK + KL_CRATE_RIM_STRENGTH + KL_CRATE_LABEL_Z + KL_CRATE_LABEL_SLOPE + lift) cuboid(1000, anchor = BOTTOM);

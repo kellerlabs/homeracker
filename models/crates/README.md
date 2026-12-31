@@ -3,7 +3,7 @@
 Thin-walled crates that stack and lock together, with no moving parts on the crate itself.
 
 > [!NOTE]
-> Work in progress. All Gridfinity parts, latch, splice bar and label plates are test-printed, except for the grooves in the crate's underside. The label plate's springy foot was tested on a strip with slits.
+> Work in progress. All Gridfinity parts, latch, splice bar and label plates are test-printed, except for the grooves in the crate's underside. The bumper is test-printed for a crate of 1 x 1 units.
 
 ## 📌 What
 
@@ -11,6 +11,7 @@ Thin-walled crates that stack and lock together, with no moving parts on the cra
 - **Closing stations**: rib pairs on all four sides take either a latch or a splice bar. Everything stays inside the crate's outline.
 - **Any size**: cavity, bottom and number of stations are parameters.
 - **Labels**: detachable plates that stand in slits beside the closing stations.
+- **Bumper**: a soft TPU bottom for the lowest crate that absorbs shocks.
 - **Gridfinity crate**: a crate with a baseplate and magnet pockets built into its bottom, sized in grid units. Its underside nests in the stacking lips of the bins below.
 
 ![Open closing station](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/closing_station_open.jpg)
@@ -39,7 +40,9 @@ See [join-crates-with-tpu-latches-and-splice-bars](../../docs/decisions/join-cra
 | [Gridfinity wall extension](parts/gridfinity_extension.scad) | ![Gridfinity wall extension](parts/renders/gridfinity_extension.png) | ![Printed crate, wall extension and lid](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_crate_extension_lid_1x1_parts.jpg) |
 | [Lid](parts/lid.scad), shown upside down | ![Lid](parts/renders/lid.png) | |
 | [Gridfinity lid](parts/gridfinity_lid.scad), shown upside down | ![Gridfinity lid](parts/renders/gridfinity_lid.png) | ![Underside of a printed lid](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_lid_1x1_underside.jpg) |
-| [Label plate](parts/label_plate.scad), shown face down | ![Label plate](parts/renders/label_plate.png) | |
+| [Bumper](parts/bumper.scad) | ![Bumper](parts/renders/bumper.png) | |
+| [Gridfinity bumper](parts/gridfinity_bumper.scad) | ![Gridfinity bumper](parts/renders/gridfinity_bumper.png) | |
+| [Label plate](parts/label_plate.scad), shown face down | ![Label plate](parts/renders/label_plate.png) | ![Two label plates in a wall extension](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/label_plates_in_extension.jpg) |
 | [Latch](parts/latch.scad) | ![Latch](parts/renders/latch.png) | ![Latch in a closing station](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/closing_station_latch.jpg) |
 | [Splice bar](parts/splice_bar.scad) | ![Splice bar](parts/renders/splice_bar.png) | ![Splice bar in a closing station](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/closing_station_splice_bar.jpg) |
 
@@ -129,12 +132,30 @@ At 5 units the lock pin hole at the top runs into the cradle at the bottom. See 
 - It also fits on a single bin with a stacking lip, as a [hat](https://raw.githubusercontent.com/kellerlabs/assets/main/homeracker/models/crates/gridfinity_lid_1x1_on_bin.jpg).
 - The top is flat, so a crate on top of a lid isn't held in place.
 
+### 🛡️ Bumpers
+
+- A bumper snaps over the bottom rim of the lowest crate. Nothing connects below it. Size and stations have to match the crate.
+- **Put on**: press the crate in until it snaps in all around.
+- **Take off**: pull it off one corner after the other.
+- Print it in TPU for AMS, as the parts files place it, without supports:
+
+| Setting | Value |
+|---|---|
+| Walls | 2, Arachne |
+| Infill | 10% gyroid |
+| Top shell layers | 3, with a top shell thickness of 0 |
+
+- `shrinkage` is 0.3%, measured on Bambu Lab TPU for AMS. ⚠️ On large crates a wrong value adds up to more than the 0.2mm of grip on each side, so measure your filament on a small bumper first.
+
+See [protect-crates-with-snap-on-tpu-bumpers](../../docs/decisions/protect-crates-with-snap-on-tpu-bumpers.md).
+
 ### 🏷️ Labels
 
 Every field beside or between closing stations has a slit in the rib below it. Fields need 19.7mm of width and 39mm of height, so sides of 1 Gridfinity unit have none.
 
-- **Put on**: push the foot of the [label plate](parts/label_plate.scad) into the slit and tilt the plate slightly to the front, so both sides go in. The foot is a springy loop that clicks into the hollow ends of the slit. New plates are stiff the first few times.
-- **Take off**: pull one side up first, lift the plate by 5mm and take it out to the front.
+- **Put on**: tilt the top of the [label plate](parts/label_plate.scad) slightly to the front and push its foot into the slit. The foot is a springy loop that clicks into the hollow ends of the slit.
+- **Take off**: press a finger on the front of the plate for grip, pull it up by 5mm and take it out to the front.
+- The foot wears when a plate is changed many times. Print a new one when it gets loose.
 
 The foot is the same on all plates, so any plate fits any slit that has room for its width. The wide part rests on the rib's slope, which keeps wide plates level. These are the widest plates for Gridfinity crates:
 
@@ -162,9 +183,9 @@ Text added to a label in Bambu Studio shows in the preview but not after slicing
 
 ## 🧪 Testing
 
-Run all three after every change to a crate, station, lid, label or connector:
+Run all three after every change to a crate, station, lid, bumper, label or connector:
 
-- `python models/crates/test/check_fit.py` measures whether crates, lids, latch, splice bar, lock pin and labels overlap anywhere on their way in and out, and whether bins and magnets fit the Gridfinity crate.
+- `python models/crates/test/check_fit.py` measures whether crates, lids, latch, splice bar, lock pin and labels overlap anywhere on their way in and out, whether the bumper grips the crate, and whether bins and magnets fit the Gridfinity crate.
 - `python models/crates/test/check_mesh.py` exports all parts in several sizes and looks for non-manifold edges and loose bodies.
 - `python models/crates/test/check_preview.py` previews all parts up to the largest sizes, since OpenSCAD's preview stays empty when a model has too many single pieces.
 
@@ -183,8 +204,7 @@ The [drafts](https://github.com/kellerlabs/assets/tree/main/homeracker/models/cr
 
 ## 🗺️ Planned
 
-- A bumper bottom in TPU for AMS that absorbs shocks. Nothing connects below it.
-- L-shaped rails that carry the lowest crate by its bottom rim in a HomeRacker frame
+- L-shaped rails that carry the lowest crate by its bottom rim in a HomeRacker frame, with storage for bumpers and lids
 
 ### 💡 Ideas
 

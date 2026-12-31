@@ -1,7 +1,7 @@
 // HomeRacker - Gridfinity Crate
 //
 // This file is part of HomeRacker implementation by KellerLab.
-// It contains the Gridfinity crate, a crate with a baseplate and magnet pockets built into its bottom, with wall extensions and lid.
+// It contains the Gridfinity crate, a crate with a baseplate and magnet pockets built into its bottom, with wall extensions, lid and bumper.
 //
 // MIT License
 // Copyright (c) 2026 Patrick Pötz
@@ -26,6 +26,7 @@
 
 include <BOSL2/std.scad>
 include <crates.scad>
+include <bumper.scad>
 include <../../gridfinity/lib/baseplate.scad>
 include <../../gridfinity/lib/binbase.scad>
 
@@ -138,6 +139,25 @@ module gridfinity_crate_lid(units_x = 2, units_y = 2, magnet_holes = false,
     }
     children();
   }
+}
+
+/**
+ * 🛡️ gridfinity_crate_bumper
+ *
+ * BOSL2 attachable with the anchors of crate_bumper(). Soft TPU bottom for the lowest Gridfinity crate of a stack.
+ *
+ * Parameters:
+ *   units_x, units_y (int): Grid units of the crate, 1 to 7.
+ *   shrinkage (number, default=0.3): How much the filament shrinks in percent. 0 shows it on a crate.
+ *   grip (number, default=0.2): How much smaller than the rim it is in mm, on each side.
+ *
+ * Usage:
+ *   gridfinity_crate_bumper(3, 2, shrinkage = 0) attach("seat", BOTTOM) gridfinity_crate(3, 2, 6);
+ */
+module gridfinity_crate_bumper(units_x = 2, units_y = 2, shrinkage = KL_CRATE_BUMPER_SHRINKAGE, grip = KL_CRATE_BUMPER_GRIP,
+  debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
+  crate_bumper(_gridfinity_crate_cavity(units_x, units_y), stations_x = _gridfinity_crate_stations(units_x), stations_y = _gridfinity_crate_stations(units_y),
+    shrinkage = shrinkage, grip = grip, debug_colors = debug_colors, anchor = anchor, spin = spin, orient = orient) children();
 }
 
 /**

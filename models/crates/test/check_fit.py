@@ -1,4 +1,4 @@
-"""Check that crates, latch, splice bar, lock pin, labels and bins fit together: python models/crates/test/check_fit.py
+"""Check that crates, connectors, labels, bumper and bins fit together: python models/crates/test/check_fit.py
 
 Intersects the parts from fit.scad in every position a connector passes through and measures the overlap.
 Exits with 1 when a result is not the expected one.
@@ -76,6 +76,10 @@ CHECKS = [
         for units, field in LABEL_FIELDS
         for up in (0, 0.7)
     ),
+    ("bumper without grip under a crate", {"clash": "bumper", "bumper_grip": 0}, False),
+    ("bumper grips the crate's rim", {"clash": "bumper"}, True),
+    ("bumper's lip holds the crate", {"clash": "bumper", "bumper_grip": 0, "lift": 0.5}, True),
+    ("crate above the bumper", {"clash": "bumper", "lift": 5}, False),
     ("lock pin without grip beside a label", {"clash": "label_pin"}, False),
     *((f"lock pin pulled out {out} over a label", {"clash": "label_pin", "pin_out": out}, False) for out in (5, 10, 20)),
     ("lock pin with grip beside a label", {"clash": "label_pin", "label_pin_grip": 0}, False),

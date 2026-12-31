@@ -6,9 +6,10 @@ Lightweight records capturing the **why** behind architecture, tooling, and work
 
 | Decision | Date | Summary |
 |---|---|---|
+| [protect-crates-with-snap-on-tpu-bumpers](protect-crates-with-snap-on-tpu-bumpers.md) | 2026-12-31 | A loose TPU bumper snaps over the bottom rim of the lowest crate, it grips by 0.2mm on each side and is printed larger by the shrinkage |
 | [install-fonts-with-scadm](install-fonts-with-scadm.md) | 2026-12-29 | Models name their fonts, `scadm install` downloads them pinned from GitHub into `bin/openscad/fonts/`; no font files in the repos |
 | [show-readme-examples-as-checked-scene-files](show-readme-examples-as-checked-scene-files.md) | 2026-12-09 | README pictures of a model in use are scene files under `examples/` with their snippet and render; the `check-examples` pre-commit hook keeps snippet and scene equal, `test-models.sh` renders every scene |
-| [hold-crate-labels-in-slits](hold-crate-labels-in-slits.md) | 2026-12-30 | Crate label plates stand in a slit of the rib below, held by a springy loop that clicks in, no magnets; foot and height are the same on every plate |
+| [hold-crate-labels-in-slits](hold-crate-labels-in-slits.md) | 2026-12-31 | Crate label plates stand in a slit of the rib below, held by a springy loop that clicks in, no magnets; foot and height are the same on every plate |
 | [build-gridfinity-grid-into-crate-bottom](build-gridfinity-grid-into-crate-bottom.md) | 2026-12-29 | Gridfinity crates have the grid built into a 2.8mm bottom that also holds the magnets, so it stiffens the crate and costs no inner height |
 | [join-crates-with-tpu-latches-and-splice-bars](join-crates-with-tpu-latches-and-splice-bars.md) | 2026-12-29 | TPU 95A latches are consumables for transport; joints that stay closed get a rigid splice bar with a lock pin, because stretched TPU loses tension |
 | [fast-library-internals-behind-attachable-interfaces](fast-library-internals-behind-attachable-interfaces.md) | 2026-11-29 | Shared library modules keep attachable interfaces with fast internals; `kl_rounded_stack` hulls stacked rounded rectangles and backs `kl_cuboid` and the gridfinity profiles; extreme model cases stay below 15s |

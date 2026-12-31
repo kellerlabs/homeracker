@@ -35,6 +35,8 @@ CHECKS = [
     ("crates", {"label_slits": "false"}),
     ("lid", {}),
     ("lid", {"width_inner": 210, "depth_inner": 137}),
+    ("bumper", {}),
+    ("bumper", {"width_inner": 210, "depth_inner": 137}),
     ("gridfinity_crate", {"part": '"print"', "units_x": 1, "units_y": 1}),
     ("gridfinity_crate", {"part": '"print"'}, 2),
     ("gridfinity_crate", {"part": '"print"', "units_x": 2, "units_y": 6}, 4),
@@ -49,6 +51,7 @@ CHECKS = [
             ("gridfinity_extension", {"labels": "false"}),
             ("gridfinity_extension", {"labels": "false", "units_z": 24}),
             ("gridfinity_lid", {"magnet_holes": "true"}),
+            ("gridfinity_bumper", {}),
         )
         for x, y in ((1, 1), (2, 3), (4, 5), (7, 6))
     ),

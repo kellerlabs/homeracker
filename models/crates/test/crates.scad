@@ -91,6 +91,11 @@ back(700) {
     attach("stack", BOTTOM) gridfinity_crate_lid(3, 1, magnet_holes = true)
       attach("station_front_0", "station") crate_latch();
   right(650) crate_lid([84, 42]);
+  right(950) crate_bumper([42, 84], shrinkage = 0) {
+    $bumper = parent();
+    attach("seat", BOTTOM) crate([42, 84, 60])
+      assert(abs(desc_dist($bumper, BOTTOM, parent(), BOTTOM) - KL_CRATE_BUMPER_FLOOR_STRENGTH) < 1e-6, "crate stands on the bumper's floor");
+  }
   right(800) gridfinity_crate(1, 1, 6) {
     $crate = parent();
     attach("stack", BOTTOM) gridfinity_crate_extension(1, 1, 12)
