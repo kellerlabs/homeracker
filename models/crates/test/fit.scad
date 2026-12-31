@@ -7,10 +7,9 @@ include <../lib/connectors.scad>
 include <../lib/gridfinity_crate.scad>
 include <../../gridfinity/lib/bin.scad>
 
+/* [Fit] */
 // which parts to intersect
-clash = "none";  // [none, crates, latch, latch_lower, splice, pin, pin_splice, bin, bin_stacked, bin_lip, gridfinity_crates, magnets, lid_crate, lid_bin, lid_bin_no_lip, extension, extension_bin, label, label_pin, bumper, bottom]
-// the label is flat where it meets the crate, so coarse curves are enough
-$fn = clash == "label" || clash == "label_pin" ? 32 : 100;
+clash = "none";  // [none, crates, latch, latch_lower, splice, pin, pin_splice, bin, bin_stacked, bin_lip, gridfinity_crates, magnets, attached, lid_crate, lid_bin, lid_bin_no_lip, extension, extension_bin, label, label_pin, bumper, bottom]
 // connector position in mm, away from the crate and up
 out = 0;
 lift = 0;
@@ -31,15 +30,23 @@ label_field = 0;
 label_row = 0;
 // only the part of the plate above its springy foot
 label_wide_part = false;
-label_pin_grip = LP_GRIP_NO_GRIP;
 // how far the lock pin is pulled out over the label
 pin_out = 0;
 
+/* [Hidden] */
+// grip of the lock pin over the label
+label_pin_grip = LP_GRIP_NO_GRIP;
 // how much smaller than the crate's rim the bumper is
 bumper_grip = KL_CRATE_BUMPER_GRIP;
 
+// the label is flat where it meets the crate, so coarse curves are enough
+$fn = clash == "label" || clash == "label_pin" ? 32 : 100;
+
 size_inner = [42, 42, height_inner];
 stack_height = size_inner.z + KL_CRATE_BOTTOM_STRENGTH;
+
+// Gridfinity crate, with a bin that uses its full height
+units = [2, 1, 6];
 
 module lower_crate() crate(size_inner, mid_ribs = mid_ribs) children();
 
@@ -59,12 +66,13 @@ module lock_pin(grip_type = LP_GRIP_STANDARD) {
   move([0, -KL_CRATE_STATION_PIN_DISTANCE, KL_CRATE_STATION_PIN_Z]) xrot(90) zrot(-90) lockpin(grip_type = grip_type);
 }
 
-// Gridfinity crate, with a bin that uses its full height
-units = [2, 1, 6];
-
 module gridfinity_crate_below() gridfinity_crate(units.x, units.y, units.z, anchor = BOTTOM) children();
 
 module full_bin(stacking_lip) up(KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH + lift) bin(units.x, units.y, units.z, stacking_lip = stacking_lip, anchor = BOTTOM);
+
+// all magnets of a Gridfinity crate that stands at z = 0
+module magnets() up(KL_GRIDFINITY_CRATE_MAGNET_FLOOR) grid_copies(n = [units.x, units.y], spacing = GRIDFINITY_BASE_UNIT)
+  grid_copies(n = 2, spacing = KL_GRIDFINITY_MAGNET_HOLE_SPACING) cylinder(d = 6, h = 2);
 
 // a wall extension's label plate in its holder, moved by out and lift
 module extension_label() {
@@ -106,8 +114,14 @@ if (clash == "bumper") intersection() {
   else up(KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH) bin(units.x, units.y, units.z + 6, anchor = BOTTOM);
 } else if (clash == "magnets") intersection() {
   gridfinity_crate_below();
-  up(KL_GRIDFINITY_CRATE_MAGNET_FLOOR) grid_copies(n = [units.x, units.y], spacing = GRIDFINITY_BASE_UNIT)
-    grid_copies(n = 2, spacing = KL_GRIDFINITY_MAGNET_HOLE_SPACING) cylinder(d = 6, h = 2);
+  magnets();
+} else if (clash == "attached") intersection() {
+  // the cutouts in the underside of a crate that is attached to another one
+  gridfinity_crate_below() attach("stack", BOTTOM) gridfinity_crate(units.x, units.y, units.z);
+  union() {
+    full_bin(true);
+    up(units.z * KL_GRIDFINITY_HEIGHT_UNIT + KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH) magnets();
+  }
 } else if (clash == "none") {
   lower_crate() {
     attach("stack", BOTTOM) crate(size_inner, mid_ribs = mid_ribs) {

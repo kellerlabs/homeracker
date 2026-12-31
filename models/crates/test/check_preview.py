@@ -35,9 +35,9 @@ CHECKS = [
 def check_preview(folder, index):
     """Preview one part and count its elements. Reports the log when it failed."""
     part, params = CHECKS[index]
-    log = run_openscad(PARTS / f"{part}.scad", folder / f"{index}.png", params, "--preview")
+    succeeded, log = run_openscad(PARTS / f"{part}.scad", folder / f"{index}.png", params, "--preview")
     found = re.search(r"Normalized CSG tree has (\d+) elements", log)
-    if not found or re.search(r"WARNING|ERROR:", log):
+    if not succeeded or not found or re.search(r"WARNING|ERROR:", log):
         return False, f"{part} {params}: {log}"
     return int(found[1]) <= ELEMENTS_MAX, f"{part} {params}: {found[1]} elements"
 

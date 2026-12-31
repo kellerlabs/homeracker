@@ -5,6 +5,7 @@ Exits with 1 when a result is not the expected one.
 """
 
 from openscad_checks import PARTS, run_checks, run_openscad
+from scadm.flatten import flatten_file
 
 FIT = PARTS.parent / "test" / "fit.scad"
 TOUCH_VOLUME = 0.01  # mm3, faces that touch leave slivers
@@ -35,6 +36,7 @@ CHECKS = [
         for out in (0, -1.1)
     ),
     ("magnets in the Gridfinity crate", {"clash": "magnets"}, False),
+    ("magnets and bin lips in the underside of an attached crate", {"clash": "attached"}, False),
     ("6 unit bin in a 6 unit crate", {"clash": "bin"}, False),
     ("6 unit bin without lip under a stacked crate", {"clash": "bin_stacked"}, False),
     ("6 unit bin with lip under a stacked crate", {"clash": "bin_lip"}, False),
@@ -111,17 +113,22 @@ def volume(stl):
     return abs(total) / 6
 
 
+def flatten_fit(folder):
+    """Merge fit.scad and its libraries into one file. OpenSCAD reads BOSL2 again for every library that includes it."""
+    flatten_file(FIT, folder / FIT.name)
+
+
 def check_overlap(folder, index):
     """Measure the volume shared by the parts that fit.scad intersects."""
     name, params, may_overlap = CHECKS[index]
     stl = folder / f"{index}.stl"
-    log = run_openscad(FIT, stl, params, "--export-format=asciistl")
+    succeeded, log = run_openscad(folder / FIT.name, stl, params, "--export-format=asciistl")
     problems = log.replace(NO_OVERLAP, "")
-    if "WARNING" in problems or "ERROR" in problems or (not stl.exists() and NO_OVERLAP not in log):
+    if "WARNING" in problems or "ERROR" in problems or (not succeeded and NO_OVERLAP not in log):
         raise RuntimeError(f"{params}: {log}")
     shared = volume(stl) if stl.exists() else 0
     return (shared > TOUCH_VOLUME) == may_overlap, f"{name}: {shared:.3f} mm3 overlap"
 
 
 if __name__ == "__main__":
-    run_checks(CHECKS, check_overlap)
+    run_checks(CHECKS, check_overlap, flatten_fit)

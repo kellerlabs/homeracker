@@ -74,12 +74,14 @@ function get_gridfinity_crate_units_z_min(bottom_strength = KL_GRIDFINITY_CRATE_
 module gridfinity_crate(units_x = 2, units_y = 2, units_z = 6, magnet_holes = true, mid_ribs = 0, label_slits = true,
   debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
 
-  diff("crate_cutouts") _gridfinity_crate_walls(units_x, units_y, units_z, KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH, mid_ribs, label_slits, debug_colors, anchor, spin, orient) {
+  $kl_crate_level = _gridfinity_crate_level();
+  _cutouts = str("crate_cutouts_", $kl_crate_level);
+  diff(_cutouts) _gridfinity_crate_walls(units_x, units_y, units_z, KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH, mid_ribs, label_slits, debug_colors, anchor, spin, orient) {
     attach("floor", BOTTOM) color(debug_colors ? HR_WHITE : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_grid(units_x, units_y);
     if (magnet_holes)
-      attach("floor", TOP, inside = true, overlap = HR_EPSILON) tag("crate_cutouts")
+      attach("floor", TOP, inside = true, overlap = HR_EPSILON) tag(_cutouts)
         color(debug_colors ? HR_RED : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_magnets(units_x, units_y);
-    align(BOTTOM, inside = true, shiftout = HR_EPSILON) tag("crate_cutouts")
+    align(BOTTOM, inside = true, shiftout = HR_EPSILON) tag(_cutouts)
       color(debug_colors ? HR_GREEN : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_lip_grooves(units_x, units_y);
     children();
   }
@@ -131,9 +133,11 @@ module _gridfinity_crate_walls(units_x, units_y, units_z, bottom_strength, mid_r
 module gridfinity_crate_lid(units_x = 2, units_y = 2, magnet_holes = false,
   debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
   _cavity = _gridfinity_crate_cavity(units_x, units_y);
-  diff("lid_cutouts") crate_lid(_cavity, stations_x = _gridfinity_crate_stations(units_x), stations_y = _gridfinity_crate_stations(units_y),
+  $kl_crate_level = _gridfinity_crate_level();
+  _cutouts = str("crate_cutouts_", $kl_crate_level);
+  diff(_cutouts) crate_lid(_cavity, stations_x = _gridfinity_crate_stations(units_x), stations_y = _gridfinity_crate_stations(units_y),
     debug_colors = debug_colors, anchor = anchor, spin = spin, orient = orient) {
-    align(BOTTOM, inside = true, shiftout = HR_EPSILON) tag("lid_cutouts") {
+    align(BOTTOM, inside = true, shiftout = HR_EPSILON) tag(_cutouts) {
       color(debug_colors ? HR_GREEN : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_lip_grooves(units_x, units_y);
       if (magnet_holes) color(debug_colors ? HR_RED : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_magnets(units_x, units_y);
     }
@@ -213,6 +217,9 @@ module gridfinity_crate_label_set(units_x = 2, units_y = 2, assembled = true, de
     else position(BOTTOM) gridfinity_crate_labels(units_x, units_y, debug_colors = debug_colors);
   }
 }
+
+// How many Gridfinity crates and lids this one is attached to, counting itself. Nested diff() calls need different tags.
+function _gridfinity_crate_level() = is_undef($kl_crate_level) ? 1 : $kl_crate_level + 1;
 
 // Inner width and depth in mm
 function _gridfinity_crate_cavity(units_x, units_y) =

@@ -51,14 +51,16 @@ CHECKS = [
 ]
 
 
-def check_mesh(folder, index):
-    """Export one part, count the edges without exactly two triangles and the bodies."""
-    part, params, *expected = CHECKS[index]
-    output = folder / f"{index}.3mf"
-    log = run_openscad(PARTS / f"{part}.scad", output, params)
-    if not output.exists() or re.search(r"WARNING|ERROR:", log):
-        raise RuntimeError(f"{part} {params}: {log}")
-    with zipfile.ZipFile(output) as archive:
+def count_defects(path):
+    """Count what slicers would complain about in a 3MF file.
+
+    Args:
+        path: The 3MF file.
+
+    Returns:
+        The number of edges that don't join exactly two triangles, and the number of bodies.
+    """
+    with zipfile.ZipFile(path) as archive:
         model = archive.read("3D/3dmodel.model").decode()
     edges, parent = collections.Counter(), {}
 
@@ -73,8 +75,17 @@ def check_mesh(folder, index):
         for start, end in ((a, b), (b, c), (c, a)):
             edges[min(start, end), max(start, end)] += 1
             parent[find(start)] = find(end)
-    bad_edges = sum(count != 2 for count in edges.values())
-    bodies = len({find(node) for node in list(parent)})
+    return sum(count != 2 for count in edges.values()), len({find(node) for node in list(parent)})
+
+
+def check_mesh(folder, index):
+    """Export one part, count the edges without exactly two triangles and the bodies."""
+    part, params, *expected = CHECKS[index]
+    output = folder / f"{index}.3mf"
+    succeeded, log = run_openscad(PARTS / f"{part}.scad", output, params)
+    if not succeeded or re.search(r"WARNING|ERROR:", log):
+        raise RuntimeError(f"{part} {params}: {log}")
+    bad_edges, bodies = count_defects(output)
     return bad_edges == 0 and bodies == (expected or [1])[0], f"{part} {params}: {bad_edges} bad edges, {bodies} bodies"
 
 

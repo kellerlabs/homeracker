@@ -25,7 +25,7 @@ def run_openscad(source, output, params, *options):
         *options: More command line options.
 
     Returns:
-        OpenSCAD's log.
+        Whether OpenSCAD succeeded and wrote the file, and its log.
     """
     # JSON writes strings, numbers, booleans and lists the way OpenSCAD reads them
     defines = [f"-D{key}={json.dumps(value)}" for key, value in params.items()]
@@ -36,19 +36,23 @@ def run_openscad(source, output, params, *options):
         encoding="utf-8",
         check=False,
     )
-    return run.stdout + run.stderr
+    written = output.exists() and output.stat().st_size > 0
+    return run.returncode == 0 and written, run.stdout + run.stderr
 
 
-def run_checks(checks, check):
+def run_checks(checks, check, prepare=None):
     """Run all checks in parallel and print one line each. Exits with 1 when one fails.
 
     Args:
         checks: The table of checks.
         check: Called with a temporary folder and an index into the table, returns whether the check passed and its line.
+        prepare: Called once with the temporary folder before the checks.
     """
     if _OPENSCAD is None:
         sys.exit(f"OpenSCAD not found in {_INSTALL_DIR}, run scadm install")
-    with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(max(1, (os.cpu_count() or 1) // 2)) as pool:
+    with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(min(8, os.cpu_count() or 1)) as pool:
+        if prepare:
+            prepare(Path(folder))
         failed = 0
         for passed, line in pool.map(lambda index: check(Path(folder), index), range(len(checks))):
             failed += not passed
