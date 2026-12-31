@@ -8,9 +8,11 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from scadm.installer import find_openscad_exe, get_install_paths, get_openscad_env, get_workspace_root
+
 PARTS = Path(__file__).resolve().parents[1] / "parts"
-_OPENSCAD_DIR = PARTS.parents[2] / "bin" / "openscad"
-_OPENSCAD = next((p for p in (_OPENSCAD_DIR / "openscad.com", _OPENSCAD_DIR / "openscad") if p.exists()), None)
+_INSTALL_DIR = get_install_paths(get_workspace_root(PARTS))[0]
+_OPENSCAD = find_openscad_exe(_INSTALL_DIR)
 
 
 def run_openscad(source, output, params, *options):
@@ -29,6 +31,7 @@ def run_openscad(source, output, params, *options):
     defines = [f"-D{key}={json.dumps(value)}" for key, value in params.items()]
     run = subprocess.run(
         [str(_OPENSCAD), str(source), "-o", str(output), *options, *defines],
+        env=get_openscad_env(_INSTALL_DIR),
         capture_output=True,
         encoding="utf-8",
         check=False,
@@ -44,7 +47,7 @@ def run_checks(checks, check):
         check: Called with a temporary folder and an index into the table, returns whether the check passed and its line.
     """
     if _OPENSCAD is None:
-        sys.exit(f"OpenSCAD not found in {_OPENSCAD_DIR}, run scadm install")
+        sys.exit(f"OpenSCAD not found in {_INSTALL_DIR}, run scadm install")
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(max(1, (os.cpu_count() or 1) // 2)) as pool:
         failed = 0
         for passed, line in pool.map(lambda index: check(Path(folder), index), range(len(checks))):
