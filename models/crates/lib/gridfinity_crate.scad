@@ -30,9 +30,9 @@ include <bumper.scad>
 include <../../gridfinity/lib/baseplate.scad>
 include <../../gridfinity/lib/binbase.scad>
 
-KL_GRIDFINITY_CRATE_MAGNET_DEPTH = 2.2;  // 6x2mm magnets and glue
-KL_GRIDFINITY_CRATE_MAGNET_FLOOR = 0.6;  // three layers below the magnets
-KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH = KL_GRIDFINITY_CRATE_MAGNET_DEPTH + KL_GRIDFINITY_CRATE_MAGNET_FLOOR;
+KL_GRIDFINITY_CRATE_MAGNET_DEPTH = 2.2;                                                                                          // 6x2mm magnets and glue
+KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH = 3.8;                                                                                       // leaves 1.2mm between the grid and the lip grooves in the underside
+KL_GRIDFINITY_CRATE_MAGNET_FLOOR = KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH - KL_GRIDFINITY_CRATE_MAGNET_DEPTH;                       // below the magnets
 KL_GRIDFINITY_CRATE_CLEARANCE = 0.2;                                                                                             // between the bins and the cavity, on the full width
 KL_GRIDFINITY_CRATE_GRID_HEIGHT = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT + BP_TOP_PART_HEIGHT - KL_GRIDFINITY_TOP_EDGE_TRIM;  // leaves 0.25mm above a stacking lip
 

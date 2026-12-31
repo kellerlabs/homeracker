@@ -76,6 +76,9 @@ CHECKS = [
         for units, field in LABEL_FIELDS
         for up in (0, 0.7)
     ),
+    # 1.6mm down is 1.13mm across the grid's 45 degree slopes
+    ("wall between grid and lip grooves is thick enough", {"clash": "bottom", "lift": -1.6}, False),
+    ("wall between grid and lip grooves is measured", {"clash": "bottom", "lift": -1.8}, True),
     ("bumper without grip under a crate", {"clash": "bumper", "bumper_grip": 0}, False),
     ("bumper grips the crate's rim", {"clash": "bumper"}, True),
     ("bumper's lip holds the crate", {"clash": "bumper", "bumper_grip": 0, "lift": 0.5}, True),

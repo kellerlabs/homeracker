@@ -97,21 +97,21 @@ crate([84, 84, 82])
 |---|---|---|
 | `part` | assembly | `assembly` shows the labels on the crate, `print` lays crate and labels out side by side. ⚠️ Switch to `print` before you export. |
 | `units_x`, `units_y` | 2 | Inner size in units of 42mm, 1 to 7. |
-| `units_z` | 6 | Inner height in units of 7mm, 6 to 44. The largest crate, 7 x 7 x 44, is 314 x 314 x 313mm outside. |
+| `units_z` | 6 | Inner height in units of 7mm, 6 to 44. The largest crate, 7 x 7 x 44, is 314 x 314 x 314mm outside. |
 | `magnet_holes` | true | Pockets for 6x2mm magnets in each cell's corners. |
 | `mid_ribs` | 0 | Horizontal ribs, spread evenly between the rims. 0 places one per 84mm of outer height. |
 | `label_slits` | true | Slits for [label plates](#️-labels) on all four sides. |
 | `labels` | true | One blank label plate of each size that fits. Split the object in the slicer to move them separately. |
 
 - All sizes are inner measurements. Bins stand on the bottom, so the grid and the magnets take none of the height.
-- The bottom is 2.8mm thick: 2.2mm for magnets and glue, 0.6mm below them. The grid stiffens it.
+- The bottom is 3.8mm thick: 2.2mm for magnets and glue, 1.6mm below them. This leaves 1.2mm between the grid and the grooves in the underside.
 - A stacking lip rises 3.8mm above a bin's own units. Crates and lids have grooves for it in their underside, so a 6 unit crate takes 6 unit bins with or without a lip.
 
 Lowest inner heights with closing stations at top and bottom:
 
 | Part | Units | Height from seam to seam |
 |---|---|---|
-| Crate with bottom | 6 (42mm) | 44.8mm |
+| Crate with bottom | 6 (42mm) | 45.8mm |
 | Wall extension | 6 (42mm) | 42mm |
 | Lid | 0 | 8.2mm |
 
