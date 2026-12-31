@@ -1,6 +1,6 @@
 """OpenSCAD Dependency Manager (scadm)."""
 
-__version__ = "0.13.1"
+__version__ = "0.14.0"
 
 from scadm.installer import (
     install_openscad,

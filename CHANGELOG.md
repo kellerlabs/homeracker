@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.26.0](https://github.com/kellerlabs/homeracker/compare/homeracker-v3.25.3...homeracker-v3.26.0) (2026-12-31)
+
+
+### ✨ Features
+
+* **crates:** add stackable crates with latches, Gridfinity bottom, labels and bumper ([#432](https://github.com/kellerlabs/homeracker/issues/432)) ([ec03f29](https://github.com/kellerlabs/homeracker/commit/ec03f29a1ad8b633e001770233dd99268783100f))
+* **scadm:** install fonts from scadm.json ([#680](https://github.com/kellerlabs/homeracker/issues/680)) ([6c2246c](https://github.com/kellerlabs/homeracker/commit/6c2246c1efdcd52579c1f402b11bbd65a4be58f9))
+
+
+### 📦 Dependencies
+
+* update three.js to v0.188.0 ([#677](https://github.com/kellerlabs/homeracker/issues/677)) ([0a59ba7](https://github.com/kellerlabs/homeracker/commit/0a59ba73050e66a2fdc818aaec773e3b48cecab0))
+
 ## [3.25.3](https://github.com/kellerlabs/homeracker/compare/homeracker-v3.25.2...homeracker-v3.25.3) (2026-12-27)
 
 
