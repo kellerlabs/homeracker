@@ -1,5 +1,23 @@
 # Changelog
 
+## [3.27.0](https://github.com/kellerlabs/homeracker/compare/homeracker-v3.26.0...homeracker-v3.27.0) (2027-01-02)
+
+
+### ✨ Features
+
+* **crates:** engrave the size into the underside of Gridfinity crates ([#696](https://github.com/kellerlabs/homeracker/issues/696)) ([a4655a4](https://github.com/kellerlabs/homeracker/commit/a4655a4833d971100d30d2fa418498675d168299))
+
+
+### 📦 Dependencies
+
+* lock file maintenance ([#691](https://github.com/kellerlabs/homeracker/issues/691)) ([155cfc1](https://github.com/kellerlabs/homeracker/commit/155cfc13db3be22f96cb4c563fea60f071c56c5c))
+* update dependency kellerlab-pre-commit-hooks to v0.3.21 ([#694](https://github.com/kellerlabs/homeracker/issues/694)) ([5cb02ab](https://github.com/kellerlabs/homeracker/commit/5cb02ab2ac4e9d9511bb369c1b06989a37b5bf69))
+* update dependency markdown to v3.11.5 ([#688](https://github.com/kellerlabs/homeracker/issues/688)) ([688264b](https://github.com/kellerlabs/homeracker/commit/688264b32f4403c4e7e4f339209dc0a6af710801))
+* update dependency openscad to v2027 ([#690](https://github.com/kellerlabs/homeracker/issues/690)) ([c8a1100](https://github.com/kellerlabs/homeracker/commit/c8a11003f20c5113b04683057c300d57ee09dc8f))
+* update dependency typescript-eslint to v8.78.0 ([#695](https://github.com/kellerlabs/homeracker/issues/695)) ([6971a74](https://github.com/kellerlabs/homeracker/commit/6971a74335aa760c22763dd5cddd316123e7e89f))
+* update dependency vite to v8.4.6 ([#689](https://github.com/kellerlabs/homeracker/issues/689)) ([abe5e2f](https://github.com/kellerlabs/homeracker/commit/abe5e2f3a3a7ecbb7b649fd4746894cf3b478624))
+* update pre-commit hooks ([#687](https://github.com/kellerlabs/homeracker/issues/687)) ([4e3d45a](https://github.com/kellerlabs/homeracker/commit/4e3d45a8fb4f969e8b3032d926e9425096e65ae6))
+
 ## [3.26.0](https://github.com/kellerlabs/homeracker/compare/homeracker-v3.25.3...homeracker-v3.26.0) (2026-12-31)
 
 
