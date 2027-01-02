@@ -34,6 +34,17 @@ for (units = [1:KL_GRIDFINITY_CRATE_UNITS_MAX])
       && max(_positions) + KL_CRATE_STATION_WIDTH / 2 <= units * GRIDFINITY_BASE_UNIT / 2 - KL_CRATE_CORNER_RADIUS,
       str("stations of ", units, " units"));
 
+// the size mark stays on the flat part of a cell's underside and between the magnets, for every size
+assert([for (units_z = [3, 17]) get_gridfinity_crate_size_mark(6, 7, units_z)] == ["6x7x6", "6x7x17"], "size mark");
+for (units_x = [1:7], units_y = [1:7], units_z = [6:44])
+  let(
+    _mark = get_gridfinity_crate_size_mark(units_x, units_y, units_z),
+    _text = textmetrics(_mark, size = KL_GRIDFINITY_CRATE_SIZE_MARK_TEXT_SIZE, font = KL_FONT_BODY).size
+  )
+    assert(_text.x <= BB_BOTTOM_LIP_SIDE_LENGTH - 2
+      && _text.y <= KL_GRIDFINITY_MAGNET_HOLE_SPACING - KL_GRIDFINITY_MAGNET_HOLE_DIAMETER - 2, str(_mark, " fits its cell"));
+assert(KL_GRIDFINITY_CRATE_SIZE_MARK_DEPTH <= KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH / 2, "material above the size mark");
+
 // labels sit in the middle of each field, sides of one unit have no space
 function label_fields(units) = get_crate_label_fields(_gridfinity_crate_stations(units), units * GRIDFINITY_BASE_UNIT + KL_GRIDFINITY_CRATE_CLEARANCE);
 
@@ -93,7 +104,7 @@ right(130) back(100) crate_splice_bar();
 
 back(700) {
   gridfinity_crate(1, 1, 6);
-  right(200) gridfinity_crate(3, 2, 6, magnet_holes = false);
+  right(200) gridfinity_crate(3, 2, 6, magnet_holes = false, size_mark = false);
   right(450) gridfinity_crate(3, 1, 24)
     attach("stack", BOTTOM) gridfinity_crate_lid(3, 1, magnet_holes = true)
       attach("station_front_0", "station") crate_latch();
