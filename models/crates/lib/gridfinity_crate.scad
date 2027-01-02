@@ -76,8 +76,8 @@ function get_gridfinity_crate_units_z_min(bottom_strength = KL_GRIDFINITY_CRATE_
  *   gridfinity_crate(3, 2, 6);
  *   gridfinity_crate(2, 2, 6) attach("floor", BOTTOM) bin(2, 2, 3);
  */
-module gridfinity_crate(units_x = 2, units_y = 2, units_z = 6, magnet_holes = true, mid_ribs = 0, label_slits = true, size_mark = true,
-  debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
+module gridfinity_crate(units_x = 2, units_y = 2, units_z = 6, magnet_holes = true, mid_ribs = 0, label_slits = true,
+  debug_colors = false, anchor = CENTER, spin = 0, orient = UP, size_mark = true) {
 
   $kl_crate_level = _gridfinity_crate_level();
   _cutouts = str("crate_cutouts_", $kl_crate_level);
