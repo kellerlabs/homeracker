@@ -29,12 +29,16 @@ include <crates.scad>
 include <bumper.scad>
 include <../../gridfinity/lib/baseplate.scad>
 include <../../gridfinity/lib/binbase.scad>
+include <../../essentials/lib/kl_fonts.scad>
 
 KL_GRIDFINITY_CRATE_MAGNET_DEPTH = 2.2;                                                                                          // 6x2mm magnets and glue
 KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH = 3.8;                                                                                       // leaves 1.2mm between the grid and the lip grooves in the underside
 KL_GRIDFINITY_CRATE_MAGNET_FLOOR = KL_GRIDFINITY_CRATE_BOTTOM_STRENGTH - KL_GRIDFINITY_CRATE_MAGNET_DEPTH;                       // below the magnets
 KL_GRIDFINITY_CRATE_CLEARANCE = 0.2;                                                                                             // between the bins and the cavity, on the full width
 KL_GRIDFINITY_CRATE_GRID_HEIGHT = BP_BOTTOM_LIP_HEIGHT + BP_MID_PART_HEIGHT + BP_TOP_PART_HEIGHT - KL_GRIDFINITY_TOP_EDGE_TRIM;  // leaves 0.25mm above a stacking lip
+
+KL_GRIDFINITY_CRATE_SIZE_MARK_TEXT_SIZE = 6;  // keeps the largest crate's size on the flat part of a cell
+KL_GRIDFINITY_CRATE_SIZE_MARK_DEPTH = 3 * PRINTING_LAYER_HEIGHT;
 
 // Station centers in grid units from the middle, for 1 to 7 units
 KL_GRIDFINITY_CRATE_STATIONS = [[0], [0], [0], [-1, 1], [-1, 1], [-1.5, 1.5], [-2, 0, 2]];
@@ -66,12 +70,13 @@ function get_gridfinity_crate_units_z_min(bottom_strength = KL_GRIDFINITY_CRATE_
  *   magnet_holes (bool, default=true): Pockets for 6x2mm magnets in each cell's corners.
  *   mid_ribs (int, default=0): Horizontal ribs, spread evenly between the two rims. 0 for one per 84mm of outer height.
  *   label_slits (bool, default=true): Slits for label plates, on sides of 2 units and more.
+ *   size_mark (bool, default=true): Size in grid units, engraved into the underside of the front left cell.
  *
  * Usage:
  *   gridfinity_crate(3, 2, 6);
  *   gridfinity_crate(2, 2, 6) attach("floor", BOTTOM) bin(2, 2, 3);
  */
-module gridfinity_crate(units_x = 2, units_y = 2, units_z = 6, magnet_holes = true, mid_ribs = 0, label_slits = true,
+module gridfinity_crate(units_x = 2, units_y = 2, units_z = 6, magnet_holes = true, mid_ribs = 0, label_slits = true, size_mark = true,
   debug_colors = false, anchor = CENTER, spin = 0, orient = UP) {
 
   $kl_crate_level = _gridfinity_crate_level();
@@ -81,6 +86,9 @@ module gridfinity_crate(units_x = 2, units_y = 2, units_z = 6, magnet_holes = tr
     if (magnet_holes)
       attach("floor", TOP, inside = true, overlap = HR_EPSILON) tag(_cutouts)
         color(debug_colors ? HR_RED : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_magnets(units_x, units_y);
+    if (size_mark)
+      align(BOTTOM, inside = true, shiftout = HR_EPSILON) tag(_cutouts)
+        color(debug_colors ? HR_WHITE : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_size_mark(units_x, units_y, units_z);
     align(BOTTOM, inside = true, shiftout = HR_EPSILON) tag(_cutouts)
       color(debug_colors ? HR_GREEN : KL_CRATE_PRIMARY_COLOR) _gridfinity_crate_lip_grooves(units_x, units_y);
     children();
@@ -253,6 +261,24 @@ module _gridfinity_crate_lip_grooves(units_x, units_y, anchor = CENTER, spin = 0
       cuboid([_cavity.x, _cavity.y, _height], rounding = KL_CRATE_CORNER_RADIUS, edges = "Z");
       down(_height / 2) binbase(units_x, units_y, anchor = BOTTOM);
     }
+    children();
+  }
+}
+
+/**
+ * get_gridfinity_crate_size_mark
+ *
+ * Returns:
+ *   The size of a crate as its underside shows it, such as "6x7x17". Too low heights count as the lowest one that works.
+ */
+function get_gridfinity_crate_size_mark(units_x, units_y, units_z) = str(units_x, "x", units_y, "x", max(units_z, get_gridfinity_crate_units_z_min()));
+
+// Text in the middle of the front left cell, readable from below with the front of the crate tipped up
+module _gridfinity_crate_size_mark(units_x, units_y, units_z, anchor = CENTER, spin = 0, orient = UP) {
+  _height = KL_GRIDFINITY_CRATE_SIZE_MARK_DEPTH + HR_EPSILON;
+  attachable(anchor, spin, orient, size = [GRIDFINITY_BASE_UNIT * units_x, GRIDFINITY_BASE_UNIT * units_y, _height]) {
+    move(-GRIDFINITY_BASE_UNIT / 2 * [units_x - 1, units_y - 1]) xrot(180) linear_extrude(_height, center = true)
+      text(get_gridfinity_crate_size_mark(units_x, units_y, units_z), size = KL_GRIDFINITY_CRATE_SIZE_MARK_TEXT_SIZE, font = KL_FONT_BODY, halign = "center", valign = "center");
     children();
   }
 }

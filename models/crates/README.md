@@ -133,6 +133,7 @@ gridfinity_crate_bumper(2, 2, shrinkage = 0) attach("seat", BOTTOM) gridfinity_c
 | `units_x`, `units_y` | 2 | Inner size in units of 42mm, 1 to 7. |
 | `units_z` | 6 | Inner height in units of 7mm, 6 to 44. The largest crate, 7 x 7 x 44, is 314 x 314 x 314mm outside. |
 | `magnet_holes` | true | Pockets for 6x2mm magnets in each cell's corners. |
+| `size_mark` | true | Size in grid units, such as `6x7x17`, engraved into the underside of the front left cell. It reads upright when you tip the crate back. |
 | `mid_ribs` | 0 | Horizontal ribs, spread evenly between the rims. 0 places one per 84mm of outer height. |
 | `label_slits` | true | Slits for [label plates](#️-labels) on all four sides. |
 | `labels` | true | One blank label plate of each size that fits. Split the object in the slicer to move them separately. |
